@@ -38,6 +38,20 @@ public final class PluginTest {
         PanelProbe canceled=new PanelProbe();canceled.close();
         try {canceled.run("192.168.1.2");throw new AssertionError("canceled probe ran");}
         catch(java.io.IOException expected) { }
+        SidecarActions actions=new SidecarActions(menu,"connection-a",1);
+        Map<String,Object> call=actions.accept("connection-a",1,0,"p0t0","brightness",30.0,"on",0,false);
+        check("turn_on".equals(call.get("service")),"brightness action");
+        check(((Map<?,?>)call.get("target")).get("entity_id").equals("light.test"),"configured target only");
+        try {actions.accept("connection-a",1,0,"p0t0","off",null,"on",0,false);throw new AssertionError("duplicate accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("old-connection",1,1,"p0t0","off",null,"on",0,false);throw new AssertionError("stale session accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("connection-a",1,1,"p0t0","brightness",Double.NaN,"on",0,false);throw new AssertionError("NaN accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("connection-a",1,2,"p0t0","off",null,"unavailable",0,false);throw new AssertionError("offline accepted");}
+        catch(IllegalStateException expected) { }
+        try {actions.accept("connection-a",1,3,"p0t0","off",null,"on",0,true);throw new AssertionError("dry-run accepted");}
+        catch(IllegalStateException expected) { }
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);

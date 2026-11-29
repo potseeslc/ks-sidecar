@@ -33,3 +33,21 @@ wrappers. This must be disclosed even though no new manifest capability is neede
 
 Do not label this beta-ready based solely on a successful plugin build or probe.
 No production bedroom deployment is part of this development branch.
+
+## Hardware evidence (2026-11-29)
+
+The 0.2.0-alpha.1 artifact built and passed Java behavior tests and Python bridge
+tests in GitHub Actions. It installed on the Game Room Echo Dot 2 tester with
+Kiosk Satellite 2026.11.37, preserving existing settings. The explicit read-only
+probe successfully reached the panel directly from the plugin. Nested Game Room
+page settings were accepted. This verifies connectivity/settings only; the new
+menu is not yet on the panel and secure transport is not yet implemented.
+
+`SidecarActions` adds a pure, tested action validator for the future authenticated
+transport. It binds actions to host-configured tile IDs, checks session/revision
+and monotonic sequence, blocks dry-run/offline actions, bounds numeric inputs,
+and gates media commands by HA capability bits. It is not connected to live
+controls until authenticated transport is implemented. State/features must come
+from the host's current HA cache, never from panel-supplied claims.
+
+Media capability source: [Home Assistant constants](https://github.com/home-assistant/core/blob/dev/homeassistant/components/media_player/const.py).
