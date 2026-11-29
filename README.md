@@ -15,6 +15,13 @@ Kiosk Satellite on Android (including a headless Echo Dot)
 
 The plugin runs on the Android kiosk, **not on the ESP32**. It uses the published SDK instead of Kiosk's private companion WebSocket protocol. No extra bridge server or separate Home Assistant token is needed. Kiosk manages the HA connection.
 
+## Screen setup guide
+
+The [web installer and setup guide](docs/WEB_INSTALLER.md) covers the supported
+480×480 board, MakerWorld stand, USB firmware installation, Wi-Fi, Home Assistant
+and Android plugin pairing. Website source is in `site/`; public hosting and
+fresh-device USB acceptance are pending.
+
 ## Requirements
 
 - Kiosk Satellite **2026.11.37 or newer**, with native voice enabled and connected to Home Assistant.
