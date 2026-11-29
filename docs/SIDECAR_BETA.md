@@ -74,3 +74,8 @@ The plugin's TLS helper separates certificate inspection (handshake only, no
 application data) from pinned connections. Trust decisions are scoped to that
 connection, never Android's global trust configuration. Physical confirmation,
 bearer credential exchange and the operational server are not implemented yet.
+
+The TLS listener foundation exposes only `/identity` on port 8443, using the
+panel-generated certificate. It explicitly reports pairing unavailable. There are
+no control, credential, firmware-upload or conversation endpoints in this step.
+This listener is part of the unflashed standalone image, not the deployed panel.
