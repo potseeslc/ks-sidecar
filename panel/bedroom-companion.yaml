@@ -21,6 +21,8 @@ packages:
       - devices/guition-esp32-s3-4848s040/packages.yaml
       - common/addon/api_encryption_dynamic.yaml
     refresh: never
+esp32:
+  partitions: upstream/partitions_16mb_card_images.csv
 api:
   actions:
     - action: companion_level

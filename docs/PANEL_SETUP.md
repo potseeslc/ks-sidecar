@@ -9,9 +9,10 @@ View phases are `hidden`, `listening`, `thinking`, `speaking`, and `announcement
 
 The example `panel/bedroom-companion.yaml` retains its historical filename; it contains no room address or credentials. It extends **ESPControl v2.16.1** for the **Guition ESP32-S3-4848S040** only. Keep its includes alongside it. Build with ESPHome 2026.11.1, the version used for the existing renderer. Other boards need a separate hardware package and layout work. This repository does not ship a universal factory image.
 
-Before compiling, verify the upstream package resolves its partition file. The prototype used an external sibling checkout for this path; the portable example relies on the pinned package instead. The release checklist requires a clean firmware build before publishing any panel binary.
+Run the preparation script to fetch the pinned upstream partition table and its license into ignored `panel/upstream/`. This replaces the prototype’s dependency on a sibling checkout. ESPControl uses the PolyForm Noncommercial 1.0.0 license; review it before distributing a combined firmware. The release checklist requires a clean firmware build before publishing any panel binary.
 
 ```sh
+python3 tools/prepare_panel.py
 esphome compile panel/bedroom-companion.yaml
 esphome upload panel/bedroom-companion.yaml --device YOUR_PANEL_IP
 ```
