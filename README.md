@@ -53,6 +53,7 @@ Do not send the old bridge and the plugin to the same panel at the same time. Us
 ## What is included
 
 - `src/`: Android plugin, with bounded text, coalesced delivery, one outstanding HA call, retry backoff and no conversation logging.
+- `firmware/`: new standalone Sidecar foundation (buildable, not ready to flash).
 - `panel/`: existing ESPControl overlay and firmware example, including album-art priority and a two-minute disconnect watchdog.
 - `bridge/`: legacy Python proof of concept, retained as a configurable reference and fallback. It uses an internal Kiosk protocol and is not required by the plugin.
 - `sdk/`, `tools/`: official Apache-2.0 SDK/build tooling, pinned in `SDK_UPSTREAM.txt`, plus project tests.

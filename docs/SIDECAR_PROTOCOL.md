@@ -1,0 +1,77 @@
+# Sidecar protocol 1 — draft contract
+
+This contract guides implementation. It is not a claim that the prototype's
+HTTP probe is a secure or production transport.
+
+## Trust and pairing
+
+Use TLS 1.2+ with a unique persistent device key/certificate generated on the
+panel, and certificate pinning on Android. No shared certificate/key in firmware.
+The plugin connects to a private LAN address; discovery is only a hint.
+
+Initial pairing requires the owner to open pairing on the physical panel. The
+plugin shows the candidate certificate fingerprint and the panel shows the same
+fingerprint; the owner must compare before confirming. Store the complete
+SHA-256 certificate pin, never trust a changing certificate automatically. A
+bounded physical confirmation on the panel authorizes one pending client claim.
+Return a newly generated 256-bit bearer credential only over that pinned TLS
+connection. Store it as a secret plugin setting and in panel private preferences.
+Reject all operational messages until authenticated. Pairing expires after two
+minutes and has a bounded attempt rate. Exactly one host is paired in v1.
+
+Implementation must specify and test claim binding, cancellation, rate limiting,
+credential persistence, and replay resistance before this is considered complete.
+Reset/unpair clears the host credential, closes the session, and requires physical
+pairing again; it must not erase Wi-Fi. Certificate rotation requires re-pairing.
+A certificate pin or bearer token is not a firmware signature; OTA uses a separate
+release verification key and must reject unsigned/incompatible updates.
+
+## Session and envelopes
+
+After TLS/authentication, negotiate protocol major 1. Unsupported major versions
+fail visibly. Host generates a new random session ID per connection. Configuration
+has a monotonically increasing revision for that session. JSON envelopes contain
+`type`, `session`, `sequence`, and applicable `revision`. Sequence numbers are
+nonnegative integers <= 2^53-1 and strictly increase per sender. Reconnect never
+replays commands or a previous voice turn. Host sends a fresh config/state snapshot.
+
+Candidate carrier is WebSocket over TLS; a single reader and writer, bounded
+buffers, no unbounded queue. Prototype HTTP GET is not reused for operational data.
+
+| Message | Direction | Limit / purpose |
+| --- | --- | --- |
+| hello | both | protocol version and explicit capabilities |
+| config | host → panel | 3 pages × 6 tiles, labels 32 codepoints, <=16 KiB |
+| state | host → panel | configured tile IDs, friendly value, availability |
+| voice | host → panel | turn ID, phase, command <=512 and answer <=4000 codepoints |
+| level | host → panel | finite 0..1, <=8 Hz, decays locally |
+| music | host → panel | selected player metadata, bounded control capabilities |
+| artwork | host → panel | separately bounded binary transfer, aspect-preserving decode |
+| intent | panel → host | configured tile ID, allowlisted action, optional bounded value |
+| result | host → panel | matching intent sequence; accepted/failed/unavailable |
+| heartbeat | both | detect stale connection within 10 seconds |
+
+Final artwork byte/pixel budget is gated on measured PSRAM/internal heap. Do not
+accept arbitrary URLs, HTML, JavaScript, entity names or service names from panel
+intents. No raw microphone audio, tool output or HA credentials cross this link.
+Reject oversized frames before allocating their declared payload size.
+
+## Controls
+
+`SidecarActions` resolves tile IDs against the host's current configuration. State,
+availability and supported features come from the host's HA cache, never the
+panel. Snapshot age must be bounded by the runtime. An intent is consumed even if
+rejected, preventing a later retransmission from becoming a surprising action.
+Explicit on/off replaces blind toggling. No action is queued while offline and no
+automatic retries occur after a possibly successful service call.
+
+The current validator is a pure component; it does not call HA or open a network
+listener. Authenticated transport integration and state freshness are still needed.
+
+## Rendering priorities
+
+Conversation > user interaction > playing music > clock. An explicit dismiss
+suppresses the current turn until a new turn starts. Album-art updates never
+change the active conversation layer. On disconnect retain local clock/navigation,
+mark state stale, disable remote controls and expire voice overlay. Cache layout
+only on configuration revision changes, never on levels or ordinary state updates.
