@@ -28,6 +28,14 @@ esp32:
       CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"
       CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
       CONFIG_SPIRAM_RODATA: "y"
+external_components:
+  - source: components
+    components: [sidecar_identity, sidecar_server]
+sidecar_identity:
+  id: panel_identity
+sidecar_server:
+  id: panel_server
+  identity: panel_identity
 psram:
   mode: octal
   speed: 80MHz

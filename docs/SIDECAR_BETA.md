@@ -61,3 +61,27 @@ A remote-admin status tile reports how many configured entities have arrived.
 This is read-only; it does not enable the future action dispatcher.
 
 Source: [Home Assistant WebSocket API](https://contributors.home-assistant.io/core/internals/websocket-api/#subscribe-to-entities).
+
+## Pairing work in progress
+
+The standalone firmware now compiles a per-device P-256 identity generator using
+ESP-IDF/mbedTLS. It waits for Wi-Fi entropy, stores the key/certificate under a
+stable preference key, validates that the pair matches when loaded, and computes
+the SHA-256 fingerprint. No private key is compiled into the image. Runtime
+persistence still requires real-device testing; no new firmware flash yet.
+
+The plugin's TLS helper separates certificate inspection (handshake only, no
+application data) from pinned connections. Trust decisions are scoped to that
+connection, never Android's global trust configuration. Physical confirmation,
+bearer credential exchange and the operational server are not implemented yet.
+
+The TLS listener foundation exposes only `/identity` on port 8443, using the
+panel-generated certificate. It explicitly reports pairing unavailable. There are
+no control, credential, firmware-upload or conversation endpoints in this step.
+This listener is part of the unflashed standalone image, not the deployed panel.
+
+The pairing policy model has native C++ tests for closed-window rejection, a single
+pending claim, physical approval, claim mismatch, expiration, attempt limits,
+cancellation and one-time completion. The model is not connected to HTTP or touch
+yet. Credential persistence must succeed before calling completion; actual server
+handlers must synchronize policy access and enforce request limits.
