@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from plugin_dependencies import dependencies
 ROOT = Path(__file__).resolve().parents[1]
 java_home = os.environ.get('JAVA_HOME')
 def java(name):
@@ -11,9 +12,11 @@ def java(name):
 sdk = ROOT / 'dist/kiosk-plugin-sdk-1.jar'
 if not sdk.exists():
     raise SystemExit('Run tools/build.py first to compile the published SDK.')
+dependency_jars = dependencies(ROOT / 'dist/dependencies')
+classpath = os.pathsep.join([str(sdk), *map(str, dependency_jars)])
 with tempfile.TemporaryDirectory() as temp:
     files = list((ROOT/'src').rglob('*.java')) + list((ROOT/'tests').rglob('*.java'))
-    subprocess.run([java('javac'), '--release', '8', '-cp', str(sdk), '-d', temp, *map(str,files)], check=True)
+    subprocess.run([java('javac'), '--release', '8', '-cp', classpath, '-d', temp, *map(str,files)], check=True)
     certs=[]
     for i in range(2):
         cert=Path(temp)/f'panel-{i}.pem'
@@ -21,5 +24,5 @@ with tempfile.TemporaryDirectory() as temp:
                         '-nodes','-keyout',str(Path(temp)/f'key-{i}.pem'),'-out',str(cert),
                         '-days','1','-subj','/CN=Sidecar test'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         certs.append(str(cert))
-    subprocess.run([java('java'), '-ea', '-cp', os.pathsep.join([temp,str(sdk)]),
+    subprocess.run([java('java'), '-ea', '-cp', os.pathsep.join([temp,classpath]),
                     'us.colterw.kiosk.companion.PluginTest',*certs], check=True)

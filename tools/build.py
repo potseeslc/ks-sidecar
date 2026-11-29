@@ -13,6 +13,7 @@ import zipfile
 from android_sdk import android_platform
 from plugin_manifest import build_manifest
 from plugin_assets import asset_files, MAX_PACKAGE_BYTES
+from plugin_dependencies import dependencies, unpack_classes
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
@@ -44,17 +45,20 @@ except ValueError as error:
     raise SystemExit(str(error)) from error
 out = plugin / 'dist'
 out.mkdir(exist_ok=True)
+dependency_jars = dependencies(out / 'dependencies')
 with tempfile.TemporaryDirectory(prefix='kiosk-plugin-') as temp:
     temp = Path(temp)
     sdk_classes, classes, dex = [temp / name for name in ('sdk', 'classes', 'dex')]
     for folder in (sdk_classes, classes, dex):
         folder.mkdir()
+    dependency_classes = temp / 'dependency-classes'
+    dependency_resources = unpack_classes(dependency_jars, dependency_classes)
     # The overlay classes use Android views, so the SDK compiles against the platform too.
     subprocess.run([java_tool('javac'), '--release', '8', '-cp', str(platform), '-d', str(sdk_classes), *map(str, sorted((ROOT / 'sdk/src').rglob('*.java')))], check=True)
     sdk_jar = out / 'kiosk-plugin-sdk-1.jar'
     subprocess.run([java_tool('jar'), 'cf', str(sdk_jar), '-C', str(sdk_classes), '.'], check=True)
-    subprocess.run([java_tool('javac'), '--release', '8', '-cp', os.pathsep.join([str(sdk_jar), str(platform)]), '-d', str(classes), *map(str, sorted((plugin / 'src').rglob('*.java')))], check=True)
-    subprocess.run([str(build_tools[-1]), '--min-api', str(manifest['minAndroidSdk']), '--lib', str(platform), '--classpath', str(sdk_jar), '--output', str(dex), *map(str, sorted(classes.rglob('*.class')))], check=True)
+    subprocess.run([java_tool('javac'), '--release', '8', '-cp', os.pathsep.join([str(sdk_jar), str(platform), *map(str, dependency_jars)]), '-d', str(classes), *map(str, sorted((plugin / 'src').rglob('*.java')))], check=True)
+    subprocess.run([str(build_tools[-1]), '--min-api', str(manifest['minAndroidSdk']), '--lib', str(platform), '--classpath', str(sdk_jar), '--output', str(dex), *map(str, sorted(classes.rglob('*.class'))), *map(str, sorted(dependency_classes.rglob('*.class')))], check=True)
     jar = temp / 'plugin.jar'
     def add(archive, name, data):
         info = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
@@ -62,6 +66,8 @@ with tempfile.TemporaryDirectory(prefix='kiosk-plugin-') as temp:
         info.external_attr = 0o644 << 16
         archive.writestr(info, data)
     with zipfile.ZipFile(jar, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name, data in sorted(dependency_resources.items()):
+            add(archive, name, data)
         for file in sorted(dex.glob('*.dex')):
             add(archive, file.name, file.read_bytes())
     package = out / f"{manifest['id']}-{manifest['version']}.zip"

@@ -21,6 +21,21 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        check(!PanelConnection.validCredential("short"),"short bearer rejected");
+        check(!PanelConnection.validCredential(new String(new char[64]).replace('\0','A')),"noncanonical bearer rejected");
+        final int[] transportClosed={0};
+        PanelConnection transport=new PanelConnection(new PanelConnection.Listener(){
+            public void opened(){throw new AssertionError("closed transport opened");}
+            public void message(String text){throw new AssertionError("closed transport delivered data");}
+            public void closed(){transportClosed[0]++;}
+        });
+        check(!transport.send("{}"),"no queue before connect");
+        transport.close();transport.close();
+        check(transportClosed[0]==1,"transport close is idempotent");
+        String hex=new String(new char[64]).replace('\0','a');
+        try{transport.connect("192.168.1.2",hex,hex);throw new AssertionError("closed transport reconnected");}
+        catch(java.io.IOException expected){}
+
         SidecarMenu menu=SidecarMenu.parse(Arrays.asList(m("title","Test", "tiles",
             Arrays.asList(m("label","Lamp","entity","light.test")))));
         check("light.test".equals(menu.entityFor("p0t0")),"host retains binding");

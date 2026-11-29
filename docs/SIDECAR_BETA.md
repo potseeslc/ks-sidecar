@@ -126,3 +126,22 @@ If a saved credential's delivery expires, the panel explains that recovery requi
 
 Validation: standalone Guition firmware compiled successfully with ESPHome
 2026.11.1; this follow-up is not yet flashed or physically acceptance-tested.
+
+### Android WebSocket transport checkpoint
+
+`PanelConnection` uses Java-WebSocket 1.6.0 on an already-handshaken, pinned
+`PanelTls` socket. No bearer header is sent during certificate inspection or before
+pin validation. It restricts panel response frames to 4 KiB, sends no application
+messages before open, refuses another send while bytes are buffered, and does not
+retry automatically. The owner must generation-check callbacks. A failed or closed
+instance cannot be reused. The host will need periodic application heartbeats and
+panel replies; the transport has a ten-second read timeout.
+
+The class is not yet wired into plugin lifecycle or voice events. Live connection,
+reconnect/backoff, protocol hello/capability response, menu and intent round trips
+remain unverified. Existing installed alpha behavior is unchanged.
+
+Build/test tooling downloads exact, SHA-256-pinned Maven artifacts for
+Java-WebSocket 1.6.0 and SLF4J API/NOP 2.0.13. Their MIT notices are included under
+`assets/licenses/`. DEX includes dependency classes and preserves the NOP logger's
+service-provider declaration. No household data or credentials are included.
