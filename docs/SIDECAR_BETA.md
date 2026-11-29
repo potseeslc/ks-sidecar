@@ -79,3 +79,9 @@ The TLS listener foundation exposes only `/identity` on port 8443, using the
 panel-generated certificate. It explicitly reports pairing unavailable. There are
 no control, credential, firmware-upload or conversation endpoints in this step.
 This listener is part of the unflashed standalone image, not the deployed panel.
+
+The pairing policy model has native C++ tests for closed-window rejection, a single
+pending claim, physical approval, claim mismatch, expiration, attempt limits,
+cancellation and one-time completion. The model is not connected to HTTP or touch
+yet. Credential persistence must succeed before calling completion; actual server
+handlers must synchronize policy access and enforce request limits.
