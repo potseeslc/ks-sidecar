@@ -1,0 +1,14 @@
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+.esphome/
+**/secrets.yaml
+.env*
+!*.example
+*.bin
+*.ota
+*.log
+pairing.json

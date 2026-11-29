@@ -1,0 +1,92 @@
+substitutions:
+  name: espcontrol-4848s040
+  friendly_name: Guition ESP32-S3-4848S040
+  firmware_version: v2.16.1-companion4
+  espcontrol_component_ref: v2.16.1
+  espcontrol_component_url: https://github.com/jtenniswood/espcontrol
+esphome:
+  name_add_mac_suffix: true
+  includes:
+    - conversation.h
+    - wifi_migration.h
+  on_boot:
+    - priority: 300
+      then:
+        - lambda: 'companion::migrate_wifi();'
+packages:
+  setup:
+    url: https://github.com/jtenniswood/espcontrol
+    ref: v2.16.1
+    files:
+      - devices/guition-esp32-s3-4848s040/packages.yaml
+      - common/addon/api_encryption_dynamic.yaml
+    refresh: never
+api:
+  actions:
+    - action: companion_level
+      variables:
+        level: float
+      then:
+        - lambda: 'companion::set_level(level);'
+    - action: companion_view
+      variables:
+        phase: string
+        speaker: string
+        color: string
+        command: string
+        answer: string
+      then:
+        - if:
+            condition:
+              lambda: 'return phase != "hidden" && !companion::visible() && !companion::dismissed;'
+            then:
+              - lambda: |-
+                  companion::saved_art_pause = id(cover_art_manual_pause_until_ms);
+                  companion::art_hold = true;
+                  id(cover_art_manual_pause_until_ms) = millis() + 121000;
+              - script.stop: cover_art_delay_timer
+              - script.execute: hide_cover_art_view
+              - script.wait: hide_cover_art_view
+              - script.execute: screensaver_wake
+              - script.wait: screensaver_wake
+        - lambda: |-
+            companion::update(phase,speaker,color,command,answer,id(font_text_body)->get_lv_font());
+        - if:
+            condition:
+              lambda: 'return phase != "hidden" && !companion::dismissed;'
+            then:
+              - script.stop: screensaver_idle_check
+              - script.stop: home_screen_idle_check
+            else:
+              - script.execute: screensaver_idle_check
+              - script.execute: home_screen_idle_check
+interval:
+  - interval: 1s
+    then:
+      - lambda: 'companion::watchdog();'
+      - if:
+          condition:
+            lambda: 'return companion::visible();'
+          then:
+            - lambda: 'id(cover_art_manual_pause_until_ms) = millis() + 121000;'
+            - script.stop: cover_art_delay_timer
+            - script.stop: screensaver_idle_check
+            - script.stop: home_screen_idle_check
+      - if:
+          condition:
+            lambda: 'return companion::needs_resume;'
+          then:
+            - lambda: |-
+                companion::needs_resume=false;
+                if (companion::art_hold) {
+                  id(cover_art_manual_pause_until_ms) = companion::saved_art_pause;
+                  companion::art_hold = false;
+                }
+            - script.execute: screensaver_idle_check
+            - script.execute: home_screen_idle_check
+            - script.execute: cover_art_start_delay
+# No compiled station: provisioned Wi-Fi uses ESPHome's stable key.
+# The pre-Wi-Fi boot hook migrates companion1's credentials without deleting them.
+wifi:
+  ap:
+    ssid: Guition ESP32-S3-4848S040

@@ -1,0 +1,10 @@
+ESP32 Companion for Kiosk Satellite
+
+Includes the published Kiosk Satellite plugin SDK interfaces and build tooling
+from https://github.com/jxlarrea/kiosk-satellite-plugins, licensed Apache-2.0.
+The exact upstream revision is recorded in SDK_UPSTREAM.txt.
+Original copyright notices in those files remain intact.
+
+Independent plugin; not endorsed by the Kiosk Satellite or ESPControl authors.
+ESPControl and ESPHome are fetched separately by the panel configuration and
+remain subject to their respective licenses.

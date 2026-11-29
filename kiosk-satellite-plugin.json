@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "esp32-companion",
+  "name": "ESP32 Companion",
+  "version": "0.1.0-alpha.1",
+  "apiVersion": 1,
+  "minAndroidSdk": 24,
+  "minAppVersion": "2026.11.37",
+  "entryClass": "us.colterw.kiosk.companion.Esp32CompanionPlugin",
+  "description": "Forward voice conversation text and reactive activity levels to an ESPHome/LVGL companion screen. Requires compatible panel firmware and Home Assistant actions. Experimental.",
+  "author": "ESP32 Companion contributors",
+  "license": "Apache-2.0",
+  "headless": true,
+  "capabilities": [
+    "host.read",
+    "voice.text",
+    "ha"
+  ],
+  "settings": [
+    {
+      "key": "viewService",
+      "type": "string",
+      "title": "ESPHome view action",
+      "default": "",
+      "description": "Service name without esphome., ending in _companion_view."
+    },
+    {
+      "key": "levelService",
+      "type": "string",
+      "title": "ESPHome level action",
+      "default": "",
+      "description": "Service name without esphome., ending in _companion_level."
+    },
+    {
+      "key": "dryRun",
+      "type": "boolean",
+      "title": "Dry run (no panel writes)",
+      "default": true
+    },
+    {
+      "key": "levels",
+      "type": "boolean",
+      "title": "Forward speech-reactive level",
+      "default": true
+    }
+  ],
+  "commands": [
+    {
+      "id": "preview",
+      "title": "Preview conversation"
+    },
+    {
+      "id": "clear",
+      "title": "Clear companion screen"
+    }
+  ]
+}
