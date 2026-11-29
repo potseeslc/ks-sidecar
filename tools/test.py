@@ -14,4 +14,12 @@ if not sdk.exists():
 with tempfile.TemporaryDirectory() as temp:
     files = list((ROOT/'src').rglob('*.java')) + list((ROOT/'tests').rglob('*.java'))
     subprocess.run([java('javac'), '--release', '8', '-cp', str(sdk), '-d', temp, *map(str,files)], check=True)
-    subprocess.run([java('java'), '-ea', '-cp', os.pathsep.join([temp,str(sdk)]), 'us.colterw.kiosk.companion.PluginTest'], check=True)
+    certs=[]
+    for i in range(2):
+        cert=Path(temp)/f'panel-{i}.pem'
+        subprocess.run(['openssl','req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:P-256',
+                        '-nodes','-keyout',str(Path(temp)/f'key-{i}.pem'),'-out',str(cert),
+                        '-days','1','-subj','/CN=Sidecar test'],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        certs.append(str(cert))
+    subprocess.run([java('java'), '-ea', '-cp', os.pathsep.join([temp,str(sdk)]),
+                    'us.colterw.kiosk.companion.PluginTest',*certs], check=True)

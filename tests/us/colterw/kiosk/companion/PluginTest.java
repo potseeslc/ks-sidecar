@@ -63,6 +63,17 @@ public final class PluginTest {
         cache.envelope(m("type","event","event",m("a",m("light.test",m("s","on")))));
         check(cache.size()==1,"SDK event envelope unpacked");
         cache.envelope(m("type","disconnected"));check(cache.size()==0,"disconnect clears stale states");
+        check(PanelTls.decodePin(String.join("",Collections.nCopies(32,"AF"))).length==32,"SHA256 pin decoding");
+        try{PanelTls.decodePin("AF");throw new AssertionError("short pin accepted");}catch(IllegalArgumentException expected){}
+        try{PanelTls.verify(new java.security.cert.X509Certificate[0],new byte[32]);throw new AssertionError("empty chain accepted");}catch(java.security.GeneralSecurityException expected){}
+        java.security.cert.CertificateFactory cf=java.security.cert.CertificateFactory.getInstance("X.509");
+        java.security.cert.X509Certificate first,second;
+        try(java.io.InputStream in=new java.io.FileInputStream(args[0])){first=(java.security.cert.X509Certificate)cf.generateCertificate(in);}
+        try(java.io.InputStream in=new java.io.FileInputStream(args[1])){second=(java.security.cert.X509Certificate)cf.generateCertificate(in);}
+        byte[] firstPin=PanelTls.decodePin(PanelTls.fingerprint(first));
+        PanelTls.verify(new java.security.cert.X509Certificate[]{first},firstPin);
+        try{PanelTls.verify(new java.security.cert.X509Certificate[]{second},firstPin);throw new AssertionError("changed device identity accepted");}
+        catch(java.security.GeneralSecurityException expected){}
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);
