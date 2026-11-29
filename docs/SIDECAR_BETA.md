@@ -100,3 +100,11 @@ certificate confirmation through the SDK, sends a bounded claim, and saves the
 result in a masked secret setting. No conversation/control transport is enabled
 by these changes yet. Firmware compilation and hardware flow validation remain
 separate gates. Neither endpoint logs claims or credentials.
+
+First hardware migration preserved the test panel's saved Wi-Fi and reached the
+new TLS listener. The handshake initially failed: ESPHome's resolved mbedTLS
+configuration was client-only despite linking esp_https_server. The component
+now explicitly enables server-and-client support, and CI checks the resolved
+SDK configuration. This is an example of compilation not proving runtime TLS.
+The test panel is temporarily on the pairing-only image; its previous firmware
+and native settings backup are retained, with USB recovery verified by MAC.

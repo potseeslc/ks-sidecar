@@ -41,6 +41,7 @@ psram:
   speed: 80MHz
 logger:
   level: WARN
+  hardware_uart: UART0
 wifi:
   # Stable ESPHome saved Wi-Fi preferences; never embed household credentials.
   ap:
