@@ -77,7 +77,7 @@ def main():
                 if digest in seen: continue
                 seen.add(digest)
                 z.writestr(label+'/'+path.relative_to(root).as_posix(),data)
-        z.writestr('SOURCES.txt', 'Panel source: https://github.com/potseeslc/kiosk-esp32-companion\nESPControl: https://github.com/jtenniswood/espcontrol/tree/v2.16.1\nESPHome: https://github.com/esphome/esphome/tree/2026.11.1\nESP-IDF: https://github.com/espressif/esp-idf\nSee component license files for additional attribution and terms.\n')
+        z.writestr('SOURCES.txt', 'Panel source: https://github.com/potseeslc/ks-sidecar\nESPControl: https://github.com/jtenniswood/espcontrol/tree/v2.16.1\nESPHome: https://github.com/esphome/esphome/tree/2026.11.1\nESP-IDF: https://github.com/espressif/esp-idf\nSee component license files for additional attribution and terms.\n')
     manifest={'name':'ESP32 Companion — Guition 4848S040','version':'v2.16.1-companion5 (experimental)','home_assistant_domain':'esphome','new_install_prompt_erase':True,'builds':[{'chipFamily':'ESP32-S3','parts':[{'path':'firmware.factory.bin','offset':0}]}]}
     (firmware/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     files=sorted(p for p in firmware.iterdir() if p.is_file())

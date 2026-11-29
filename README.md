@@ -1,4 +1,6 @@
-# ESP32 Companion for Kiosk Satellite
+# KS Sidecar
+
+ESP32 companion screen for Kiosk Satellite. See [beta development status](docs/SIDECAR_BETA.md).
 
 An experimental, headless Kiosk Satellite plugin that sends a voice conversation to a small ESPHome/LVGL screen. Keep your panel's normal controls and album art, then temporarily show what you said, the answer, and a speech-reactive activity bar.
 
@@ -35,7 +37,7 @@ fresh-device USB acceptance are pending.
 prepared for the first eligible stable release; use the alpha instructions until
 hardware acceptance and listing are complete.
 
-[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/kiosk-esp32-companion)
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/ks-sidecar)
 
 ### Install an alpha build
 

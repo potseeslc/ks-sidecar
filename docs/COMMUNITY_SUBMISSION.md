@@ -23,7 +23,7 @@ and [validator](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/to
 1. Complete the hardware checklist and audit any firmware binary's dependencies.
 2. Publish a tested stable release through the release workflow.
 3. From an upstream SDK checkout, run:
-   `python3 tools/community_plugins.py check https://github.com/potseeslc/kiosk-esp32-companion`
+   `python3 tools/community_plugins.py check https://github.com/potseeslc/ks-sidecar`
    (set GITHUB_TOKEN if rate limited).
 4. Owner opens a Submit a plugin issue in jxlarrea/kiosk-satellite-plugins with
    the repository URL and confirms authorship/maintenance, source availability,
