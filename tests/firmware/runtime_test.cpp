@@ -12,7 +12,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -43,6 +43,8 @@ int main(){
   Fixture stale;stale.hello();stale.send(config);
   auto newerSequence=config;newerSequence.replace(newerSequence.find("\"sequence\":1"),12,"\"sequence\":2");
   stale.send(newerSequence);assert(stale.server.rejected); // Config revision may not repeat.
+  Fixture level;level.hello();level.send(message(R"("type":"level","turn":"t1","value":0.5)"));assert(level.display.level_updates==1);
+  Fixture badLevel;badLevel.hello();badLevel.send(message(R"("type":"level","turn":"t1","value":1.1)"));assert(badLevel.server.rejected&&badLevel.display.level_updates==0);
   Fixture music;music.hello();music.send(message(R"("type":"music","title":"A","artist":"B","playing":true)"));
   assert(music.display.music==1&&!music.server.rejected);
   music.server.generation=0;music.runtime.loop();assert(!music.display.connected);

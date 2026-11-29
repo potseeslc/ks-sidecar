@@ -60,6 +60,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/menu_model_test.cpp -o /tmp/sidecar-menu-test
           /tmp/sidecar-menu-test
+      - name: Test speech level rate and decay
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/activity_level_test.cpp -o /tmp/sidecar-level-test
+          /tmp/sidecar-level-test
       - name: Install pinned ESPHome
         run: python -m pip install esphome==2026.11.1
       - name: Validate standalone board configuration

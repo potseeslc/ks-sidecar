@@ -132,7 +132,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             }
             if(directMode){
                 if(direct!=null){
-                    direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu));
+                    direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
                     String status=direct.status();
                     if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}

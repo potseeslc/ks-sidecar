@@ -59,7 +59,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\"]"))return false;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\"]"))return false;
     ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -102,6 +102,12 @@ bool SidecarRuntime::dispatch_(const std::string &message){
        !boolean(root.get(),"active",active))return false;
     // Dismissed turns are valid updates that intentionally don't become visible.
     display_->set_voice(turn,speaker,command,answer,active);return true;
+  }
+  if(type=="level"){
+    std::string turn;const auto *value=field(root.get(),"value");
+    if(!text(root.get(),"turn",128,turn)||turn.empty()||turn.size()>128||!cJSON_IsNumber(value)||
+       !std::isfinite(value->valuedouble)||value->valuedouble<0||value->valuedouble>1)return false;
+    display_->set_level(turn,value->valuedouble);return true;
   }
   if(type=="music"){
     std::string title,artist;bool playing;

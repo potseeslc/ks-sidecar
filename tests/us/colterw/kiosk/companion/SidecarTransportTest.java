@@ -56,9 +56,15 @@ final class SidecarTransportTest {
         DirectSidecar roomDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);roomConnections.add(f);return f;},clock::get);
         roomDirect.tick("",0,view);Fake room=roomConnections.get(0);check(room.connected.await(2,TimeUnit.SECONDS));
         roomDirect.tick("",0,view);String roomSession=SidecarWire.reply(room.sent.get(0)).session;
-        room.listener.message(hello.replace(session,roomSession).replace("[\"voice\"]","[\"voice\",\"menus\",\"states\"]"));
+        room.listener.message(hello.replace(session,roomSession).replace("[\"voice\"]","[\"voice\",\"menus\",\"states\",\"levels\"]"));
         roomDirect.tick("",0,view);check(room.sent.get(1).contains("\"type\":\"config\""));
         roomDirect.tick("",0,view);check(room.sent.get(2).contains("\"type\":\"state\""));
-        roomDirect.tick("",0,view);check(room.sent.size()==3);roomDirect.close();
+        roomDirect.tick("",0,view);check(room.sent.size()==3);
+        clock.set(1100);roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.5);
+        check(room.sent.get(3).contains("\"type\":\"voice\""));
+        roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.5);check(room.sent.get(4).contains("\"type\":\"level\""));
+        clock.set(1224);roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.6);check(room.sent.size()==5);
+        clock.set(1225);roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.6);check(room.sent.size()==6);
+        roomDirect.close();
     }
 }

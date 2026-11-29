@@ -90,6 +90,13 @@ final class SidecarWire {
         }
         w.endArray().endObject();w.close();return out.toString();
     }
+    static String level(String session,long sequence,String turn,double level)throws IOException {
+        if(!Double.isFinite(level)||level<0||level>1||turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid level");
+        envelope("level",session,sequence);
+        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+        w.beginObject().name("type").value("level").name("session").value(session).name("sequence").value(sequence)
+          .name("turn").value(turn).name("value").value(level).endObject();w.close();return out.toString();
+    }
     static String voice(String session,long sequence,String turn,Map<String,Object> view)throws IOException {
         if(turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid turn");
         envelope("voice",session,sequence); // Validate locally constructed envelope too.

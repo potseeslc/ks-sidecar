@@ -4,6 +4,7 @@
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "view_policy.h"
 #include "menu_model.h"
+#include "activity_level.h"
 #include <array>
 #include <string>
 namespace esphome::sidecar_display {
@@ -20,6 +21,7 @@ class SidecarDisplay : public Component {
   bool set_menu(const std::string &title,const std::array<std::string,6> &labels);
   bool set_tile(size_t index,const std::string &value,bool available,bool active);
   bool set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active);
+  void set_level(const std::string &turn,double value);
   bool set_music(const std::string &title,const std::string &artist,bool playing);
   void show_menu();
  protected:
@@ -30,6 +32,13 @@ class SidecarDisplay : public Component {
   lv_obj_t *track_{nullptr},*artist_{nullptr};
   std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
   bool connected_{false};
+  sidecar::ActivityLevel level_;
+  std::string level_turn_;
+  std::array<lv_obj_t*,4> activity_bars_{};
+  uint64_t animation_at_{0};
+  int drawn_width_{-1};
+  double animated_level_{0};
+  void render_level_();
   std::vector<sidecar::Page> pages_;
   size_t page_index_{0};
   lv_obj_t *previous_{nullptr},*next_{nullptr};

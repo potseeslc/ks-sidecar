@@ -179,3 +179,19 @@ and a Room controls entry on the clock/setup page. Local cached pages can be
 browsed while disconnected, with values marked offline. Remote tile actions remain
 disabled. No layout persistence across power loss, action dispatch, or physical
 visual acceptance is claimed by this checkpoint.
+
+## Speech activity (alpha.7)
+
+The panel advertises `levels`. A `level` message carries session/sequence, the
+current voice `turn`, and a finite numeric `value` in 0..1. The host sends it only
+after voice content, only for a turn that began after the current handshake, and
+only when speech-level forwarding is enabled. Updates are limited to eight per
+second and take lower priority than heartbeat, config, voice text and state changes.
+No audio samples or recording cross the link.
+
+The display accepts levels only for the visible, undismissed current turn. It
+resets on a new turn, inactive voice, or disconnect. After 250 ms without a sample,
+the target decays to zero over 500 ms; a short local interpolation smooths the
+four-color bar. This is an activity indicator based on Kiosk's level events, not an
+audio waveform. Native tests cover nonfinite/out-of-range rejection, rate boundary,
+decay and reset; physical animation acceptance is still pending.

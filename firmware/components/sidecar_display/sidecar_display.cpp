@@ -49,7 +49,7 @@ void SidecarDisplay::setup(){
   label_(close,8,2,30,"X");lv_obj_add_event_cb(close,dismiss_,LV_EVENT_CLICKED,this);
   const uint32_t colors[]={0x91B76D,0xDEAD52,0xA599D0,0x72BDD6};
   for(int i=0;i<4;i++){
-    auto *bar=lv_obj_create(voice_);lv_obj_set_pos(bar,40+i*100,454);lv_obj_set_size(bar,100,5);
+    auto *bar=lv_obj_create(voice_);activity_bars_[i]=bar;lv_obj_set_pos(bar,40+i*100,454);lv_obj_set_size(bar,100,5);
     lv_obj_set_style_border_width(bar,0,0);lv_obj_set_style_radius(bar,0,0);
     lv_obj_set_style_bg_color(bar,lv_color_hex(colors[i]),0);
   }
@@ -60,6 +60,7 @@ void SidecarDisplay::dismiss_(lv_event_t *event){
 void SidecarDisplay::set_connected(bool connected){
   connected_=connected;policy_.connected(connected);
   if(!connected){
+    level_.reset();level_turn_.clear();
     for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
     if(root_)render_page_();
   }
@@ -122,9 +123,26 @@ bool SidecarDisplay::set_tile(size_t index,const std::string &value,bool availab
 }
 bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active){
   if(!root_||!connected_||speaker.size()>128||command.size()>2048||answer.size()>16000)return false;
+  if(!active){level_.reset();level_turn_.clear();}
   if(!policy_.voice(turn,active))return !active;
+  if(level_turn_!=turn){level_.reset();level_turn_=turn;}
   lv_label_set_text(speaker_,speaker.c_str());lv_label_set_text(command_,command.c_str());
   lv_label_set_text(answer_,answer.c_str());return true;
+}
+void SidecarDisplay::set_level(const std::string &turn,double value){
+  if(!root_||!connected_||turn!=level_turn_||policy_.view(now_ms())!=sidecar::ViewPolicy::View::VOICE)return;
+  level_.sample(value,now_ms());
+}
+void SidecarDisplay::render_level_(){
+  auto now=now_ms();if(now-animation_at_<33)return;animation_at_=now;
+  double target=policy_.view(now)==sidecar::ViewPolicy::View::VOICE?level_.value(now):0;
+  animated_level_+=(target-animated_level_)*0.35;
+  int width=48+static_cast<int>(352*animated_level_);width=(width/4)*4;
+  if(width==drawn_width_)return;drawn_width_=width;
+  for(size_t i=0;i<4;i++){
+    lv_obj_set_pos(activity_bars_[i],(480-width)/2+i*(width/4),454);
+    lv_obj_set_width(activity_bars_[i],width/4);
+  }
 }
 bool SidecarDisplay::set_music(const std::string &title,const std::string &artist,bool playing){
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
@@ -133,6 +151,7 @@ bool SidecarDisplay::set_music(const std::string &title,const std::string &artis
 void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
   if(!root_)return;
+  render_level_();
   auto view=policy_.view(now_ms());
   if(view==rendered_)return;
   rendered_=view;
