@@ -85,3 +85,18 @@ pending claim, physical approval, claim mismatch, expiration, attempt limits,
 cancellation and one-time completion. The model is not connected to HTTP or touch
 yet. Credential persistence must succeed before calling completion; actual server
 handlers must synchronize policy access and enforce request limits.
+
+## Guided pairing implementation (not yet hardware-accepted)
+
+The panel now has Pair, Approve, Cancel and a separately confirmed Forget host
+flow. A two-minute window accepts one 256-bit client claim; its SHA-256-derived
+request code is displayed for comparison. Approval persists a generated host
+credential before the claim can retrieve it once, over pinned TLS. Forget clears
+only that credential, not identity or Wi-Fi. Failed/expired completion may require
+Forget and a fresh pairing; there is no silent credential recovery path.
+
+The plugin offers Start pairing and Finish pairing settings buttons, shows the
+certificate confirmation through the SDK, sends a bounded claim, and saves the
+result in a masked secret setting. No conversation/control transport is enabled
+by these changes yet. Firmware compilation and hardware flow validation remain
+separate gates. Neither endpoint logs claims or credentials.

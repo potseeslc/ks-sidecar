@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0-alpha.4",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -96,6 +96,20 @@
           ]
         }
       ]
+    },
+    {
+      "key": "panelPin",
+      "type": "string",
+      "title": "Paired certificate fingerprint",
+      "default": "",
+      "description": "Set by guided pairing. Changing it breaks panel identity verification."
+    },
+    {
+      "key": "panelCredential",
+      "type": "secret",
+      "title": "Panel pairing credential",
+      "default": "",
+      "description": "Stored by guided pairing. Do not copy or share."
     }
   ],
   "commands": [
@@ -110,6 +124,20 @@
     {
       "id": "probepanel",
       "title": "Check direct panel connection"
+    }
+  ],
+  "buttons": [
+    {
+      "id": "pairPanel",
+      "title": "Pair with panel",
+      "label": "Start pairing",
+      "description": "Tap Pair on the physical panel first. Compare its fingerprint before confirming."
+    },
+    {
+      "id": "finishPairing",
+      "title": "Finish approved pairing",
+      "label": "Finish pairing",
+      "description": "Compare the request code and approve on the panel, then finish here."
     }
   ]
 }

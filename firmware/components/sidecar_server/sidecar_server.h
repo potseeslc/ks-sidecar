@@ -3,16 +3,31 @@
 #include "esphome/core/component.h"
 #include "esphome/components/sidecar_identity/sidecar_identity.h"
 #include "esp_https_server.h"
+#include "pairing_gate.h"
+#include <mutex>
 namespace esphome::sidecar_server {
 class SidecarServer : public Component {
  public:
   void set_identity(sidecar_identity::SidecarIdentity *identity){identity_=identity;}
+  void setup() override;
   void loop() override;
+  void open_pairing();
+  void approve_pairing();
+  void cancel_pairing();
+  void forget_pairing();
+  std::string pairing_text();
   void on_shutdown() override;
  protected:
   sidecar_identity::SidecarIdentity *identity_{nullptr};
   httpd_handle_t server_{nullptr};
   bool attempted_{false};
+  std::mutex mutex_;
+  sidecar::PairingGate gate_;
+  struct Credential {uint32_t version;char token[65];} credential_{};
+  ESPPreferenceObject preference_;
+  std::string claim_code_;
+  uint64_t last_request_{0};
+  static esp_err_t pair_handler_(httpd_req_t *request);
   static esp_err_t identity_handler_(httpd_req_t *request);
 };
 }

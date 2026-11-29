@@ -9,6 +9,7 @@ import java.util.concurrent.*;
 /** Headless SDK bridge. The ESP32, not this plugin, renders the interface. */
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
+    private PairingSetup pairing;
     private String panelAddress="";
     private SidecarMenu menu=SidecarMenu.parse(null);
     private SidecarStates tileStates=new SidecarStates(menu);
@@ -28,7 +29,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private static long now() { return System.nanoTime()/1000000; }
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
-        host = h; running = true; configure(settings);
+        host = h; pairing=new PairingSetup(h); running = true; configure(settings);
         for (String e : Arrays.asList("voice.state", "voice.overlay", "voice.text", "voice.level")) host.subscribe(e);
         // Start hidden; don't replay a conversation that began before the plugin started.
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -46,6 +47,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         epoch++; inFlight = false;
         if(probe!=null)probe.close();
         panelAddress=Conversation.text(settings.get("panelAddress"),64);
+        pairing.configure(panelAddress);
         if(!stateSubscription.isEmpty())host.haUnsubscribe(stateSubscription);
         stateSubscription="";
         menu=nextMenu;tileStates=new SidecarStates(menu);
@@ -72,6 +74,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
+        if(event.startsWith("settings.")){pairing.event(event,payload);return;}
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
             tileStates.envelope(payload);
             host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
@@ -166,6 +169,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             if(executor!=null)executor.shutdownNow();
             conversation.clear(now());sentView=null;
         }
+        if(pairing!=null)pairing.close();
         // Release the monitor before waiting: completion callbacks also acquire it.
         try {
             if(pending!=null && pending!=Thread.currentThread())pending.join(500);

@@ -3,7 +3,66 @@
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/log.h"
 #include <cstring>
+#include "esp_random.h"
+#include "esp_timer.h"
+#include "mbedtls/sha256.h"
 namespace esphome::sidecar_server {
+static uint64_t now_ms(){return static_cast<uint64_t>(esp_timer_get_time()/1000);}
+static bool valid_hex(const std::string &value){
+  if(value.size()!=64)return false;
+  for(char c:value)if(!((c>='0'&&c<='9')||(c>='a'&&c<='f')))return false;
+  return true;
+}
+static std::string hex(const unsigned char *bytes,size_t size){
+  const char *digits="0123456789abcdef";std::string result;result.reserve(size*2);
+  for(size_t i=0;i<size;i++){result+=digits[bytes[i]>>4];result+=digits[bytes[i]&15];}return result;
+}
+void SidecarServer::setup(){
+  preference_=global_preferences->make_preference<Credential>(0x4b534331UL,true);
+  if(preference_.load(&credential_)&&credential_.version==1 &&
+     credential_.token[64]==0&&valid_hex(credential_.token))gate_=sidecar::PairingGate(true);
+  else std::memset(&credential_,0,sizeof(credential_));
+}
+void SidecarServer::open_pairing(){
+  std::lock_guard<std::mutex> lock(mutex_);
+  if(identity_->ready()&&gate_.open(now_ms()))claim_code_.clear();
+}
+void SidecarServer::approve_pairing(){
+  std::lock_guard<std::mutex> lock(mutex_);
+  if(gate_.state(now_ms())!=sidecar::PairingGate::State::PENDING)return;
+  unsigned char token[32];esp_fill_random(token,sizeof(token));
+  Credential next{};next.version=1;std::string encoded=hex(token,sizeof(token));
+  std::memcpy(next.token,encoded.c_str(),65);
+  // Persistence happens on ESPHome's main thread, before credential delivery.
+  if(preference_.save(&next)&&global_preferences->sync()){
+    credential_=next;gate_.approve(now_ms());
+  }
+}
+void SidecarServer::cancel_pairing(){
+  std::lock_guard<std::mutex> lock(mutex_);
+  // Once persisted, require explicit Forget rather than silently revoking access.
+  if(credential_.version==1)return;
+  gate_.cancel();claim_code_.clear();
+}
+void SidecarServer::forget_pairing(){
+  std::lock_guard<std::mutex> lock(mutex_);Credential empty{};
+  if(preference_.save(&empty)&&global_preferences->sync()){
+    credential_=empty;gate_.unpair();claim_code_.clear();
+  }
+}
+std::string SidecarServer::pairing_text(){
+  std::lock_guard<std::mutex> lock(mutex_);
+  if(!identity_->ready())return "Preparing panel identity...";
+  auto state=gate_.state(now_ms());
+  if(state==sidecar::PairingGate::State::PAIRED)return "Paired to Kiosk Satellite\nWaiting for the host connection";
+  std::string result="Certificate fingerprint\n";const auto &fp=identity_->fingerprint();
+  for(size_t i=0;i<fp.size();i+=16)result+=fp.substr(i,16)+"\n";
+  if(state==sidecar::PairingGate::State::PENDING)result+="Compare request: "+claim_code_+"\nThen tap Approve";
+  else if(state==sidecar::PairingGate::State::APPROVED)result+="Approved. Finish on the host.";
+  else if(state==sidecar::PairingGate::State::OPEN)result+="Pairing open for two minutes";
+  else result+="Tap Pair to begin";
+  return result;
+}
 void SidecarServer::loop() {
   if(attempted_||!identity_->ready()||!wifi::global_wifi_component->is_connected())return;
   attempted_=true;
@@ -21,14 +80,51 @@ void SidecarServer::loop() {
   if(httpd_ssl_start(&server_,&config)!=ESP_OK){mark_failed();ESP_LOGE("sidecar_server","TLS listener failed");return;}
   httpd_uri_t route{};route.uri="/identity";route.method=HTTP_GET;
   route.handler=identity_handler_;route.user_ctx=this;
+  if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();return;}
+  route.uri="/pair/request";route.method=HTTP_POST;route.handler=pair_handler_;
+  if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();return;}
+  route.uri="/pair/claim";
   if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();}
 }
 esp_err_t SidecarServer::identity_handler_(httpd_req_t *request) {
   auto *self=static_cast<SidecarServer*>(request->user_ctx);
-  std::string body="{\"product\":\"ks-sidecar\",\"protocol\":1,\"pairing_available\":false,\"fingerprint\":\""+self->identity_->fingerprint()+"\"}";
+  bool available;
+  {std::lock_guard<std::mutex> lock(self->mutex_);auto state=self->gate_.state(now_ms());
+   available=state==sidecar::PairingGate::State::OPEN||state==sidecar::PairingGate::State::PENDING;}
+  std::string body="{\"product\":\"ks-sidecar\",\"protocol\":1,\"pairing_available\":"+std::string(available?"true":"false")+",\"fingerprint\":\""+self->identity_->fingerprint()+"\"}";
   httpd_resp_set_type(request,"application/json");
   httpd_resp_set_hdr(request,"Cache-Control","no-store");
   return httpd_resp_send(request,body.data(),body.size());
+}
+esp_err_t SidecarServer::pair_handler_(httpd_req_t *request){
+  auto *self=static_cast<SidecarServer*>(request->user_ctx);
+  // Small fixed-size body; no JSON parser or attacker-selected allocation.
+  if(request->content_len!=64)return httpd_resp_send_err(request,HTTPD_400_BAD_REQUEST,"Invalid claim");
+  char buffer[64];size_t read=0;uint64_t deadline=now_ms()+3000;
+  while(read<sizeof(buffer)){
+    int n=httpd_req_recv(request,buffer+read,sizeof(buffer)-read);
+    if(n<=0||now_ms()>deadline)return ESP_FAIL;read+=static_cast<size_t>(n);
+  }
+  std::string claim(buffer,sizeof(buffer));
+  if(!valid_hex(claim))return httpd_resp_send_err(request,HTTPD_400_BAD_REQUEST,"Invalid claim");
+  std::string response;
+  {
+    std::lock_guard<std::mutex> lock(self->mutex_);uint64_t now=now_ms();
+    if(now-self->last_request_<500)return httpd_resp_send_err(request,HTTPD_400_BAD_REQUEST,"Please wait");
+    self->last_request_=now;
+    if(std::strcmp(request->uri,"/pair/request")==0){
+      if(!self->gate_.claim(claim,now))return httpd_resp_send_err(request,HTTPD_403_FORBIDDEN,"Pairing closed or busy");
+      unsigned char hash[32];
+      if(mbedtls_sha256(reinterpret_cast<const unsigned char*>(claim.data()),claim.size(),hash,0)!=0)return ESP_FAIL;
+      self->claim_code_=hex(hash,6);response="{\"request_code\":\""+self->claim_code_+"\"}";
+    } else {
+      if(self->credential_.version!=1||!self->gate_.finish(claim,now))
+        return httpd_resp_send_err(request,HTTPD_403_FORBIDDEN,"Physical approval required");
+      response="{\"credential\":\""+std::string(self->credential_.token)+"\"}";
+    }
+  }
+  httpd_resp_set_type(request,"application/json");httpd_resp_set_hdr(request,"Cache-Control","no-store");
+  return httpd_resp_send(request,response.data(),response.size());
 }
 void SidecarServer::on_shutdown(){if(server_){httpd_ssl_stop(server_);server_=nullptr;}}
 }
