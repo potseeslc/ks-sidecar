@@ -37,3 +37,18 @@ Hardware migration on the development panel preserved Wi-Fi. Its TLS identity
 endpoint responds and the Android plugin successfully inspects its certificate.
 Physical pairing acceptance, credential persistence across restart, and operational
 voice/control traffic still need validation. The clock is temporarily UTC.
+
+## Renderer integration in progress
+
+`sidecar_display` now compiles into the image, initially hidden behind the setup
+screen. Its main-thread API provides a six-tile, two-column room grid; a separate
+scrollable answer/transcript overlay; and bounded music text fields. The policy
+keeps conversations above music, remembers dismissal for the current turn, and
+clears transient state on disconnect. Native tests exercise these transitions.
+
+This is not yet an operational menu: authenticated messages, three-page navigation,
+button intent dispatch, artwork decoding, activity-level animation and host-local
+clock updates remain to be connected. All tile buttons are intentionally disabled.
+Do not call these LVGL setters from the HTTP task; a bounded main-thread handoff is
+required. Byte limits in the renderer are memory guards, not a substitute for the
+protocol's UTF-8/codepoint validation. Physical rendering acceptance is pending.

@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+#pragma once
+#include "esphome/core/component.h"
+#include "esphome/components/lvgl/lvgl_esphome.h"
+#include "view_policy.h"
+#include <array>
+#include <string>
+namespace esphome::sidecar_display {
+// All setters must run on ESPHome's main thread, never the HTTP server thread.
+// No remote messages or actions are accepted by this rendering component itself.
+class SidecarDisplay : public Component {
+ public:
+  float get_setup_priority() const override{return 200.0f;}
+  void setup() override;
+  void loop() override;
+  void set_connected(bool connected);
+  bool set_menu(const std::string &title,const std::array<std::string,6> &labels);
+  bool set_tile(size_t index,const std::string &value,bool available,bool active);
+  bool set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active);
+  bool set_music(const std::string &title,const std::string &artist,bool playing);
+  void show_menu();
+ protected:
+  sidecar::ViewPolicy policy_;
+  sidecar::ViewPolicy::View rendered_{sidecar::ViewPolicy::View::CLOCK};
+  lv_obj_t *root_{nullptr},*menu_{nullptr},*voice_{nullptr},*music_{nullptr};
+  lv_obj_t *heading_{nullptr},*speaker_{nullptr},*command_{nullptr},*answer_{nullptr};
+  lv_obj_t *track_{nullptr},*artist_{nullptr};
+  std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
+  bool connected_{false};
+  static lv_obj_t *label_(lv_obj_t *parent,int x,int y,int width,const char *text);
+  static lv_obj_t *page_(lv_obj_t *parent,uint32_t color);
+  static void dismiss_(lv_event_t *event);
+};
+}
