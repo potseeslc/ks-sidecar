@@ -167,3 +167,8 @@ JSON uses Gson 2.11.0's strict streaming reader/writer with a 4 KiB reply bound,
 duplicate field detection and explicit scalar types. Its hash and Apache license
 are included with the existing locked dependencies. This checkpoint is not yet
 installed on the tester or physically accepted.
+
+Voice serialization also enforces the 20 KiB limit after JSON escaping. In the
+unusual case that escaping expands an answer past that limit, the answer is
+shortened at a Unicode codepoint boundary. This avoids repeatedly retrying a frame
+that can never fit; commands and speaker labels retain their normal bounds.

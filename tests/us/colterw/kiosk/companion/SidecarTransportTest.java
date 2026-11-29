@@ -24,6 +24,11 @@ final class SidecarTransportTest {
             try{SidecarWire.reply(invalid);throw new AssertionError("Malformed reply accepted");}
             catch(java.io.IOException expected){}
         }
+        Map<String,Object> escaped=new HashMap<>();escaped.put("phase","speaking");
+        escaped.put("answer",new String(new char[4000]).replace('\0','\u2028'));
+        escaped.put("command","quotes \" and backslash \\ and \n");
+        check(SidecarWire.voice(session,1,"turn",escaped).getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=20480);
+        check(!SidecarWire.clean("a\0b",3).contains("\0"));
         AtomicLong clock=new AtomicLong(1000);List<Fake> connections=new ArrayList<>();
         String hex=new String(new char[64]).replace('\0','a');
         DirectSidecar direct=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);connections.add(f);return f;},clock::get);

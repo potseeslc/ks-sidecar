@@ -64,10 +64,22 @@ final class SidecarWire {
         }return out.toString();
     }
     static String voice(String session,long sequence,String turn,Map<String,Object> view)throws IOException {
-        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
-        w.beginObject().name("type").value("voice").name("session").value(session).name("sequence").value(sequence)
-          .name("turn").value(turn).name("speaker").value(clean(view.get("speaker"),32))
-          .name("command").value(clean(view.get("command"),512)).name("answer").value(clean(view.get("answer"),4000))
-          .name("active").value(!"hidden".equals(view.get("phase"))).endObject();w.close();return out.toString();
+        if(turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid turn");
+        envelope("voice",session,sequence); // Validate locally constructed envelope too.
+        String speaker=clean(view.get("speaker"),32),command=clean(view.get("command"),512),answer=clean(view.get("answer"),4000);
+        while(true){
+            StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+            w.beginObject().name("type").value("voice").name("session").value(session).name("sequence").value(sequence)
+              .name("turn").value(turn).name("speaker").value(speaker)
+              .name("command").value(command).name("answer").value(answer)
+              .name("active").value(!"hidden".equals(view.get("phase"))).endObject();w.close();
+            String encoded=out.toString();
+            if(encoded.getBytes(StandardCharsets.UTF_8).length<=20480)return encoded;
+            // Escaped separators may consume six bytes per codepoint. Shorten only
+            // the answer, at a codepoint boundary, instead of retrying an unsendable frame.
+            int count=answer.codePointCount(0,answer.length());
+            if(count==0)throw new IOException("Voice frame limit");
+            answer=answer.substring(0,answer.offsetByCodePoints(0,count/2));
+        }
     }
 }
