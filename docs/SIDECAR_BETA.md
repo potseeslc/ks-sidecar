@@ -108,3 +108,9 @@ now explicitly enables server-and-client support, and CI checks the resolved
 SDK configuration. This is an example of compilation not proving runtime TLS.
 The test panel is temporarily on the pairing-only image; its previous firmware
 and native settings backup are retained, with USB recovery verified by MAC.
+
+After enabling TLS server support, the actual panel completed a TLS handshake and
+served its identity. The installed 0.2.0-alpha.4 plugin on the tester also completed
+certificate inspection and presented the physical fingerprint confirmation. User
+photo confirms the 480×480 setup screen renders. Pairing approval is pending; no
+operational voice/control messages are being sent over the new transport yet.
