@@ -45,7 +45,13 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
-        previewUntil = 0;
+        if (previewUntil != 0) {
+            Object state = payload.get("state");
+            boolean newTurn = event.equals("ks.voice.state") &&
+                ("listening".equals(state) || "processing".equals(state) || "responding".equals(state));
+            if (!newTurn) return; // Background level/idle events must not cancel the preview timer.
+            previewUntil = 0;
+        }
         conversation.event(event, payload, now());
     }
     @Override public synchronized void execute(String command, Map<String, Object> arguments) {

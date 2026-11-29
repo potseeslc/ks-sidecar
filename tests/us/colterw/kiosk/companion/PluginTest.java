@@ -41,7 +41,12 @@ public final class PluginTest {
         check(Esp32CompanionPlugin.service("switch.turn_on","_companion_view").isEmpty(),"restrict services");
         Host host = new Host(); Esp32CompanionPlugin plugin = new Esp32CompanionPlugin();
         Map<String,Object> config=m("viewService","test_companion_view","levelService","test_companion_level","dryRun",true);
-        plugin.start(host,config);plugin.execute("preview",m());Thread.sleep(300);
+        plugin.start(host,config);plugin.execute("preview",m());
+        plugin.onEvent("ks.voice.level",m("level",0.0));
+        java.lang.reflect.Field deadline = Esp32CompanionPlugin.class.getDeclaredField("previewUntil");
+        deadline.setAccessible(true);
+        check(deadline.getLong(plugin)>0,"background levels preserve preview deadline");
+        Thread.sleep(300);
         check(host.calls.isEmpty(),"dry run never writes");
         config.put("dryRun",false);plugin.configure(config);
         Thread.sleep(300);check(host.calls.size()==1,"initial clear");
