@@ -18,3 +18,5 @@ async def to_code(config):
     include_builtin_idf_component('esp_https_server')
     add_idf_sdkconfig_option('CONFIG_MBEDTLS_TLS_SERVER_AND_CLIENT', True)
     add_idf_sdkconfig_option('CONFIG_MBEDTLS_TLS_CLIENT_ONLY', False)
+    add_idf_sdkconfig_option('CONFIG_HTTPD_WS_SUPPORT', True)
+    add_idf_sdkconfig_option('CONFIG_HTTPD_WS_PRE_HANDSHAKE_CB_SUPPORT', True)

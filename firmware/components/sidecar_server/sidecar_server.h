@@ -4,6 +4,7 @@
 #include "esphome/components/sidecar_identity/sidecar_identity.h"
 #include "esp_https_server.h"
 #include "pairing_gate.h"
+#include "frame_inbox.h"
 #include <mutex>
 namespace esphome::sidecar_server {
 class SidecarServer : public Component {
@@ -17,6 +18,10 @@ class SidecarServer : public Component {
   void forget_pairing();
   std::string pairing_text();
   void on_shutdown() override;
+  // Consumer must validate the envelope and recheck generation before applying it.
+  bool take_frame(uint64_t &generation,std::string &frame);
+  bool current_connection(uint64_t generation);
+
  protected:
   sidecar_identity::SidecarIdentity *identity_{nullptr};
   httpd_handle_t server_{nullptr};
@@ -27,6 +32,15 @@ class SidecarServer : public Component {
   ESPPreferenceObject preference_;
   std::string claim_code_;
   uint64_t last_request_{0};
+  struct Connection {SidecarServer *owner;uint64_t generation;};
+  sidecar::FrameInbox inbox_;
+  int connection_fd_{-1};
+  uint64_t connection_generation_{0};
+  bool connection_closing_{false};
+  uint64_t last_frame_ms_{0};
+  static esp_err_t ws_auth_(httpd_req_t *request);
+  static esp_err_t ws_handler_(httpd_req_t *request);
+  static void ws_closed_(void *context);
   static esp_err_t pair_handler_(httpd_req_t *request);
   static esp_err_t identity_handler_(httpd_req_t *request);
 };

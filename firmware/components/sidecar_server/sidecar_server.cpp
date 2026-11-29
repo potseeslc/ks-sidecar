@@ -3,6 +3,7 @@
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/log.h"
 #include <cstring>
+#include <new>
 #include "esp_random.h"
 #include "esp_timer.h"
 #include "mbedtls/sha256.h"
@@ -50,10 +51,15 @@ void SidecarServer::cancel_pairing(){
   gate_.cancel();claim_code_.clear();
 }
 void SidecarServer::forget_pairing(){
-  std::lock_guard<std::mutex> lock(mutex_);Credential empty{};
-  if(preference_.save(&empty)&&global_preferences->sync()){
-    credential_=empty;gate_.unpair();claim_code_.clear();
+  int fd=-1;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);Credential empty{};
+    if(preference_.save(&empty)&&global_preferences->sync()){
+      credential_=empty;gate_.unpair();claim_code_.clear();
+      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+    }
   }
+  if(fd>=0&&server_)httpd_sess_trigger_close(server_,fd);
 }
 std::string SidecarServer::pairing_text(){
   std::lock_guard<std::mutex> lock(mutex_);
@@ -71,6 +77,14 @@ std::string SidecarServer::pairing_text(){
   return result;
 }
 void SidecarServer::loop() {
+  int expired_fd=-1;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(connection_fd_>=0&&!connection_closing_&&now_ms()-last_frame_ms_>=10000){
+      expired_fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+    }
+  }
+  if(expired_fd>=0&&server_)httpd_sess_trigger_close(server_,expired_fd);
   if(attempted_||!identity_->ready()||!wifi::global_wifi_component->is_connected())return;
   attempted_=true;
   httpd_ssl_config_t config=HTTPD_SSL_CONFIG_DEFAULT();
@@ -91,6 +105,10 @@ void SidecarServer::loop() {
   route.uri="/pair/request";route.method=HTTP_POST;route.handler=pair_handler_;
   if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();return;}
   route.uri="/pair/claim";
+  if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();return;}
+  route.uri="/sidecar";route.method=HTTP_GET;route.handler=ws_handler_;
+  route.is_websocket=true;route.handle_ws_control_frames=true;
+  route.ws_pre_handshake_cb=ws_auth_;
   if(httpd_register_uri_handler(server_,&route)!=ESP_OK){on_shutdown();mark_failed();}
 }
 esp_err_t SidecarServer::identity_handler_(httpd_req_t *request) {
@@ -110,7 +128,8 @@ esp_err_t SidecarServer::pair_handler_(httpd_req_t *request){
   char buffer[64];size_t read=0;uint64_t deadline=now_ms()+3000;
   while(read<sizeof(buffer)){
     int n=httpd_req_recv(request,buffer+read,sizeof(buffer)-read);
-    if(n<=0||now_ms()>deadline)return ESP_FAIL;read+=static_cast<size_t>(n);
+    if(n<=0||now_ms()>deadline)return ESP_FAIL;
+    read+=static_cast<size_t>(n);
   }
   std::string claim(buffer,sizeof(buffer));
   if(!valid_hex(claim))return httpd_resp_send_err(request,HTTPD_400_BAD_REQUEST,"Invalid claim");
@@ -150,6 +169,72 @@ esp_err_t SidecarServer::pair_handler_(httpd_req_t *request){
   if(error)return httpd_resp_send_err(request,error_status,error);
   httpd_resp_set_type(request,"application/json");httpd_resp_set_hdr(request,"Cache-Control","no-store");
   return httpd_resp_send(request,response.data(),response.size());
+}
+bool SidecarServer::take_frame(uint64_t &generation,std::string &frame){
+  std::lock_guard<std::mutex> lock(mutex_);return inbox_.pop(generation,frame);
+}
+bool SidecarServer::current_connection(uint64_t generation){
+  std::lock_guard<std::mutex> lock(mutex_);return inbox_.current(generation);
+}
+esp_err_t SidecarServer::ws_auth_(httpd_req_t *request){
+  auto *self=static_cast<SidecarServer*>(request->user_ctx);
+  // Reject before the HTTP upgrade, not after an unauthenticated WebSocket opens.
+  // Exact header length prevents token truncation and attacker-sized allocation.
+  char authorization[72]{};
+  if(httpd_req_get_hdr_value_len(request,"Authorization")!=71||
+     httpd_req_get_hdr_value_str(request,"Authorization",authorization,sizeof(authorization))!=ESP_OK||
+     std::memcmp(authorization,"Bearer ",7)!=0)return ESP_FAIL;
+  std::lock_guard<std::mutex> lock(self->mutex_);
+  if(self->credential_.version!=1||self->connection_fd_>=0)return ESP_FAIL;
+  volatile unsigned difference=0;
+  for(size_t i=0;i<64;i++)difference=difference|static_cast<unsigned>(authorization[i+7]^self->credential_.token[i]);
+  if(difference!=0)return ESP_FAIL;
+  auto *context=new(std::nothrow) Connection{self,0};
+  if(!context)return ESP_ERR_NO_MEM;
+  context->generation=self->inbox_.connect();
+  self->connection_generation_=context->generation;self->connection_closing_=false;
+  self->connection_fd_=httpd_req_to_sockfd(request);self->last_frame_ms_=now_ms();
+  request->sess_ctx=context;request->free_ctx=ws_closed_;
+  return ESP_OK;
+}
+void SidecarServer::ws_closed_(void *opaque){
+  auto *context=static_cast<Connection*>(opaque);
+  if(!context)return;
+  auto *self=context->owner;
+  {
+    std::lock_guard<std::mutex> lock(self->mutex_);
+    if(self->connection_generation_==context->generation){
+      self->connection_fd_=-1;self->connection_closing_=false;self->inbox_.disconnect();
+    }
+  }
+  delete context;
+}
+esp_err_t SidecarServer::ws_handler_(httpd_req_t *request){
+  auto *self=static_cast<SidecarServer*>(request->user_ctx);
+  auto *context=static_cast<Connection*>(request->sess_ctx);
+  if(!context)return ESP_FAIL;
+  {
+    std::lock_guard<std::mutex> lock(self->mutex_);
+    if(!self->inbox_.current(context->generation))return ESP_FAIL;
+  }
+  if(request->method==HTTP_GET)return ESP_OK;
+  httpd_ws_frame_t frame{};
+  if(httpd_ws_recv_frame(request,&frame,0)!=ESP_OK)return ESP_FAIL;
+  // Reject declared size/opcode/fragmentation before allocating payload memory.
+  if(!frame.final||frame.len>sidecar::FrameInbox::MAX_FRAME)return ESP_FAIL;
+  if(frame.type==HTTPD_WS_TYPE_CLOSE)return ESP_FAIL;
+  if(frame.type!=HTTPD_WS_TYPE_TEXT&&frame.type!=HTTPD_WS_TYPE_PING&&frame.type!=HTTPD_WS_TYPE_PONG)return ESP_FAIL;
+  if(frame.type!=HTTPD_WS_TYPE_TEXT&&frame.len>125)return ESP_FAIL;
+  std::string payload(frame.len,'\0');frame.payload=reinterpret_cast<uint8_t*>(payload.data());
+  if(frame.len&&httpd_ws_recv_frame(request,&frame,frame.len)!=ESP_OK)return ESP_FAIL;
+  {
+    std::lock_guard<std::mutex> lock(self->mutex_);
+    if(!self->inbox_.current(context->generation))return ESP_FAIL;
+    self->last_frame_ms_=now_ms();
+    if(frame.type==HTTPD_WS_TYPE_TEXT&&!self->inbox_.push(context->generation,std::move(payload)))return ESP_FAIL;
+  }
+  if(frame.type==HTTPD_WS_TYPE_PING){frame.type=HTTPD_WS_TYPE_PONG;return httpd_ws_send_frame(request,&frame);}
+  return ESP_OK;
 }
 void SidecarServer::on_shutdown(){if(server_){httpd_ssl_stop(server_);server_=nullptr;}}
 }

@@ -48,6 +48,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/view_policy_test.cpp -o /tmp/sidecar-view-test
           /tmp/sidecar-view-test
+      - name: Test bounded network inbox
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/frame_inbox_test.cpp -o /tmp/sidecar-inbox-test
+          /tmp/sidecar-inbox-test
       - name: Install pinned ESPHome
         run: python -m pip install esphome==2026.11.1
       - name: Validate standalone board configuration

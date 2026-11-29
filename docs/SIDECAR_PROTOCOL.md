@@ -75,3 +75,30 @@ suppresses the current turn until a new turn starts. Album-art updates never
 change the active conversation layer. On disconnect retain local clock/navigation,
 mark state stale, disable remote controls and expire voice overlay. Cache layout
 only on configuration revision changes, never on levels or ordinary state updates.
+
+## WSS carrier implementation checkpoint
+
+The firmware now registers `wss://<panel>:8443/sidecar`. The client must first
+validate the stored certificate pin, then send `Authorization: Bearer <credential>`
+in the upgrade request. ESP-IDF's pre-handshake callback checks the full credential
+before returning HTTP 101. Only one connection is admitted; no token is sent in a
+URL, subprotocol, log or panel text. Physical Forget invalidates the inbox and
+requests socket closure. A closing connection retains its slot until cleanup, so
+an asynchronous close cannot accidentally close a newly reused socket descriptor.
+
+Current receive limits: complete text frames only, 20 KiB per frame, four queued
+frames and 32 KiB total queued payload. Queue overflow closes the connection,
+rather than silently dropping state transitions. Fragmented and binary frames are
+currently rejected; the artwork transfer protocol remains unfinished. Ping/Pong
+payloads are limited to 125 bytes. Ten seconds without an incoming frame invalidates
+the connection and clears queued data. Each connection has a local generation;
+consumers must discard frames belonging to an invalidated generation.
+
+The inbox and native tests are implemented, but no operational JSON envelope is
+yet dispatched to the renderer. The plugin WSS client, envelope validation,
+main-thread renderer handoff, outbound intents/results and physical acceptance
+are outstanding. This checkpoint must not be described as a functioning companion
+connection or as a completed security review.
+
+Implementation references: ESP-IDF 5.5.6 `esp_http_server.h`, `httpd_uri.c` and
+`httpd_ws.c` in its [HTTP server component](https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_http_server).
