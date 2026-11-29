@@ -37,6 +37,6 @@ and [validator](https://github.com/jxlarrea/kiosk-satellite-plugins/blob/main/to
 ## Current readiness
 
 Development alpha, not submitted. Hardware acceptance and a stable release remain
-pending. Existing draft assets were originally manually attached and must be
-replaced by the Actions release workflow. The workflow can refresh a draft without
-publishing it. A successful build alone does not establish device compatibility.
+pending. The initial manually attached draft assets were replaced by the Actions release
+workflow on 2026-11-29; all three uploaders were verified as github-actions[bot].
+The workflow can refresh a draft without publishing it. A successful build alone does not establish device compatibility.
