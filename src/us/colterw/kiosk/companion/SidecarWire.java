@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: Apache-2.0
+package us.colterw.kiosk.companion;
+import com.google.gson.Strictness;
+import com.google.gson.stream.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/** Strict, bounded protocol fields; never parse or expose arbitrary HA objects. */
+final class SidecarWire {
+    static final long MAX_SEQUENCE=9007199254740991L;
+    static final class Reply {
+        String type,session;long sequence=-1,protocol=-1,width=-1,height=-1;
+        final Set<String> capabilities=new HashSet<>();
+    }
+    static String string(JsonReader r,int limit)throws IOException {
+        if(r.peek()!=JsonToken.STRING)throw new IOException("Expected string");
+        String s=r.nextString();
+        if(s.length()>limit||s.indexOf('\0')>=0)throw new IOException("String limit");
+        return s;
+    }
+    static long integer(JsonReader r)throws IOException {
+        if(r.peek()!=JsonToken.NUMBER)throw new IOException("Expected integer");
+        String s=r.nextString();
+        if(!s.matches("0|[1-9][0-9]{0,15}"))throw new IOException("Invalid integer");
+        long value=Long.parseLong(s);if(value>MAX_SEQUENCE)throw new IOException("Integer limit");return value;
+    }
+    static Reply reply(String message)throws IOException {
+        if(message==null||message.getBytes(StandardCharsets.UTF_8).length>4096)throw new IOException("Reply limit");
+        JsonReader r=new JsonReader(new StringReader(message));r.setStrictness(Strictness.STRICT);
+        Reply result=new Reply();Set<String> seen=new HashSet<>();r.beginObject();
+        while(r.hasNext()){
+            String name=r.nextName();if(!seen.add(name)||seen.size()>7)throw new IOException("Duplicate field");
+            switch(name){
+                case "type":result.type=string(r,16);break;
+                case "session":result.session=string(r,32);break;
+                case "sequence":result.sequence=integer(r);break;
+                case "protocol":result.protocol=integer(r);break;
+                case "width":result.width=integer(r);break;
+                case "height":result.height=integer(r);break;
+                case "capabilities":
+                    r.beginArray();
+                    while(r.hasNext())if(result.capabilities.size()>=16||!result.capabilities.add(string(r,32)))throw new IOException("Capabilities limit");
+                    r.endArray();break;
+                default:throw new IOException("Unknown field");
+            }
+        }
+        r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
+        if(result.type==null||result.session==null||!result.session.matches("[a-f0-9]{32}")||result.sequence<0)throw new IOException("Missing envelope");
+        return result;
+    }
+    static String envelope(String type,String session,long sequence)throws IOException {
+        if(!session.matches("[a-f0-9]{32}")||sequence<0||sequence>MAX_SEQUENCE)throw new IOException("Invalid envelope");
+        return "{\"type\":\""+type+"\",\"session\":\""+session+"\",\"sequence\":"+sequence;
+    }
+    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1}";}
+    static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
+    static String clean(Object value,int limit){
+        String s=Conversation.text(value,limit);StringBuilder out=new StringBuilder();
+        for(int offset=0;offset<s.length();){int cp=s.codePointAt(offset);offset+=Character.charCount(cp);
+            if(cp>=0xD800&&cp<=0xDFFF)cp=0xFFFD;
+            if(cp<32&&cp!='\n'&&cp!='\r'&&cp!='\t')continue;
+            out.appendCodePoint(cp);
+        }return out.toString();
+    }
+    static String voice(String session,long sequence,String turn,Map<String,Object> view)throws IOException {
+        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+        w.beginObject().name("type").value("voice").name("session").value(session).name("sequence").value(sequence)
+          .name("turn").value(turn).name("speaker").value(clean(view.get("speaker"),32))
+          .name("command").value(clean(view.get("command"),512)).name("answer").value(clean(view.get("answer"),4000))
+          .name("active").value(!"hidden".equals(view.get("phase"))).endObject();w.close();return out.toString();
+    }
+}

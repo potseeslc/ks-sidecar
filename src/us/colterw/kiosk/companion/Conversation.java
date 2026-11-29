@@ -6,9 +6,10 @@ import java.util.Map;
 
 /** No audio, tools, credentials or history are retained. Caller serializes access. */
 final class Conversation {
+    String turn = "";
     String phase = "hidden", command = "", answer = "";
     double level;
-    long levelAt, changedAt;
+    long levelAt, changedAt, turnStartedAt;
 
     static String text(Object value, int limit) {
         if (!(value instanceof String)) return "";
@@ -31,6 +32,8 @@ final class Conversation {
             String state = text(data.get("state"), 32);
             if (state.equals("listening")) {
                 // A new utterance must not show the previous speaker's answer.
+                turnStartedAt=now;
+                turn = java.util.UUID.randomUUID().toString().replace("-", "");
                 command = ""; answer = ""; phase = "listening";
             } else if (state.equals("processing")) phase = "thinking";
             else if (state.equals("responding")) phase = "speaking";

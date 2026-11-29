@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: Apache-2.0
+package us.colterw.kiosk.companion;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.function.LongSupplier;
+
+/** Lifecycle owner. No HA actions. No replay of a turn that predates reconnect. */
+final class DirectSidecar implements Closeable {
+    interface Transport extends Closeable {
+        void connect(String address,String pin,String credential)throws Exception;
+        boolean send(String text);
+        void close();
+    }
+    interface Factory {Transport create(PanelConnection.Listener listener);}
+    private final String address,pin,credential;
+    private final Factory factory;private final LongSupplier clock;
+    private final ExecutorService connector=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"sidecar-connect");t.setDaemon(true);return t;});
+    private Transport connection;
+    private long generation,sequence,lastReply,lastHeartbeat,started,retryAt,readyAt,replySequence=-1;
+    private int backoff=1000;private boolean closed,opened,ready;
+    private String session="",blockedTurn="",lastVoice="",status="Connecting to paired panel";
+    DirectSidecar(String address,String pin,String credential){this(address,pin,credential,PanelConnection::new,()->System.nanoTime()/1000000);}
+    DirectSidecar(String address,String pin,String credential,Factory factory,LongSupplier clock){
+        PanelProbe.privateAddress(address);PanelTls.decodePin(pin);
+        if(!PanelConnection.validCredential(credential))throw new IllegalArgumentException("Pair the panel first");
+        this.address=address;this.pin=pin;this.credential=credential;this.factory=factory;this.clock=clock;
+    }
+    synchronized String status(){return status;}
+    synchronized boolean ready(){return ready;}
+    void tick(String turn,long turnStartedAt,Map<String,Object> view){
+        Transport toStart=null,toClose=null;long attempt=0;
+        synchronized(this){
+            if(closed)return;long now=clock.getAsLong();
+            if(!ready)blockedTurn=turn;
+            if(connection!=null&&((!ready&&now-started>=12000)||(ready&&now-lastReply>=10000))){
+                toClose=detach(now,"Panel connection timed out");
+            }
+            if(connection==null&&now>=retryAt){
+                final long g=++generation;attempt=g;
+                session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
+                opened=ready=false;lastVoice="";started=now;
+                connection=factory.create(new PanelConnection.Listener(){
+                    public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
+                    public void message(String text){received(g,text);}
+                    public void closed(){lost(g);}
+                });toStart=connection;status="Connecting to paired panel";
+            }else if(connection!=null&&opened){
+                try{
+                    if(sequence==0){if(connection.send(SidecarWire.hello(session)))sequence=1;}
+                    else if(ready){
+                        if(now-lastHeartbeat>=3000){
+                            if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                            if(connection.send(SidecarWire.heartbeat(session,sequence))){sequence++;lastHeartbeat=now;}
+                        }else if(!turn.isEmpty()&&!turn.equals(blockedTurn)&&turnStartedAt>=readyAt){
+                            // Compare content without its sequence number; unchanged text isn't resent.
+                            String candidate=SidecarWire.voice(session,0,turn,view);
+                            if(!candidate.equals(lastVoice)){
+                                if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                                if(connection.send(SidecarWire.voice(session,sequence,turn,view))){sequence++;lastVoice=candidate;}
+                            }
+                        }
+                    }
+                }catch(IOException|RuntimeException error){toClose=detach(now,"Panel delivery unavailable");}
+            }
+        }
+        // Avoid transport callbacks while holding this object's monitor.
+        if(toClose!=null)toClose.close();
+        if(toStart!=null){final Transport task=toStart;final long g=attempt;
+            try{connector.execute(()->{
+                try{task.connect(address,pin,credential);}catch(Exception error){task.close();lost(g);}
+            });}catch(RejectedExecutionException stopped){task.close();}
+        }
+    }
+    private Transport detach(long now,String message){
+        Transport old=connection;connection=null;++generation;ready=opened=false;
+        lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
+    }
+    private void lost(long g){synchronized(this){if(!closed&&g==generation)detach(clock.getAsLong(),"Panel disconnected; reconnecting");}}
+    private void received(long g,String text){
+        Transport rejected=null;
+        synchronized(this){
+            if(closed||g!=generation)return;
+            try{
+                SidecarWire.Reply reply=SidecarWire.reply(text);
+                if(!session.equals(reply.session)||reply.sequence<=replySequence)throw new IOException("Stale reply");
+                if(!ready){
+                    if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
+                    ready=true;readyAt=clock.getAsLong();backoff=1000;status="Paired panel connected (voice)";
+                }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");
+                replySequence=reply.sequence;lastReply=clock.getAsLong();
+            }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),"Panel protocol unavailable");}
+        }
+        if(rejected!=null)rejected.close();
+    }
+    @Override public void close(){
+        Transport old;
+        synchronized(this){if(closed)return;closed=true;++generation;old=connection;connection=null;ready=false;lastVoice="";}
+        if(old!=null)old.close();connector.shutdownNow();
+    }
+}

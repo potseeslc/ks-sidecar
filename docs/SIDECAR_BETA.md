@@ -145,3 +145,25 @@ Build/test tooling downloads exact, SHA-256-pinned Maven artifacts for
 Java-WebSocket 1.6.0 and SLF4J API/NOP 2.0.13. Their MIT notices are included under
 `assets/licenses/`. DEX includes dependency classes and preserves the NOP logger's
 service-provider declaration. No household data or credentials are included.
+
+### Direct voice lifecycle (alpha.5)
+
+The plugin now has an opt-in **Standalone Sidecar connection (development)**
+setting. It is off by default and **Dry run** prevents it connecting. With direct
+mode selected, a valid private address, pin and secret credential are required;
+invalid credentials never fall back to the legacy ESPHome bridge. Save settings
+after guided pairing so the runtime reloads the stored credentials.
+
+The controller waits for a matching protocol-1, 480×480 greeting with `voice`
+capability, checks the session and increasing reply sequence, sends a heartbeat
+every three seconds, and closes on ten seconds without a reply. Connection setup
+has a twelve-second deadline; reconnection backs off from one to thirty seconds.
+Settings changes and plugin stop cancel the previous generation. Voice turns that
+started before the current greeting are suppressed rather than replayed. Current
+text is coalesced; speech levels, music acquisition, menus and actions are still
+pending. No household service calls are added by direct mode.
+
+JSON uses Gson 2.11.0's strict streaming reader/writer with a 4 KiB reply bound,
+duplicate field detection and explicit scalar types. Its hash and Apache license
+are included with the existing locked dependencies. This checkpoint is not yet
+installed on the tester or physically accepted.

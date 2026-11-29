@@ -19,7 +19,7 @@ import org.java_websocket.handshake.ServerHandshake;
 /** One pinned connection, no automatic retries or queued application messages.
  * connect() runs on a worker. The owning runtime must generation-check callbacks.
  * This transport is not yet connected to the plugin lifecycle. */
-final class PanelConnection implements Closeable {
+final class PanelConnection implements DirectSidecar.Transport {
     interface Listener {
         void opened();
         void message(String text);
@@ -38,7 +38,7 @@ final class PanelConnection implements Closeable {
     static boolean validCredential(String token) {
         return token!=null&&token.matches("[a-f0-9]{64}");
     }
-    void connect(String address,String pin,String credential) throws IOException,GeneralSecurityException {
+    public void connect(String address,String pin,String credential) throws IOException,GeneralSecurityException {
         if(!validCredential(credential))throw new IllegalArgumentException("Invalid panel credential");
         PanelProbe.privateAddress(address);PanelTls.decodePin(pin);
         synchronized(this) {
@@ -81,7 +81,7 @@ final class PanelConnection implements Closeable {
             client=next;next.connect();
         }
     }
-    synchronized boolean send(String message) {
+    public synchronized boolean send(String message) {
         if(message==null||message.isEmpty()||message.getBytes(StandardCharsets.UTF_8).length>20480)return false;
         if(closed||client==null||!client.isOpen()||client.hasBufferedData())return false;
         try {client.send(message);return true;}

@@ -1,0 +1,44 @@
+package us.colterw.kiosk.companion;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicLong;
+final class SidecarTransportTest {
+    static void check(boolean ok){if(!ok)throw new AssertionError("Direct transport invariant");}
+    static final class Fake implements DirectSidecar.Transport {
+        final PanelConnection.Listener listener;
+        final CountDownLatch connected=new CountDownLatch(1);
+        final List<String> sent=new ArrayList<>();boolean closed;
+        Fake(PanelConnection.Listener listener){this.listener=listener;}
+        public void connect(String a,String p,String c){listener.opened();connected.countDown();}
+        public boolean send(String text){sent.add(text);return !closed;}
+        public void close(){closed=true;listener.closed();}
+    }
+    static void run()throws Exception {
+        String session="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String hello="{\"type\":\"hello\",\"session\":\""+session+"\",\"sequence\":0,\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\"]}";
+        check(SidecarWire.reply(hello).capabilities.contains("voice"));
+        for(String invalid:Arrays.asList(hello+"x",hello.replace("\"sequence\":0","\"sequence\":\"0\""),
+            hello.replace("\"sequence\":0","\"sequence\":0,\"sequence\":1"),
+            hello.replace("\"sequence\":0","\"sequence\":9007199254740992"),
+            hello.replace("\"voice\"","\"voice\",\"voice\""))){
+            try{SidecarWire.reply(invalid);throw new AssertionError("Malformed reply accepted");}
+            catch(java.io.IOException expected){}
+        }
+        AtomicLong clock=new AtomicLong(1000);List<Fake> connections=new ArrayList<>();
+        String hex=new String(new char[64]).replace('\0','a');
+        DirectSidecar direct=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);connections.add(f);return f;},clock::get);
+        Map<String,Object> view=new HashMap<>();view.put("phase","speaking");view.put("command","test");view.put("answer","answer");
+        direct.tick("old",500,view);Fake first=connections.get(0);check(first.connected.await(2,TimeUnit.SECONDS));
+        direct.tick("old",500,view);check(first.sent.size()==1);
+        String realSession=SidecarWire.reply(first.sent.get(0)).session;
+        first.listener.message(hello.replace(session,realSession));check(direct.ready());
+        direct.tick("old",500,view);check(first.sent.size()==1); // no replay after greeting
+        clock.set(1100);direct.tick("new",1100,view);check(first.sent.size()==2&&first.sent.get(1).contains("\"type\":\"voice\""));
+        direct.tick("new",1100,view);check(first.sent.size()==2); // coalesced unchanged text
+        clock.set(4100);direct.tick("new",1100,view);check(first.sent.get(2).contains("heartbeat"));
+        first.listener.message("{\"type\":\"heartbeat\",\"session\":\""+realSession+"\",\"sequence\":1}");
+        clock.set(14100);direct.tick("new",1100,view);check(first.closed&&!direct.ready());
+        first.listener.message(hello.replace(session,realSession));check(!direct.ready()); // late generation
+        direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==1);
+    }
+}

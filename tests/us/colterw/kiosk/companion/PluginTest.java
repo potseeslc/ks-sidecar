@@ -21,6 +21,7 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        SidecarTransportTest.run();
         check(!PanelConnection.validCredential("short"),"short bearer rejected");
         check(!PanelConnection.validCredential(new String(new char[64]).replace('\0','A')),"noncanonical bearer rejected");
         final int[] transportClosed={0};

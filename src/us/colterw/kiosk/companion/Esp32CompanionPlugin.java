@@ -10,6 +10,9 @@ import java.util.concurrent.*;
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
+    private DirectSidecar direct;
+    private boolean directMode;
+    private String directStatus="";
     private String panelAddress="";
     private SidecarMenu menu=SidecarMenu.parse(null);
     private SidecarStates tileStates=new SidecarStates(menu);
@@ -67,6 +70,12 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         viewService = service(settings.get("viewService"), "_companion_view");
         levelService = service(settings.get("levelService"), "_companion_level");
         dryRun = !Boolean.FALSE.equals(settings.get("dryRun"));
+        if(direct!=null){direct.close();direct=null;}
+        directMode=Boolean.TRUE.equals(settings.get("directMode"));directStatus="";
+        if(directMode&&!dryRun){
+            try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64));}
+            catch(IllegalArgumentException invalid){directStatus="Pair the panel and save settings to connect";}
+        }
         levels = !Boolean.FALSE.equals(settings.get("levels"));
         conversation.clear(now()); previewUntil = 0; retryAfter = 0;
         host.status(dryRun ? "Dry run: no screen writes" : viewService.isEmpty()
@@ -93,6 +102,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if ("probepanel".equals(command)) { startProbe(); return; }
         if ("clear".equals(command)) { conversation.clear(now()); previewUntil = 0; sentView = null; }
         else if ("preview".equals(command)) {
+            conversation.turnStartedAt=now();
+            conversation.turn=java.util.UUID.randomUUID().toString().replace("-", "");
             conversation.phase = "speaking";
             conversation.command = "What is the weather?";
             conversation.answer = "Display preview only. Your normal controls and album art return when this closes.";
@@ -118,6 +129,14 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             if ((previewUntil != 0 && t >= previewUntil) ||
                 (!conversation.phase.equals("hidden") && t-conversation.changedAt > 120000)) {
                 conversation.clear(t); previewUntil = 0;
+            }
+            if(directMode){
+                if(direct!=null){
+                    direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view());
+                    String status=direct.status();
+                    if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
+                }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}
+                return;
             }
             if (dryRun || viewService.isEmpty() || inFlight || t < retryAfter) return;
             Map<String, Object> view = conversation.view();
@@ -162,6 +181,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(direct!=null){direct.close();direct=null;}
             if(probe!=null)probe.close();
             pending=probeThread;
             if(pending!=null)pending.interrupt();
