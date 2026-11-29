@@ -11,6 +11,12 @@ final class SidecarStates {
         "unit_of_measurement","brightness","supported_features","media_title","media_artist",
         "media_album_name","volume_level","media_duration","media_position"));
     SidecarStates(SidecarMenu menu){allowed=new HashSet<>(menu.bindings().values());}
+    @SuppressWarnings("unchecked")
+    synchronized void envelope(Map<String,Object> payload) {
+        if("event".equals(payload.get("type")) && payload.get("event") instanceof Map)
+            apply((Map<String,Object>)payload.get("event"));
+        else states.clear(); // disconnect, resubscribe, overflow, ended or oversized
+    }
     synchronized void apply(Map<String,Object> event) {
         Map<?,?> added=map(event.get("a"));
         for(String entity:allowed)if(added.containsKey(entity)) {

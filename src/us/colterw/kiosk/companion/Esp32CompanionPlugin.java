@@ -73,8 +73,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
-            tileStates.apply(payload);
-            host.publishStatusTile("sidecar_states","Sidecar room data","on",tileStates.size()+" configured entities received");
+            tileStates.envelope(payload);
+            host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
             return;
         }
         if (previewUntil != 0) {

@@ -60,6 +60,9 @@ public final class PluginTest {
         check("off".equals(cache.get("light.test").get("state")),"compressed state delta");
         check(!cache.get("light.test").containsKey("brightness"),"attribute removal");
         cache.apply(m("r",Arrays.asList("light.test")));check(cache.size()==0,"removed state cleared");
+        cache.envelope(m("type","event","event",m("a",m("light.test",m("s","on")))));
+        check(cache.size()==1,"SDK event envelope unpacked");
+        cache.envelope(m("type","disconnected"));check(cache.size()==0,"disconnect clears stale states");
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);
