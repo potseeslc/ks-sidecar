@@ -21,6 +21,8 @@ class SidecarServer : public Component {
   // Consumer must validate the envelope and recheck generation before applying it.
   bool take_frame(uint64_t &generation,std::string &frame);
   bool current_connection(uint64_t generation);
+  uint64_t active_connection();
+  void reject_connection(uint64_t generation);
 
  protected:
   sidecar_identity::SidecarIdentity *identity_{nullptr};

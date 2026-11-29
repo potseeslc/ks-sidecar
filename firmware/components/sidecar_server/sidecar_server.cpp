@@ -176,6 +176,20 @@ bool SidecarServer::take_frame(uint64_t &generation,std::string &frame){
 bool SidecarServer::current_connection(uint64_t generation){
   std::lock_guard<std::mutex> lock(mutex_);return inbox_.current(generation);
 }
+uint64_t SidecarServer::active_connection(){
+  std::lock_guard<std::mutex> lock(mutex_);
+  return inbox_.current(connection_generation_)?connection_generation_:0;
+}
+void SidecarServer::reject_connection(uint64_t generation){
+  int fd=-1;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(inbox_.current(generation)){
+      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+    }
+  }
+  if(fd>=0&&server_)httpd_sess_trigger_close(server_,fd);
+}
 esp_err_t SidecarServer::ws_auth_(httpd_req_t *request){
   auto *self=static_cast<SidecarServer*>(request->user_ctx);
   // Reject before the HTTP upgrade, not after an unauthenticated WebSocket opens.

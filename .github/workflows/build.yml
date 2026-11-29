@@ -52,12 +52,18 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/frame_inbox_test.cpp -o /tmp/sidecar-inbox-test
           /tmp/sidecar-inbox-test
+      - name: Test message bounds and session ordering
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/message_guard_test.cpp -o /tmp/sidecar-message-test
+          /tmp/sidecar-message-test
       - name: Install pinned ESPHome
         run: python -m pip install esphome==2026.11.1
       - name: Validate standalone board configuration
         run: esphome config firmware/guition-480.yaml
       - name: Compile standalone board foundation
         run: esphome compile firmware/guition-480.yaml
+      - name: Test real JSON dispatcher with firmware cJSON
+        run: python3 tools/test_firmware_runtime.py
       - name: Verify TLS server support in resolved firmware
         run: grep -q '^CONFIG_MBEDTLS_TLS_SERVER=y$' firmware/.esphome/build/espcontrol-4848s040/sdkconfig.espcontrol-4848s040
       # Foundation is not flash-ready. Do not publish firmware artifacts yet.

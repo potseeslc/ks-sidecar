@@ -102,3 +102,34 @@ connection or as a completed security review.
 
 Implementation references: ESP-IDF 5.5.6 `esp_http_server.h`, `httpd_uri.c` and
 `httpd_ws.c` in its [HTTP server component](https://github.com/espressif/esp-idf/tree/v5.5.6/components/esp_http_server).
+
+## Main-thread dispatcher checkpoint
+
+The receive inbox now feeds `sidecar_runtime`, which processes at most one message
+per main-loop pass. This supersedes the preceding checkpoint's “no operational
+JSON envelope is yet dispatched” limitation for voice/music only. Before cJSON
+parses a message, the runtime enforces UTF-8 validity, maximum nesting of 16,
+bounded structural complexity and no decoded NUL strings. It rejects duplicate
+object keys, including keys that become duplicates after JSON unescaping.
+
+Currently implemented envelopes:
+
+- `hello`: `protocol: 1`, a 32-character lowercase hexadecimal `session`, and an
+  integer `sequence` in 0..2^53-1. Exactly one hello per connection.
+- `heartbeat`: the same session and a strictly increasing sequence.
+- `voice`: session/sequence plus `turn` (nonempty, <=128 UTF-8 bytes), `speaker`
+  (<=32 codepoints), `command` (<=512), `answer` (<=4000), and boolean `active`.
+  This initial renderer uses active/inactive; richer phase/level presentation is
+  still pending.
+- `music`: session/sequence plus `title` and `artist` (<=128 codepoints each) and
+  boolean `playing`. Artwork and playback controls remain pending.
+
+Invalid messages close the connection and clear transient presentation. A new
+connection must send a new greeting; queued frames from previous generations are
+never applied. Config/state and all other message types are currently rejected,
+not silently ignored. The server greeting/capabilities response, Android client,
+menu configuration, outbound actions and physical acceptance are unfinished.
+
+Native dispatcher tests compile the real runtime with test-only server/display
+stubs and the exact cJSON source used by the firmware build. These establish
+parsing and dispatch behavior, not live socket timing or visual acceptance.

@@ -30,7 +30,11 @@ esp32:
       CONFIG_SPIRAM_RODATA: "y"
 external_components:
   - source: components
-    components: [sidecar_identity, sidecar_server, sidecar_display]
+    components: [sidecar_identity, sidecar_server, sidecar_display, sidecar_runtime]
+sidecar_runtime:
+  id: panel_runtime
+  server: panel_server
+  display: panel_display
 sidecar_display:
   id: panel_display
 sidecar_identity:
