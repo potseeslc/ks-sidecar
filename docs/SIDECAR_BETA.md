@@ -51,3 +51,13 @@ controls until authenticated transport is implemented. State/features must come
 from the host's current HA cache, never from panel-supplied claims.
 
 Media capability source: [Home Assistant constants](https://github.com/home-assistant/core/blob/dev/homeassistant/components/media_player/const.py).
+
+## Room state foundation: 0.2.0-alpha.2
+
+One HA `subscribe_entities` subscription requests only the configured tile entities.
+The bounded cache projects a small attribute allowlist and handles added, changed
+and removed entities. It does not retain tool data, tokens or unrelated entities.
+A remote-admin status tile reports how many configured entities have arrived.
+This is read-only; it does not enable the future action dispatcher.
+
+Source: [Home Assistant WebSocket API](https://contributors.home-assistant.io/core/internals/websocket-api/#subscribe-to-entities).
