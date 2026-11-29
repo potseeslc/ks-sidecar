@@ -52,6 +52,14 @@ public final class PluginTest {
         catch(IllegalStateException expected) { }
         try {actions.accept("connection-a",1,3,"p0t0","off",null,"on",0,true);throw new AssertionError("dry-run accepted");}
         catch(IllegalStateException expected) { }
+        SidecarStates cache=new SidecarStates(menu);
+        cache.apply(m("a",m("light.test",m("s","on","a",m("brightness",255,"access_token","secret")),"light.other",m("s","on"))));
+        check(cache.size()==1,"only configured states retained");
+        check(!cache.get("light.test").containsKey("access_token"),"only safe attributes retained");
+        cache.apply(m("c",m("light.test",m("+",m("s","off"),"-",m("a",Arrays.asList("brightness"))))));
+        check("off".equals(cache.get("light.test").get("state")),"compressed state delta");
+        check(!cache.get("light.test").containsKey("brightness"),"attribute removal");
+        cache.apply(m("r",Arrays.asList("light.test")));check(cache.size()==0,"removed state cleared");
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);

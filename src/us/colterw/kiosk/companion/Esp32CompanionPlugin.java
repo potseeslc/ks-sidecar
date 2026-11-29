@@ -11,6 +11,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private String panelAddress="";
     private SidecarMenu menu=SidecarMenu.parse(null);
+    private SidecarStates tileStates=new SidecarStates(menu);
+    private String stateSubscription="";
     private PanelProbe probe;
     private Thread probeThread;
     private volatile String probeStatus="";
@@ -44,7 +46,21 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         epoch++; inFlight = false;
         if(probe!=null)probe.close();
         panelAddress=Conversation.text(settings.get("panelAddress"),64);
-        menu=nextMenu;
+        if(!stateSubscription.isEmpty())host.haUnsubscribe(stateSubscription);
+        stateSubscription="";
+        menu=nextMenu;tileStates=new SidecarStates(menu);
+        if(!menu.bindings().isEmpty()) {
+            final long generation=epoch;
+            stateSubscription="sidecar_states_"+generation;
+            Map<String,Object> subscription=new HashMap<>();
+            subscription.put("type","subscribe_entities");
+            subscription.put("entity_ids",new ArrayList<>(new LinkedHashSet<>(menu.bindings().values())));
+            host.haSubscribe(stateSubscription,subscription,(ok,data,error)-> {
+                synchronized(Esp32CompanionPlugin.this) {
+                    if(running&&generation==epoch&&!ok)host.status("Room state subscription unavailable",true);
+                }
+            });
+        }
         probeStatus=""; probeError=false; sentView = null; sentLevel = -1;
         viewService = service(settings.get("viewService"), "_companion_view");
         levelService = service(settings.get("levelService"), "_companion_level");
@@ -56,6 +72,11 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
+        if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
+            tileStates.apply(payload);
+            host.publishStatusTile("sidecar_states","Sidecar room data","on",tileStates.size()+" configured entities received");
+            return;
+        }
         if (previewUntil != 0) {
             Object state = payload.get("state");
             boolean newTurn = event.equals("ks.voice.state") &&
