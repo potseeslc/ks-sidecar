@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='sidecar-runtime-test-') as directory:
     target = Path(directory)
     subprocess.run(['cc', '-c', str(source), '-o', str(target / 'cjson.o')], check=True)
     subprocess.run(['c++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
-                    '-I' + str(root / 'tests/firmware/stubs'), '-I' + str(source.parent),
+                    '-I' + str(root), '-I' + str(root / 'tests/firmware/stubs'), '-I' + str(source.parent),
                     str(root / 'tests/firmware/runtime_test.cpp'),
                     str(root / 'firmware/components/sidecar_runtime/sidecar_runtime.cpp'),
                     str(target / 'cjson.o'), '-o', str(target / 'runtime-test')], check=True)

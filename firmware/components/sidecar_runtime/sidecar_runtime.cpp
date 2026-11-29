@@ -31,17 +31,17 @@ static bool unique_keys(const cJSON *object){
 }
 void SidecarRuntime::loop(){
   const auto active=server_->active_connection();
-  if(active!=generation_){generation_=active;reply_sequence_=0;guard_.reset();display_->set_connected(false);}
+  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();display_->set_connected(false);}
   if(!active)return;
   uint64_t incoming;std::string message;
   // One bounded message per main-loop pass; network thread never touches LVGL.
   if(!server_->take_frame(incoming,message))return;
   if(incoming!=generation_||!server_->current_connection(incoming))return;
   if(!dispatch_(message)){
-    server_->reject_connection(incoming);guard_.reset();display_->set_connected(false);
+    server_->reject_connection(incoming);ready_=false;guard_.reset();display_->set_connected(false);
   }
   // A simultaneous network close invalidates even a successfully parsed frame.
-  if(!server_->current_connection(incoming))display_->set_connected(false);
+  if(!server_->current_connection(incoming)){ready_=false;display_->set_connected(false);}
 }
 bool SidecarRuntime::reply_(const std::string &type,const std::string &session,const std::string &extra){
   if(reply_sequence_>9007199254740991ULL)return false;
@@ -59,11 +59,42 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\"]"))return false;
-    display_->set_connected(true);return true;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\"]"))return false;
+    ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
   if(type=="heartbeat")return reply_("heartbeat",session);
+  if(type=="config"){
+    double revision;const auto *pages=field(root.get(),"pages");
+    if(message.size()>16384||!number(root.get(),"revision",revision)||!cJSON_IsArray(pages)||cJSON_GetArraySize(pages)>3)return false;
+    std::vector<sidecar::Page> parsed;
+    for(const auto *page=pages->child;page;page=page->next){
+      sidecar::Page entry;const auto *tiles=field(page,"tiles");
+      if(!cJSON_IsObject(page)||!text(page,"id",8,entry.id)||!text(page,"title",32,entry.title)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>6)return false;
+      for(const auto *tile=tiles->child;tile;tile=tile->next){
+        sidecar::Tile item;
+        if(!cJSON_IsObject(tile)||!text(tile,"id",8,item.id)||!text(tile,"label",32,item.label)||!text(tile,"kind",16,item.kind))return false;
+        entry.tiles.push_back(std::move(item));
+      }
+      parsed.push_back(std::move(entry));
+    }
+    if(!menu_.replace(static_cast<uint64_t>(revision),parsed))return false;
+    return display_->set_pages(menu_.pages());
+  }
+  if(type=="state"){
+    double revision;const auto *tiles=field(root.get(),"tiles");
+    if(!number(root.get(),"revision",revision)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>18)return false;
+    std::vector<sidecar::TileState> parsed;
+    for(const auto *tile=tiles->child;tile;tile=tile->next){
+      sidecar::TileState item;
+      if(!cJSON_IsObject(tile)||!text(tile,"id",8,item.id)||!text(tile,"value",32,item.value)||
+         !boolean(tile,"available",item.available)||!boolean(tile,"active",item.active))return false;
+      parsed.push_back(std::move(item));
+    }
+    if(!menu_.apply(static_cast<uint64_t>(revision),parsed))return false;
+    for(const auto &state:parsed)if(!display_->set_state(state))return false;
+    return true;
+  }
   if(type=="voice"){
     std::string turn,speaker,command,answer;bool active;
     if(!text(root.get(),"turn",128,turn)||turn.empty()||turn.size()>128||!text(root.get(),"speaker",32,speaker)||

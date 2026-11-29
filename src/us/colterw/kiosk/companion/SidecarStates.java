@@ -47,5 +47,28 @@ final class SidecarStates {
         Map<String,Object> state=states.get(entity);
         return state==null?Collections.emptyMap():Collections.unmodifiableMap(new HashMap<>(state));
     }
+    synchronized List<Map<String,Object>> screen(SidecarMenu menu){
+        List<Map<String,Object>> result=new ArrayList<>();
+        for(Map.Entry<String,String> binding:menu.bindings().entrySet()){
+            Map<String,Object> state=get(binding.getValue());String raw=Conversation.text(state.get("state"),128);
+            boolean available=!raw.isEmpty()&&!raw.equals("unavailable")&&!raw.equals("unknown");
+            boolean active=available&&(raw.equals("on")||raw.equals("playing"));
+            String domain=binding.getValue().split("\\.",2)[0],value=raw;
+            if(!available)value="Unavailable";
+            else if(domain.equals("scene")||domain.equals("script"))value=raw.equals("on")?"Running":"Ready";
+            else if(raw.equals("on")||raw.equals("off"))value=raw.equals("on")?"On":"Off";
+            else if(domain.equals("media_player"))value=raw.equals("playing")?"Playing":raw.equals("paused")?"Paused":raw.equals("idle")?"Idle":raw;
+            if(available&&domain.equals("light")&&raw.equals("on")&&state.get("brightness") instanceof Number){
+                double brightness=((Number)state.get("brightness")).doubleValue();
+                value="On · "+Math.round(Math.max(0,Math.min(255,brightness))*100/255)+"%";
+            }else if(available&&domain.equals("sensor")){
+                String unit=Conversation.text(state.get("unit_of_measurement"),12);
+                if(!unit.isEmpty())value+=" "+unit;
+            }
+            Map<String,Object> tile=new LinkedHashMap<>();tile.put("id",binding.getKey());tile.put("value",SidecarWire.clean(value,32));
+            tile.put("available",available);tile.put("active",active);result.add(Collections.unmodifiableMap(tile));
+        }
+        return Collections.unmodifiableList(result);
+    }
     synchronized int size(){return states.size();}
 }

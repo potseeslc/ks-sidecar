@@ -63,6 +63,33 @@ final class SidecarWire {
             out.appendCodePoint(cp);
         }return out.toString();
     }
+    static String config(String session,long sequence,SidecarMenu menu)throws IOException {
+        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+        w.beginObject().name("type").value("config").name("session").value(session).name("sequence").value(sequence)
+          .name("revision").value(1).name("pages").beginArray();
+        for(Map<String,Object> page:menu.pages()){
+            w.beginObject().name("id").value((String)page.get("id")).name("title").value(clean(page.get("title"),32)).name("tiles").beginArray();
+            for(Object raw:(List<?>)page.get("tiles")){
+                Map<?,?> tile=(Map<?,?>)raw;
+                w.beginObject().name("id").value((String)tile.get("id")).name("label").value(clean(tile.get("label"),32))
+                  .name("kind").value((String)tile.get("kind")).endObject();
+            }
+            w.endArray().endObject();
+        }
+        w.endArray().endObject();w.close();String encoded=out.toString();
+        if(encoded.getBytes(StandardCharsets.UTF_8).length>16384)throw new IOException("Config limit");return encoded;
+    }
+    static String states(String session,long sequence,List<Map<String,Object>> states)throws IOException {
+        if(states.size()>18)throw new IOException("State limit");
+        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+        w.beginObject().name("type").value("state").name("session").value(session).name("sequence").value(sequence)
+          .name("revision").value(1).name("tiles").beginArray();
+        for(Map<String,Object> state:states){
+            w.beginObject().name("id").value((String)state.get("id")).name("value").value(clean(state.get("value"),32))
+              .name("available").value(Boolean.TRUE.equals(state.get("available"))).name("active").value(Boolean.TRUE.equals(state.get("active"))).endObject();
+        }
+        w.endArray().endObject();w.close();return out.toString();
+    }
     static String voice(String session,long sequence,String turn,Map<String,Object> view)throws IOException {
         if(turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid turn");
         envelope("voice",session,sequence); // Validate locally constructed envelope too.

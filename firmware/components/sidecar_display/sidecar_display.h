@@ -3,6 +3,7 @@
 #include "esphome/core/component.h"
 #include "esphome/components/lvgl/lvgl_esphome.h"
 #include "view_policy.h"
+#include "menu_model.h"
 #include <array>
 #include <string>
 namespace esphome::sidecar_display {
@@ -14,6 +15,8 @@ class SidecarDisplay : public Component {
   void setup() override;
   void loop() override;
   void set_connected(bool connected);
+  bool set_pages(const std::vector<sidecar::Page> &pages);
+  bool set_state(const sidecar::TileState &state);
   bool set_menu(const std::string &title,const std::array<std::string,6> &labels);
   bool set_tile(size_t index,const std::string &value,bool available,bool active);
   bool set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active);
@@ -27,6 +30,11 @@ class SidecarDisplay : public Component {
   lv_obj_t *track_{nullptr},*artist_{nullptr};
   std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
   bool connected_{false};
+  std::vector<sidecar::Page> pages_;
+  size_t page_index_{0};
+  lv_obj_t *previous_{nullptr},*next_{nullptr};
+  void render_page_();
+  static void navigate_(lv_event_t *event);
   static lv_obj_t *label_(lv_obj_t *parent,int x,int y,int width,const char *text);
   static lv_obj_t *page_(lv_obj_t *parent,uint32_t color);
   static void dismiss_(lv_event_t *event);

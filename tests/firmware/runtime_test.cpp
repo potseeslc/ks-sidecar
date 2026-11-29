@@ -12,7 +12,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -33,6 +33,16 @@ int main(){
   }){
     Fixture f;f.hello();f.send(bad);assert(f.server.rejected&&f.display.music==0);
   }
+  Fixture rooms;rooms.hello();
+  auto config=message(R"("type":"config","revision":1,"pages":[{"id":"p0","title":"Game Room","tiles":[{"id":"p0t0","label":"Lights","kind":"toggle"}]}])");
+  rooms.send(config);assert(!rooms.server.rejected&&rooms.display.menu.pages().size()==1);
+  auto snapshot=message(R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true}])");
+  snapshot.replace(snapshot.find("\"sequence\":1"),12,"\"sequence\":2");
+  rooms.send(snapshot);assert(!rooms.server.rejected);
+  Fixture unknown;unknown.hello();unknown.send(message(R"("type":"state","revision":1,"tiles":[])"));assert(unknown.server.rejected);
+  Fixture stale;stale.hello();stale.send(config);
+  auto newerSequence=config;newerSequence.replace(newerSequence.find("\"sequence\":1"),12,"\"sequence\":2");
+  stale.send(newerSequence);assert(stale.server.rejected); // Config revision may not repeat.
   Fixture music;music.hello();music.send(message(R"("type":"music","title":"A","artist":"B","playing":true)"));
   assert(music.display.music==1&&!music.server.rejected);
   music.server.generation=0;music.runtime.loop();assert(!music.display.connected);

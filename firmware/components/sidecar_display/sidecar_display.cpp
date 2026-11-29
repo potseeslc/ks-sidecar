@@ -17,13 +17,22 @@ lv_obj_t *SidecarDisplay::label_(lv_obj_t *parent,int x,int y,int width,const ch
 void SidecarDisplay::setup(){
   root_=page_(lv_layer_top(),0x141319);lv_obj_add_flag(root_,LV_OBJ_FLAG_HIDDEN);
   menu_=page_(root_,0x141319);lv_obj_set_style_text_color(menu_,lv_color_hex(0xF5F3EF),0);
-  heading_=label_(menu_,24,20,432,"Room controls");
+  heading_=label_(menu_,24,16,288,"Room controls");
+  lv_obj_set_height(heading_,48);lv_label_set_long_mode(heading_,LV_LABEL_LONG_DOT);
+  previous_=lv_btn_create(menu_);next_=lv_btn_create(menu_);
+  for(auto *button:{previous_,next_}){
+    lv_obj_set_size(button,56,48);lv_obj_set_pos(button,button==previous_?332:400,12);
+    label_(button,5,2,30,button==previous_?"<":">");
+    lv_obj_add_event_cb(button,navigate_,LV_EVENT_CLICKED,this);
+  }
   for(size_t i=0;i<6;i++){
     auto *button=lv_btn_create(menu_);buttons_[i]=button;
-    lv_obj_set_pos(button,24+(i%2)*222,64+(i/2)*132);lv_obj_set_size(button,210,120);
+    lv_obj_set_pos(button,24+(i%2)*222,72+(i/2)*128);lv_obj_set_size(button,210,112);
     lv_obj_set_style_radius(button,20,0);lv_obj_set_style_pad_all(button,0,0);
     lv_obj_set_style_bg_color(button,lv_color_hex(0x292530),0);
-    labels_[i]=label_(button,16,16,178,"");values_[i]=label_(button,16,76,178,"Unavailable");
+    labels_[i]=label_(button,16,12,178,"");values_[i]=label_(button,16,72,178,"Unavailable");
+    lv_obj_set_height(labels_[i],48);lv_label_set_long_mode(labels_[i],LV_LABEL_LONG_DOT);
+    lv_obj_set_height(values_[i],28);lv_label_set_long_mode(values_[i],LV_LABEL_LONG_DOT);
     // Input stays disabled until authenticated intent dispatch is implemented.
     lv_obj_add_state(button,LV_STATE_DISABLED);
   }
@@ -50,7 +59,54 @@ void SidecarDisplay::dismiss_(lv_event_t *event){
 }
 void SidecarDisplay::set_connected(bool connected){
   connected_=connected;policy_.connected(connected);
-  if(!connected&&root_)for(size_t i=0;i<6;i++)lv_label_set_text(values_[i],"Offline");
+  if(!connected){
+    for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
+    if(root_)render_page_();
+  }
+}
+void SidecarDisplay::navigate_(lv_event_t *event){
+  auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+  if(self->pages_.empty())return;
+  if(lv_event_get_target(event)==self->previous_){
+    self->page_index_=(self->page_index_+self->pages_.size()-1)%self->pages_.size();
+  }else self->page_index_=(self->page_index_+1)%self->pages_.size();
+  self->render_page_();self->show_menu();
+}
+void SidecarDisplay::render_page_(){
+  if(pages_.empty()){
+    lv_label_set_text(heading_,"No room pages");
+    for(auto *button:buttons_)lv_obj_add_flag(button,LV_OBJ_FLAG_HIDDEN);
+  }else{
+    const auto &page=pages_[page_index_];lv_label_set_text(heading_,page.title.c_str());
+    for(size_t i=0;i<6;i++){
+      if(i>=page.tiles.size()){lv_obj_add_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
+      lv_obj_clear_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);
+      const auto &tile=page.tiles[i];lv_label_set_text(labels_[i],tile.label.c_str());
+      lv_label_set_text(values_[i],tile.value.c_str());
+      lv_obj_set_style_bg_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xCB771C:0x292530),0);
+    }
+  }
+  for(auto *button:{previous_,next_}){
+    if(pages_.size()>1)lv_obj_clear_state(button,LV_STATE_DISABLED);
+    else lv_obj_add_state(button,LV_STATE_DISABLED);
+  }
+}
+bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
+  if(!root_||!connected_)return false;
+  sidecar::MenuModel check;if(!check.replace(1,pages))return false;
+  pages_=check.pages();page_index_=0;render_page_();
+  if(!pages_.empty())show_menu();
+  return true;
+}
+bool SidecarDisplay::set_state(const sidecar::TileState &state){
+  if(!root_||!connected_||state.value.size()>128)return false;
+  for(size_t p=0;p<pages_.size();p++)for(size_t t=0;t<pages_[p].tiles.size();t++){
+    auto &tile=pages_[p].tiles[t];if(tile.id!=state.id)continue;
+    tile.value=state.value;tile.available=state.available;tile.active=state.available&&state.active;
+    if(p==page_index_)return set_tile(t,state.value,state.available,state.active);
+    return true;
+  }
+  return false;
 }
 bool SidecarDisplay::set_menu(const std::string &title,const std::array<std::string,6> &labels){
   if(!root_||!connected_||title.size()>128)return false;
@@ -61,7 +117,7 @@ bool SidecarDisplay::set_menu(const std::string &title,const std::array<std::str
 }
 bool SidecarDisplay::set_tile(size_t index,const std::string &value,bool available,bool active){
   if(!root_||!connected_||index>=6||value.size()>128)return false;
-  lv_label_set_text(values_[index],available?value.c_str():"Unavailable");
+  lv_label_set_text(values_[index],value.c_str());
   lv_obj_set_style_bg_color(buttons_[index],lv_color_hex(available&&active?0xCB771C:0x292530),0);return true;
 }
 bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active){
@@ -74,7 +130,7 @@ bool SidecarDisplay::set_music(const std::string &title,const std::string &artis
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
   policy_.music(playing);lv_label_set_text(track_,title.c_str());lv_label_set_text(artist_,artist.c_str());return true;
 }
-void SidecarDisplay::show_menu(){policy_.interact(now_ms());}
+void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
   if(!root_)return;
   auto view=policy_.view(now_ms());

@@ -17,6 +17,9 @@ final class DirectSidecar implements Closeable {
     private final Factory factory;private final LongSupplier clock;
     private final ExecutorService connector=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"sidecar-connect");t.setDaemon(true);return t;});
     private Transport connection;
+    private SidecarMenu menu=SidecarMenu.parse(null);
+    private boolean menuSupported,configSent;
+    private String lastStates="";
     private long generation,sequence,lastReply,lastHeartbeat,started,retryAt,readyAt,replySequence=-1;
     private int backoff=1000;private boolean closed,opened,ready;
     private String session="",blockedTurn="",lastVoice="",status="Connecting to paired panel";
@@ -26,9 +29,11 @@ final class DirectSidecar implements Closeable {
         if(!PanelConnection.validCredential(credential))throw new IllegalArgumentException("Pair the panel first");
         this.address=address;this.pin=pin;this.credential=credential;this.factory=factory;this.clock=clock;
     }
+    DirectSidecar(String address,String pin,String credential,SidecarMenu menu){this(address,pin,credential);this.menu=menu;}
     synchronized String status(){return status;}
     synchronized boolean ready(){return ready;}
-    void tick(String turn,long turnStartedAt,Map<String,Object> view){
+    void tick(String turn,long turnStartedAt,Map<String,Object> view){tick(turn,turnStartedAt,view,Collections.emptyList());}
+    void tick(String turn,long turnStartedAt,Map<String,Object> view,List<Map<String,Object>> states){
         Transport toStart=null,toClose=null;long attempt=0;
         synchronized(this){
             if(closed)return;long now=clock.getAsLong();
@@ -39,7 +44,7 @@ final class DirectSidecar implements Closeable {
             if(connection==null&&now>=retryAt){
                 final long g=++generation;attempt=g;
                 session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
-                opened=ready=false;lastVoice="";started=now;
+                opened=ready=false;configSent=false;menuSupported=false;lastStates="";lastVoice="";started=now;
                 connection=factory.create(new PanelConnection.Listener(){
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
@@ -52,12 +57,25 @@ final class DirectSidecar implements Closeable {
                         if(now-lastHeartbeat>=3000){
                             if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
                             if(connection.send(SidecarWire.heartbeat(session,sequence))){sequence++;lastHeartbeat=now;}
-                        }else if(!turn.isEmpty()&&!turn.equals(blockedTurn)&&turnStartedAt>=readyAt){
-                            // Compare content without its sequence number; unchanged text isn't resent.
-                            String candidate=SidecarWire.voice(session,0,turn,view);
-                            if(!candidate.equals(lastVoice)){
-                                if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
-                                if(connection.send(SidecarWire.voice(session,sequence,turn,view))){sequence++;lastVoice=candidate;}
+                        }else if(menuSupported&&!configSent){
+                            if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                            if(connection.send(SidecarWire.config(session,sequence,menu))){sequence++;configSent=true;}
+                        }else{
+                            boolean voicePending=false;
+                            if(!turn.isEmpty()&&!turn.equals(blockedTurn)&&turnStartedAt>=readyAt){
+                                String candidate=SidecarWire.voice(session,0,turn,view);
+                                if(!candidate.equals(lastVoice)){
+                                    voicePending=true;
+                                    if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                                    if(connection.send(SidecarWire.voice(session,sequence,turn,view))){sequence++;lastVoice=candidate;}
+                                }
+                            }
+                            if(!voicePending&&menuSupported&&configSent){
+                                String candidate=SidecarWire.states(session,0,states);
+                                if(!candidate.equals(lastStates)){
+                                    if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                                    if(connection.send(SidecarWire.states(session,sequence,states))){sequence++;lastStates=candidate;}
+                                }
                             }
                         }
                     }
@@ -86,7 +104,8 @@ final class DirectSidecar implements Closeable {
                 if(!session.equals(reply.session)||reply.sequence<=replySequence)throw new IOException("Stale reply");
                 if(!ready){
                     if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
-                    ready=true;readyAt=clock.getAsLong();backoff=1000;status="Paired panel connected (voice)";
+                    menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
+                    ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
                 }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");
                 replySequence=reply.sequence;lastReply=clock.getAsLong();
             }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),"Panel protocol unavailable");}

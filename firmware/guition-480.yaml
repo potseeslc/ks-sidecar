@@ -132,12 +132,24 @@ lvgl:
             align: CENTER
             text_font: montserrat_48
         - label:
+            id: home_status
             text: "Waiting for your Kiosk Satellite"
             align: BOTTOM_MID
-            y: -100
+            y: -150
             text_align: CENTER
             text_color: 0xB9B5C4
 
+        - button:
+            align: BOTTOM_MID
+            y: -85
+            width: 260
+            height: 56
+            on_click:
+              - lambda: id(panel_display).show_menu();
+            widgets:
+              - label:
+                  text: Room controls
+                  align: CENTER
         - button:
             align: BOTTOM_MID
             y: -20
@@ -242,6 +254,9 @@ lvgl:
 interval:
   - interval: 500ms
     then:
+      - lvgl.label.update:
+          id: home_status
+          text: !lambda return id(panel_runtime).status_text();
       - lvgl.label.update:
           id: pairing_status
           text: !lambda return id(panel_server).pairing_text();

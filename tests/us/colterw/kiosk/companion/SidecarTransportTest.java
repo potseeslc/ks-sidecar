@@ -29,6 +29,13 @@ final class SidecarTransportTest {
         escaped.put("command","quotes \" and backslash \\ and \n");
         check(SidecarWire.voice(session,1,"turn",escaped).getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=20480);
         check(!SidecarWire.clean("a\0b",3).contains("\0"));
+        SidecarMenu menu=SidecarMenu.parse(Arrays.asList(PluginTest.m("title","Game Room","tiles",Arrays.asList(PluginTest.m("label","Lights","entity","light.private_entity")))));
+        String config=SidecarWire.config(session,1,menu);check(config.contains("Game Room")&&!config.contains("private_entity"));
+        SidecarStates cache=new SidecarStates(menu);
+        cache.apply(PluginTest.m("a",PluginTest.m("light.private_entity",PluginTest.m("s","on","a",PluginTest.m("brightness",128)))));
+        String state=SidecarWire.states(session,2,cache.screen(menu));
+        check(state.contains("50%")&&state.contains("p0t0")&&!state.contains("private_entity"));
+        cache.envelope(PluginTest.m("type","disconnected"));check(SidecarWire.states(session,3,cache.screen(menu)).contains("\"available\":false"));
         AtomicLong clock=new AtomicLong(1000);List<Fake> connections=new ArrayList<>();
         String hex=new String(new char[64]).replace('\0','a');
         DirectSidecar direct=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);connections.add(f);return f;},clock::get);
@@ -45,5 +52,13 @@ final class SidecarTransportTest {
         clock.set(14100);direct.tick("new",1100,view);check(first.closed&&!direct.ready());
         first.listener.message(hello.replace(session,realSession));check(!direct.ready()); // late generation
         direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==1);
+        List<Fake> roomConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar roomDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);roomConnections.add(f);return f;},clock::get);
+        roomDirect.tick("",0,view);Fake room=roomConnections.get(0);check(room.connected.await(2,TimeUnit.SECONDS));
+        roomDirect.tick("",0,view);String roomSession=SidecarWire.reply(room.sent.get(0)).session;
+        room.listener.message(hello.replace(session,roomSession).replace("[\"voice\"]","[\"voice\",\"menus\",\"states\"]"));
+        roomDirect.tick("",0,view);check(room.sent.get(1).contains("\"type\":\"config\""));
+        roomDirect.tick("",0,view);check(room.sent.get(2).contains("\"type\":\"state\""));
+        roomDirect.tick("",0,view);check(room.sent.size()==3);roomDirect.close();
     }
 }

@@ -9,7 +9,7 @@ class ViewPolicy {
   enum class View { CLOCK, MUSIC, MENU, VOICE };
   void connected(bool value){connected_=value;if(!value){turn_.clear();dismissed_.clear();voice_=false;music_=false;interaction_until_=0;}}
   void music(bool playing){music_=connected_&&playing;}
-  void interact(uint64_t now){if(connected_)interaction_until_=now+30000;}
+  void interact(uint64_t now){interaction_until_=now+30000;}
   bool voice(const std::string &turn,bool active){
     if(!connected_||turn.empty()||turn.size()>128)return false;
     if(turn!=turn_){turn_=turn;dismissed_.clear();}
@@ -18,7 +18,7 @@ class ViewPolicy {
   void dismiss(){dismissed_=turn_;voice_=false;}
   View view(uint64_t now) const {
     if(voice_&&dismissed_!=turn_)return View::VOICE;
-    if(connected_&&now<interaction_until_)return View::MENU;
+    if(now<interaction_until_)return View::MENU;
     if(music_)return View::MUSIC;
     return View::CLOCK;
   }

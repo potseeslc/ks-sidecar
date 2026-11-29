@@ -73,7 +73,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if(direct!=null){direct.close();direct=null;}
         directMode=Boolean.TRUE.equals(settings.get("directMode"));directStatus="";
         if(directMode&&!dryRun){
-            try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64));}
+            try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64),menu);}
             catch(IllegalArgumentException invalid){directStatus="Pair the panel and save settings to connect";}
         }
         levels = !Boolean.FALSE.equals(settings.get("levels"));
@@ -132,7 +132,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             }
             if(directMode){
                 if(direct!=null){
-                    direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view());
+                    direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu));
                     String status=direct.status();
                     if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}

@@ -153,3 +153,29 @@ session rather than acknowledging state it cannot report.
 Native runtime tests now check the greeting's limited capabilities, independent
 reply sequence, heartbeat response and failure when the output is unavailable.
 Local firmware compilation passes; physical two-way acceptance is still pending.
+
+## Room configuration and full state snapshots (alpha.6)
+
+The panel now advertises `menus` and `states` in addition to the preceding
+capabilities. The plugin sends config once per new session, before room states.
+Its current configuration revision is 1; editing settings starts a new session.
+The firmware requires later config revisions within a session to increase.
+
+`config` contains `revision` and `pages`, with at most three pages of six tiles.
+Pages have `id` (`p0`..`p2`), `title` (32 codepoints), and `tiles`. Each tile has
+`id` (`p0t0` etc.), `label` (32 codepoints), and `kind` from `toggle`, `action`,
+`media`, `status`. IDs must match their positions; entity/service IDs are not sent.
+Configuration is limited to 16 KiB after serialization.
+
+`state` contains matching `revision` and a full `tiles` array. Each entry has `id`,
+`value` (32 codepoints), boolean `available`, and boolean `active`. The snapshot
+must contain exactly the configured tile IDs, once each. Validation completes
+before any mutation. Inactive/unavailable state cannot illuminate an active tile.
+The host coalesces identical snapshots and formats friendly values from its
+filtered HA cache; a lost HA subscription yields unavailable tiles.
+
+The renderer caches up to three pages in RAM and provides previous/next navigation
+and a Room controls entry on the clock/setup page. Local cached pages can be
+browsed while disconnected, with values marked offline. Remote tile actions remain
+disabled. No layout persistence across power loss, action dispatch, or physical
+visual acceptance is claimed by this checkpoint.

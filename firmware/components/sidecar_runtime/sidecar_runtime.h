@@ -10,11 +10,14 @@ class SidecarRuntime : public Component {
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
   void set_display(sidecar_display::SidecarDisplay *display){display_=display;}
   void loop() override;
+  std::string status_text() const {return !ready_?"Waiting for your Kiosk Satellite":menu_.pages().empty()?"Connected · no room pages":"Connected · tap Room controls";}
  protected:
   sidecar_server::SidecarServer *server_{nullptr};
   sidecar_display::SidecarDisplay *display_{nullptr};
   sidecar::EnvelopeGuard guard_;
+  sidecar::MenuModel menu_;
   uint64_t generation_{0},reply_sequence_{0};
+  bool ready_{false};
   bool reply_(const std::string &type,const std::string &session,const std::string &extra="");
   bool dispatch_(const std::string &message);
 };

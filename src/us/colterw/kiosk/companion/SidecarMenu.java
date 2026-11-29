@@ -42,7 +42,7 @@ public final class SidecarMenu {
         }
         return new SidecarMenu(pages,bindings);
     }
-    private static String label(Object x,String fallback){String s=Conversation.text(x,32).trim();return s.isEmpty()?fallback:s;}
+    private static String label(Object x,String fallback){String s=SidecarWire.clean(x,32).trim();return s.isEmpty()?fallback:s;}
     public List<Map<String,Object>> pages(){return pages;}
     public Map<String,String> bindings(){return entities;}
     public String entityFor(String tile){return entities.get(tile);}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.5",
+  "version": "0.2.0-alpha.6",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -22,7 +22,7 @@
       "type": "boolean",
       "title": "Standalone Sidecar connection (development)",
       "default": false,
-      "description": "Use paired TLS transport. Currently forwards voice only; room controls and artwork are unfinished. Disable dry run after pairing and save settings to connect."
+      "description": "Use paired TLS transport for voice and room display. Touch actions and artwork are unfinished. Disable dry run after pairing and save settings to connect."
     },
     {
       "key": "viewService",
@@ -53,9 +53,9 @@
     {
       "key": "panelAddress",
       "type": "string",
-      "title": "Panel IPv4 address (development probe)",
+      "title": "Panel IPv4 address",
       "default": "",
-      "description": "Private LAN address. Probe reads capabilities only; it does not pair or control the panel."
+      "description": "Private LAN address used for guided pairing and the standalone TLS connection."
     },
     {
       "key": "pages",
@@ -67,7 +67,7 @@
       "row": {
         "title": "title"
       },
-      "description": "Saved menu configuration for the new Sidecar renderer. The legacy ESPControl grid is not changed yet.",
+      "description": "Up to three pages of six friendly tiles, managed here and sent to a paired standalone Sidecar. Touch actions are still in development.",
       "fields": [
         {
           "key": "title",

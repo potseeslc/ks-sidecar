@@ -1,8 +1,12 @@
 #pragma once
 #include <string>
+#include "firmware/components/sidecar_display/menu_model.h"
 namespace esphome::sidecar_display {
 class SidecarDisplay {public:
   bool connected=false;int voices=0,music=0;std::string answer;
+  sidecar::MenuModel menu;
+  bool set_pages(const std::vector<sidecar::Page> &pages){menu.reset();return menu.replace(1,pages);}
+  bool set_state(const sidecar::TileState &){return true;}
   void set_connected(bool value){connected=value;}
   bool set_voice(const std::string&,const std::string&,const std::string&,const std::string &value,bool){++voices;answer=value;return true;}
   bool set_music(const std::string&,const std::string&,bool){++music;return true;}
