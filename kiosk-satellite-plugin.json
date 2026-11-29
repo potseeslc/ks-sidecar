@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "id": "esp32-companion",
-  "name": "ESP32 Companion",
-  "version": "0.1.0-alpha.1",
+  "name": "KS Sidecar",
+  "version": "0.2.0-alpha.3",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
   "entryClass": "us.colterw.kiosk.companion.Esp32CompanionPlugin",
-  "description": "Forward voice conversation text and reactive activity levels to an ESPHome/LVGL companion screen. Requires compatible panel firmware and Home Assistant actions. Experimental.",
+  "description": "Experimental ESP32 companion screen for Kiosk Satellite. Sidecar foundations with the existing ESPControl voice transport retained during development.",
   "author": "ESP32 Companion contributors",
   "license": "Apache-2.0",
   "headless": true,
@@ -42,6 +42,60 @@
       "type": "boolean",
       "title": "Forward speech-reactive level",
       "default": true
+    },
+    {
+      "key": "panelAddress",
+      "type": "string",
+      "title": "Panel IPv4 address (development probe)",
+      "default": "",
+      "description": "Private LAN address. Probe reads capabilities only; it does not pair or control the panel."
+    },
+    {
+      "key": "pages",
+      "type": "list",
+      "title": "Sidecar pages (in development)",
+      "maxItems": 3,
+      "default": [],
+      "addTitle": "Add page",
+      "row": {
+        "title": "title"
+      },
+      "description": "Saved menu configuration for the new Sidecar renderer. The legacy ESPControl grid is not changed yet.",
+      "fields": [
+        {
+          "key": "title",
+          "type": "string",
+          "title": "Page name",
+          "required": true
+        },
+        {
+          "key": "tiles",
+          "type": "list",
+          "title": "Tiles",
+          "maxItems": 6,
+          "default": [],
+          "row": {
+            "title": "label",
+            "subtitle": [
+              "entity"
+            ]
+          },
+          "fields": [
+            {
+              "key": "label",
+              "type": "string",
+              "title": "Friendly name",
+              "required": true
+            },
+            {
+              "key": "entity",
+              "type": "entity",
+              "title": "Home Assistant entity",
+              "required": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "commands": [
@@ -52,6 +106,10 @@
     {
       "id": "clear",
       "title": "Clear companion screen"
+    },
+    {
+      "id": "probepanel",
+      "title": "Check direct panel connection"
     }
   ]
 }

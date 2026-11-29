@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Stage the guide; optionally add a locally built panel and dependency notices.
+
+No network requests, flashing, credentials or publishing. Output is disposable.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--firmware-build', type=Path)
+    parser.add_argument('--esphome-license', type=Path)
+    parser.add_argument('--plugin-zip', type=Path)
+    args = parser.parse_args()
+    out = args.output.resolve()
+    if out.exists():
+        raise SystemExit('Output already exists; choose a new staging directory.')
+    shutil.copytree(ROOT / 'site', out)
+    if args.plugin_zip:
+        package = args.plugin_zip
+        expected = package.with_suffix('.zip.sha256').read_text().split()[0]
+        if hashlib.sha256(package.read_bytes()).hexdigest() != expected:
+            raise SystemExit('Plugin checksum mismatch')
+        with zipfile.ZipFile(package) as z:
+            manifest = json.loads(z.read('kiosk-satellite-plugin.json'))
+            if manifest['id'] != 'esp32-companion':
+                raise SystemExit('Wrong plugin package')
+        (out/'plugin').mkdir()
+        shutil.copyfile(package,out/'plugin/esp32-companion.zip')
+        (out/'plugin/SHA256SUMS.txt').write_text(expected+'  esp32-companion.zip\n')
+    if not args.firmware_build:
+        print('Guide staged without firmware; installer will show unpublished status.')
+        return
+    if not args.esphome_license or not args.esphome_license.is_file():
+        raise SystemExit('--esphome-license is required when distributing firmware')
+    build = args.firmware_build.resolve()
+    project = json.loads((build / 'project_description.json').read_text())
+    if project['target'] != 'esp32s3' or project['project_name'] != 'espcontrol-4848s040':
+        raise SystemExit('Wrong panel build')
+    firmware = out / 'firmware'
+    firmware.mkdir()
+    for name in ['firmware.factory.bin', 'firmware.ota.bin']:
+        source = build / name
+        if not source.is_file() or source.stat().st_size < 100_000:
+            raise SystemExit('Missing or incomplete firmware: ' + name)
+        shutil.copyfile(source, firmware / name)
+    # Retain upstream license and notice files from the actual dependency trees.
+    # Include the entire IDF notice tree because bundled subcomponents differ.
+    roots = {'panel': ROOT/'panel', 'esp-idf': Path(project['idf_path'])}
+    roots.update({f'component-{i}': Path(path) for i,path in enumerate(project['build_component_paths']) if path})
+    generated = ROOT/'panel/.esphome'
+    for name in ['packages','external_components','pio_components']:
+        if (generated/name).exists(): roots['upstream-'+name] = generated/name
+    seen = set()
+    with zipfile.ZipFile(firmware/'THIRD_PARTY_NOTICES.zip','w',zipfile.ZIP_DEFLATED) as z:
+        z.write(ROOT/'panel/LICENSE','ESPControl/LICENSE')
+        z.write(ROOT/'panel/NOTICE','ESPControl/NOTICE')
+        z.write(args.esphome_license,'ESPHome/LICENSE')
+        for label,root in roots.items():
+            for path in root.rglob('*'):
+                if not path.is_file() or path.is_symlink(): continue
+                if label == 'panel' and '.esphome' in path.parts: continue
+                name = path.name.lower()
+                if not any(x in name for x in ['license','licence','copying','notice','copyright']) and name not in ['ofl.txt']: continue
+                if path.suffix in ['.pyc','.o','.obj','.bin','.png','.jpg','.a']: continue
+                data=path.read_bytes()
+                try: data.decode('utf-8')
+                except UnicodeDecodeError: continue
+                digest=hashlib.sha256(data).hexdigest()
+                if digest in seen: continue
+                seen.add(digest)
+                z.writestr(label+'/'+path.relative_to(root).as_posix(),data)
+        z.writestr('SOURCES.txt', 'Panel source: https://github.com/potseeslc/ks-sidecar\nESPControl: https://github.com/jtenniswood/espcontrol/tree/v2.16.1\nESPHome: https://github.com/esphome/esphome/tree/2026.11.1\nESP-IDF: https://github.com/espressif/esp-idf\nSee component license files for additional attribution and terms.\n')
+    manifest={'name':'ESP32 Companion — Guition 4848S040','version':'v2.16.1-companion5 (experimental)','home_assistant_domain':'esphome','new_install_prompt_erase':True,'builds':[{'chipFamily':'ESP32-S3','parts':[{'path':'firmware.factory.bin','offset':0}]}]}
+    (firmware/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    files=sorted(p for p in firmware.iterdir() if p.is_file())
+    (firmware/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
+    print(f'Staged installer with firmware and {len(seen)} distinct dependency notices at {out}')
+
+if __name__=='__main__': main()

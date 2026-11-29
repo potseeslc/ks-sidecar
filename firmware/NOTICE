@@ -1,0 +1,12 @@
+KS Sidecar firmware configuration
+
+Board tuning and partition configuration are derived from ESPControl v2.16.1
+by jtenniswood, licensed under PolyForm Noncommercial 1.0.0. The configuration
+in this directory retains those terms; the root Apache license does not
+relicense it. See LICENSE.
+
+The application screen is newly authored for KS Sidecar. It uses ESPHome's
+stock Guition board model and LVGL; dependencies retain their own licenses.
+Sources: https://github.com/jtenniswood/espcontrol/tree/v2.16.1
+https://github.com/esphome/esphome/tree/2026.11.1
+https://github.com/lvgl/lvgl

@@ -1,0 +1,124 @@
+# KS Sidecar standalone firmware foundation. Not yet ready to flash.
+# Uses ESPHome's stock board driver, not the ESPControl application.
+substitutions:
+  name: espcontrol-4848s040
+  friendly_name: KS Sidecar
+esphome:
+  name: ${name}
+  name_add_mac_suffix: true
+  friendly_name: ${friendly_name}
+  project:
+    name: potseeslc.ks_sidecar
+    version: 0.2.0-dev
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  partitions: partitions.csv
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC: "y"
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "8"
+      CONFIG_ESP_WIFI_RX_BA_WIN: "16"
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
+      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "4096"
+      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "32768"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_LCD_RGB_RESTART_IN_VSYNC: "n"
+      CONFIG_LCD_RGB_ISR_IRAM_SAFE: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+psram:
+  mode: octal
+  speed: 80MHz
+logger:
+  level: WARN
+wifi:
+  # Stable ESPHome saved Wi-Fi preferences; never embed household credentials.
+  ap:
+    ssid: KS Sidecar Setup
+improv_serial:
+# No anonymous OTA or remote control endpoint in this foundation image.
+# Secure pairing/OTA must land before distributing this as installable beta.
+time:
+  - platform: sntp
+    id: clock_time
+    timezone: UTC
+    on_time:
+      - seconds: 0
+        then:
+          - lvgl.label.update:
+              id: clock_label
+              text: !lambda |-
+                auto t = id(clock_time).now();
+                return t.is_valid() ? t.strftime("%H:%M") : "--:--";
+output:
+  - platform: ledc
+    pin: GPIO38
+    id: backlight_pwm
+    frequency: 150Hz
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_pwm
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 0s
+    gamma_correct: 1
+spi:
+  id: lcd_spi
+  clk_pin: GPIO48
+  mosi_pin: GPIO47
+i2c:
+  sda: GPIO19
+  scl:
+    number: GPIO45
+    ignore_strapping_warning: true
+display:
+  - platform: mipi_rgb
+    model: GUITION-4848S040
+    id: panel
+    setup_priority: 240
+    pclk_frequency: 10MHz
+    update_interval: never
+    auto_clear_enabled: false
+    transform:
+      mirror_x: false
+      mirror_y: false
+touchscreen:
+  platform: gt911
+  id: touch
+  display: panel
+  update_interval: 16ms
+  calibration:
+    x_min: 0
+    x_max: 480
+    y_min: 0
+    y_max: 480
+lvgl:
+  id: ui
+  setup_priority: 230
+  displays: panel
+  touchscreens: touch
+  buffer_size: 12%
+  rotation: 0
+  bg_color: 0x141319
+  text_color: 0xF5F3EF
+  text_font: montserrat_20
+  pages:
+    - id: home_page
+      widgets:
+        - label:
+            text: KS SIDECAR
+            x: 28
+            y: 28
+        - label:
+            id: clock_label
+            text: "--:--"
+            align: CENTER
+            text_font: montserrat_48
+        - label:
+            text: "Waiting for your Kiosk Satellite\nSecure pairing is in development"
+            align: BOTTOM_MID
+            y: -35
+            text_align: CENTER
+            text_color: 0xB9B5C4

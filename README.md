@@ -1,4 +1,6 @@
-# ESP32 Companion for Kiosk Satellite
+# KS Sidecar
+
+ESP32 companion screen for Kiosk Satellite. See [beta development status](docs/SIDECAR_BETA.md).
 
 An experimental, headless Kiosk Satellite plugin that sends a voice conversation to a small ESPHome/LVGL screen. Keep your panel's normal controls and album art, then temporarily show what you said, the answer, and a speech-reactive activity bar.
 
@@ -15,6 +17,13 @@ Kiosk Satellite on Android (including a headless Echo Dot)
 
 The plugin runs on the Android kiosk, **not on the ESP32**. It uses the published SDK instead of Kiosk's private companion WebSocket protocol. No extra bridge server or separate Home Assistant token is needed. Kiosk manages the HA connection.
 
+## Screen setup guide
+
+The [web installer and setup guide](docs/WEB_INSTALLER.md) covers the supported
+480×480 board, MakerWorld stand, USB firmware installation, Wi-Fi, Home Assistant
+and Android plugin pairing. Website source is in `site/`; public hosting and
+fresh-device USB acceptance are pending.
+
 ## Requirements
 
 - Kiosk Satellite **2026.11.37 or newer**, with native voice enabled and connected to Home Assistant.
@@ -28,7 +37,7 @@ The plugin runs on the Android kiosk, **not on the ESP32**. It uses the publishe
 prepared for the first eligible stable release; use the alpha instructions until
 hardware acceptance and listing are complete.
 
-[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/kiosk-esp32-companion)
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/ks-sidecar)
 
 ### Install an alpha build
 
@@ -44,6 +53,7 @@ Do not send the old bridge and the plugin to the same panel at the same time. Us
 ## What is included
 
 - `src/`: Android plugin, with bounded text, coalesced delivery, one outstanding HA call, retry backoff and no conversation logging.
+- `firmware/`: new standalone Sidecar foundation (buildable, not ready to flash).
 - `panel/`: existing ESPControl overlay and firmware example, including album-art priority and a two-minute disconnect watchdog.
 - `bridge/`: legacy Python proof of concept, retained as a configurable reference and fallback. It uses an internal Kiosk protocol and is not required by the plugin.
 - `sdk/`, `tools/`: official Apache-2.0 SDK/build tooling, pinned in `SDK_UPSTREAM.txt`, plus project tests.

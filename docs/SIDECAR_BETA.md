@@ -1,0 +1,63 @@
+# KS Sidecar beta development
+
+The `feature/ks-sidecar` branch develops a plugin-managed companion for the
+Guition ESP32-S3-4848S040 (480×480). It is not a completed beta release.
+The existing ESPControl conversation transport remains functional as a fallback.
+
+## Foundation build: 0.2.0-alpha.1
+
+- Adds bounded menu settings: three pages, six tiles each, friendly labels and
+  supported HA entity selectors. These settings are saved but **not rendered yet**.
+- Keeps entity bindings on the Android host. Future screen messages identify a
+  configured tile; they must never supply a service name or arbitrary entity.
+- Adds an explicit read-only LAN probe, limited to private IPv4 destinations on
+  port 80. It requests `/api/v1/capabilities`; HTTP success proves reachability,
+  not identity, pairing, protocol compatibility, or encryption.
+- Leaves current voice delivery, coalescing and dry-run behavior in place.
+
+The probe transmits no credentials, conversation or household state. Direct Java
+networking operates under Android app permissions, outside the SDK capability
+wrappers. This must be disclosed even though no new manifest capability is needed.
+
+## Beta acceptance gates
+
+- Direct authenticated encrypted transport using maintained libraries; no
+  anonymous control fallback. Physical pairing and replay/duplicate protection.
+- Own firmware UI with plugin-managed pages, friendly controls and unavailable
+  state, preserving Wi-Fi through ordinary updates.
+- Conversation priority above music, bounded text and reactive activity.
+- Selected-player music metadata, artwork and controls without exposing HA tokens.
+- Offline/stale UI; no queued actions replay after reconnect.
+- Installer/recovery and accurate dependency notices.
+- Real tester-host validation plus disconnect/restart and mixed-use soak tests.
+
+Do not label this beta-ready based solely on a successful plugin build or probe.
+No production bedroom deployment is part of this development branch.
+
+## Hardware evidence (2026-11-29)
+
+The 0.2.0-alpha.1 artifact built and passed Java behavior tests and Python bridge
+tests in GitHub Actions. It installed on the Game Room Echo Dot 2 tester with
+Kiosk Satellite 2026.11.37, preserving existing settings. The explicit read-only
+probe successfully reached the panel directly from the plugin. Nested Game Room
+page settings were accepted. This verifies connectivity/settings only; the new
+menu is not yet on the panel and secure transport is not yet implemented.
+
+`SidecarActions` adds a pure, tested action validator for the future authenticated
+transport. It binds actions to host-configured tile IDs, checks session/revision
+and monotonic sequence, blocks dry-run/offline actions, bounds numeric inputs,
+and gates media commands by HA capability bits. It is not connected to live
+controls until authenticated transport is implemented. State/features must come
+from the host's current HA cache, never from panel-supplied claims.
+
+Media capability source: [Home Assistant constants](https://github.com/home-assistant/core/blob/dev/homeassistant/components/media_player/const.py).
+
+## Room state foundation: 0.2.0-alpha.2
+
+One HA `subscribe_entities` subscription requests only the configured tile entities.
+The bounded cache projects a small attribute allowlist and handles added, changed
+and removed entities. It does not retain tool data, tokens or unrelated entities.
+A remote-admin status tile reports how many configured entities have arrived.
+This is read-only; it does not enable the future action dispatcher.
+
+Source: [Home Assistant WebSocket API](https://contributors.home-assistant.io/core/internals/websocket-api/#subscribe-to-entities).

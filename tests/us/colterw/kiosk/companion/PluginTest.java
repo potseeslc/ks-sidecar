@@ -21,6 +21,48 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        SidecarMenu menu=SidecarMenu.parse(Arrays.asList(m("title","Test", "tiles",
+            Arrays.asList(m("label","Lamp","entity","light.test")))));
+        check("light.test".equals(menu.entityFor("p0t0")),"host retains binding");
+        check(!menu.pages().toString().contains("light.test"),"screen has no entity binding");
+        check(menu.entityFor("forged")==null,"unknown tile has no authority");
+        try { SidecarMenu.parse("invalid");throw new AssertionError("bad menu accepted"); }
+        catch(IllegalArgumentException expected) { }
+        try { menu.bindings().put("forged","switch.test");throw new AssertionError("mutable bindings"); }
+        catch(UnsupportedOperationException expected) { }
+        for(String address:Arrays.asList("8.8.8.8","127.0.0.1","192.168.1.256","example.com","172.32.0.1")) {
+            try {PanelProbe.privateAddress(address);throw new AssertionError("non-private address accepted");}
+            catch(IllegalArgumentException expected) { }
+        }
+        check(PanelProbe.privateAddress("192.168.1.2").length==4,"private address accepted");
+        PanelProbe canceled=new PanelProbe();canceled.close();
+        try {canceled.run("192.168.1.2");throw new AssertionError("canceled probe ran");}
+        catch(java.io.IOException expected) { }
+        SidecarActions actions=new SidecarActions(menu,"connection-a",1);
+        Map<String,Object> call=actions.accept("connection-a",1,0,"p0t0","brightness",30.0,"on",0,false);
+        check("turn_on".equals(call.get("service")),"brightness action");
+        check(((Map<?,?>)call.get("target")).get("entity_id").equals("light.test"),"configured target only");
+        try {actions.accept("connection-a",1,0,"p0t0","off",null,"on",0,false);throw new AssertionError("duplicate accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("old-connection",1,1,"p0t0","off",null,"on",0,false);throw new AssertionError("stale session accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("connection-a",1,1,"p0t0","brightness",Double.NaN,"on",0,false);throw new AssertionError("NaN accepted");}
+        catch(IllegalArgumentException expected) { }
+        try {actions.accept("connection-a",1,2,"p0t0","off",null,"unavailable",0,false);throw new AssertionError("offline accepted");}
+        catch(IllegalStateException expected) { }
+        try {actions.accept("connection-a",1,3,"p0t0","off",null,"on",0,true);throw new AssertionError("dry-run accepted");}
+        catch(IllegalStateException expected) { }
+        SidecarStates cache=new SidecarStates(menu);
+        cache.apply(m("a",m("light.test",m("s","on","a",m("brightness",255,"access_token","secret")),"light.other",m("s","on"))));
+        check(cache.size()==1,"only configured states retained");
+        check(!cache.get("light.test").containsKey("access_token"),"only safe attributes retained");
+        cache.apply(m("c",m("light.test",m("+",m("s","off"),"-",m("a",Arrays.asList("brightness"))))));
+        check("off".equals(cache.get("light.test").get("state")),"compressed state delta");
+        check(!cache.get("light.test").containsKey("brightness"),"attribute removal");
+        cache.apply(m("r",Arrays.asList("light.test")));check(cache.size()==0,"removed state cleared");
+        cache.envelope(m("type","event","event",m("a",m("light.test",m("s","on")))));
+        check(cache.size()==1,"SDK event envelope unpacked");
+        cache.envelope(m("type","disconnected"));check(cache.size()==0,"disconnect clears stale states");
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);

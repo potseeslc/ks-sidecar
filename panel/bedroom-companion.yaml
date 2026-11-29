@@ -1,7 +1,7 @@
 substitutions:
   name: espcontrol-4848s040
   friendly_name: Guition ESP32-S3-4848S040
-  firmware_version: v2.16.1-companion4
+  firmware_version: v2.16.1-companion5
   espcontrol_component_ref: v2.16.1
   espcontrol_component_url: https://github.com/jtenniswood/espcontrol
 esphome:
@@ -21,6 +21,9 @@ packages:
       - devices/guition-esp32-s3-4848s040/packages.yaml
       - common/addon/api_encryption_dynamic.yaml
     refresh: never
+# Match the web UI to the upstream schema, not our companion release suffix.
+web_server:
+  js_url: https://jtenniswood.github.io/espcontrol/webserver/www.js?device=${device_slug}&v=${espcontrol_component_ref}&ui=20260714-shared
 esp32:
   partitions: upstream/partitions_16mb_card_images.csv
 api:
