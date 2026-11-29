@@ -21,6 +21,23 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        SidecarMenu menu=SidecarMenu.parse(Arrays.asList(m("title","Test", "tiles",
+            Arrays.asList(m("label","Lamp","entity","light.test")))));
+        check("light.test".equals(menu.entityFor("p0t0")),"host retains binding");
+        check(!menu.pages().toString().contains("light.test"),"screen has no entity binding");
+        check(menu.entityFor("forged")==null,"unknown tile has no authority");
+        try { SidecarMenu.parse("invalid");throw new AssertionError("bad menu accepted"); }
+        catch(IllegalArgumentException expected) { }
+        try { menu.bindings().put("forged","switch.test");throw new AssertionError("mutable bindings"); }
+        catch(UnsupportedOperationException expected) { }
+        for(String address:Arrays.asList("8.8.8.8","127.0.0.1","192.168.1.256","example.com","172.32.0.1")) {
+            try {PanelProbe.privateAddress(address);throw new AssertionError("non-private address accepted");}
+            catch(IllegalArgumentException expected) { }
+        }
+        check(PanelProbe.privateAddress("192.168.1.2").length==4,"private address accepted");
+        PanelProbe canceled=new PanelProbe();canceled.close();
+        try {canceled.run("192.168.1.2");throw new AssertionError("canceled probe ran");}
+        catch(java.io.IOException expected) { }
         Conversation c = new Conversation();
         c.event("ks.voice.state",m("state","listening"),10);
         c.event("ks.voice.text",m("command","hello","answer","partial","tools",Arrays.asList("private")),20);

@@ -9,6 +9,12 @@ import java.util.concurrent.*;
 /** Headless SDK bridge. The ESP32, not this plugin, renders the interface. */
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
+    private String panelAddress="";
+    private SidecarMenu menu=SidecarMenu.parse(null);
+    private PanelProbe probe;
+    private Thread probeThread;
+    private volatile String probeStatus="";
+    private boolean probeError;
     private ScheduledExecutorService worker;
     private final Conversation conversation = new Conversation();
     private String viewService = "", levelService = "";
@@ -33,8 +39,13 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         return s.matches("[a-z][a-z0-9_]*" + suffix) ? s : "";
     }
     @Override public synchronized void configure(Map<String, Object> settings) {
+        SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
         // Destination changes never replay the previous room's conversation.
-        epoch++; inFlight = false; sentView = null; sentLevel = -1;
+        epoch++; inFlight = false;
+        if(probe!=null)probe.close();
+        panelAddress=Conversation.text(settings.get("panelAddress"),64);
+        menu=nextMenu;
+        probeStatus=""; probeError=false; sentView = null; sentLevel = -1;
         viewService = service(settings.get("viewService"), "_companion_view");
         levelService = service(settings.get("levelService"), "_companion_level");
         dryRun = !Boolean.FALSE.equals(settings.get("dryRun"));
@@ -55,6 +66,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         conversation.event(event, payload, now());
     }
     @Override public synchronized void execute(String command, Map<String, Object> arguments) {
+        if ("probepanel".equals(command)) { startProbe(); return; }
         if ("clear".equals(command)) { conversation.clear(now()); previewUntil = 0; sentView = null; }
         else if ("preview".equals(command)) {
             conversation.phase = "speaking";
@@ -62,6 +74,18 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             conversation.answer = "Display preview only. Your normal controls and album art return when this closes.";
             conversation.changedAt = now(); previewUntil = now()+10000;
         }
+    }
+    private synchronized void startProbe() {
+        if(!running || (probeThread!=null && probeThread.isAlive())) return;
+        final long generation=epoch;final String address=panelAddress;
+        final PanelProbe task=new PanelProbe();probe=task;
+        probeThread=new Thread(() -> {
+            String result;boolean failed=false;
+            try {result=task.run(address);} catch(Exception error){result="Direct connection failed; check private IP and panel connectivity";failed=true;}
+            synchronized(Esp32CompanionPlugin.this) {
+                if(running && generation==epoch) {probeStatus=result;probeError=failed;host.status(result,failed);}
+            }
+        },"sidecar-probe");probeThread.setDaemon(true);probeThread.start();
     }
     private synchronized void tick() {
         if (!running) return;
@@ -101,7 +125,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                 if (ok) {
                     if (view) { sentView = data; lastView = t; }
                     else { sentLevel = ((Number)data.get("level")).doubleValue(); lastLevel = t; }
-                    host.status("Connected to panel actions", false);
+                    host.status(probeStatus.isEmpty()?"Connected to panel actions":probeStatus, !probeStatus.isEmpty() && probeError);
                 } else {
                     retryAfter = now()+2000;
                     host.status("Panel action failed; check HA connection and action names", true);
@@ -109,10 +133,22 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             }
         });
     }
-    @Override public synchronized void stop() {
-        running = false; epoch++;
-        if (worker != null) { worker.shutdownNow(); worker = null; }
-        conversation.clear(now()); sentView = null;
-        // Host access is already revoked. Panel watchdog is the final cleanup path.
+    @Override public void stop() {
+        Thread pending;
+        ScheduledExecutorService executor;
+        synchronized(this) {
+            running=false;epoch++;
+            if(probe!=null)probe.close();
+            pending=probeThread;
+            if(pending!=null)pending.interrupt();
+            executor=worker;worker=null;
+            if(executor!=null)executor.shutdownNow();
+            conversation.clear(now());sentView=null;
+        }
+        // Release the monitor before waiting: completion callbacks also acquire it.
+        try {
+            if(pending!=null && pending!=Thread.currentThread())pending.join(500);
+            if(executor!=null)executor.awaitTermination(500,TimeUnit.MILLISECONDS);
+        } catch(InterruptedException interrupted) {Thread.currentThread().interrupt();}
     }
 }
