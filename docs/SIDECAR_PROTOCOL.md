@@ -133,3 +133,23 @@ menu configuration, outbound actions and physical acceptance are unfinished.
 Native dispatcher tests compile the real runtime with test-only server/display
 stubs and the exact cJSON source used by the firmware build. These establish
 parsing and dispatch behavior, not live socket timing or visual acceptance.
+
+## Replies and liveness
+
+The panel now replies to a valid hello using the same session and its own sequence
+starting at zero. It reports `protocol: 1`, `width: 480`, `height: 480`, and only
+`capabilities: ["voice", "music_text"]`. Heartbeat requests receive heartbeat
+replies with an increasing panel sequence. The Android controller must wait for
+this greeting before publishing data, and must not infer unadvertised features.
+
+Replies are queued (maximum four, 4 KiB each, 16 KiB queued total). One HTTP-task
+work callback sends one reply at a time; a separate in-flight reply adds at most
+4 KiB. Socket writes take place outside the screen mutex and outside the LVGL
+thread. Revocation/disconnect clears unsent replies. Queued replies carry the
+connection generation and are never sent to another connection. Failed writes
+close the current connection. A full reply queue makes the dispatcher reject the
+session rather than acknowledging state it cannot report.
+
+Native runtime tests now check the greeting's limited capabilities, independent
+reply sequence, heartbeat response and failure when the output is unavailable.
+Local firmware compilation passes; physical two-way acceptance is still pending.

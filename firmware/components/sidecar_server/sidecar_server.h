@@ -22,6 +22,7 @@ class SidecarServer : public Component {
   bool take_frame(uint64_t &generation,std::string &frame);
   bool current_connection(uint64_t generation);
   uint64_t active_connection();
+  bool send_text(uint64_t generation,const std::string &message);
   void reject_connection(uint64_t generation);
 
  protected:
@@ -40,6 +41,11 @@ class SidecarServer : public Component {
   uint64_t connection_generation_{0};
   bool connection_closing_{false};
   uint64_t last_frame_ms_{0};
+  struct Reply {uint64_t generation;std::string text;};
+  std::deque<Reply> outgoing_;
+  size_t outgoing_bytes_{0};
+  bool work_scheduled_{false};
+  static void send_work_(void *context);
   static esp_err_t ws_auth_(httpd_req_t *request);
   static esp_err_t ws_handler_(httpd_req_t *request);
   static void ws_closed_(void *context);

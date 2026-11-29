@@ -9,6 +9,15 @@ struct Fixture {
 };
 std::string message(const std::string &fields){return "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":1,"+fields+"}";}
 int main(){
+  Fixture handshake;handshake.hello();
+  assert(handshake.server.replies.size()==1);
+  assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\"]")!=std::string::npos);
+  handshake.send(message(R"("type":"heartbeat")"));
+  assert(handshake.server.replies.size()==2);
+  assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
+  Fixture blocked;blocked.server.writable=false;blocked.hello();
+  assert(blocked.server.rejected&&!blocked.display.connected);
   Fixture good;good.hello();assert(good.display.connected);
   auto voice=message(R"("type":"voice","turn":"t1","speaker":"Guest","command":"Hello","answer":"World","active":true)");
   good.send(voice);assert(good.display.voices==1&&good.display.answer=="World");

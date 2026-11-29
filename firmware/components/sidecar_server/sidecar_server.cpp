@@ -56,7 +56,7 @@ void SidecarServer::forget_pairing(){
     std::lock_guard<std::mutex> lock(mutex_);Credential empty{};
     if(preference_.save(&empty)&&global_preferences->sync()){
       credential_=empty;gate_.unpair();claim_code_.clear();
-      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();outgoing_.clear();outgoing_bytes_=0;
     }
   }
   if(fd>=0&&server_)httpd_sess_trigger_close(server_,fd);
@@ -81,10 +81,20 @@ void SidecarServer::loop() {
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if(connection_fd_>=0&&!connection_closing_&&now_ms()-last_frame_ms_>=10000){
-      expired_fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+      expired_fd=connection_fd_;connection_closing_=true;inbox_.disconnect();outgoing_.clear();outgoing_bytes_=0;
     }
   }
   if(expired_fd>=0&&server_)httpd_sess_trigger_close(server_,expired_fd);
+  bool schedule=false;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if(server_&&!work_scheduled_&&!outgoing_.empty()){
+      work_scheduled_=true;schedule=true;
+    }
+  }
+  if(schedule&&httpd_queue_work(server_,send_work_,this)!=ESP_OK){
+    std::lock_guard<std::mutex> lock(mutex_);work_scheduled_=false;
+  }
   if(attempted_||!identity_->ready()||!wifi::global_wifi_component->is_connected())return;
   attempted_=true;
   httpd_ssl_config_t config=HTTPD_SSL_CONFIG_DEFAULT();
@@ -185,10 +195,35 @@ void SidecarServer::reject_connection(uint64_t generation){
   {
     std::lock_guard<std::mutex> lock(mutex_);
     if(inbox_.current(generation)){
-      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();
+      fd=connection_fd_;connection_closing_=true;inbox_.disconnect();outgoing_.clear();outgoing_bytes_=0;
     }
   }
   if(fd>=0&&server_)httpd_sess_trigger_close(server_,fd);
+}
+bool SidecarServer::send_text(uint64_t generation,const std::string &message){
+  std::lock_guard<std::mutex> lock(mutex_);
+  if(!inbox_.current(generation)||message.empty()||message.size()>4096||
+     outgoing_.size()>=4||message.size()>16384-outgoing_bytes_)return false;
+  outgoing_.push_back({generation,message});outgoing_bytes_+=message.size();return true;
+}
+void SidecarServer::send_work_(void *opaque){
+  auto *self=static_cast<SidecarServer*>(opaque);Reply reply;int fd=-1;
+  {
+    std::lock_guard<std::mutex> lock(self->mutex_);
+    if(!self->outgoing_.empty()){
+      reply=std::move(self->outgoing_.front());self->outgoing_.pop_front();
+      self->outgoing_bytes_-=reply.text.size();
+      if(self->inbox_.current(reply.generation))fd=self->connection_fd_;
+    }
+  }
+  // This callback runs on the HTTP server task. Socket writes never block LVGL
+  // or hold its shared mutex. The socket slot stays reserved until close cleanup.
+  if(fd>=0){
+    httpd_ws_frame_t frame{};frame.type=HTTPD_WS_TYPE_TEXT;
+    frame.payload=reinterpret_cast<uint8_t*>(reply.text.data());frame.len=reply.text.size();
+    if(httpd_ws_send_frame_async(self->server_,fd,&frame)!=ESP_OK)self->reject_connection(reply.generation);
+  }
+  {std::lock_guard<std::mutex> lock(self->mutex_);self->work_scheduled_=false;}
 }
 esp_err_t SidecarServer::ws_auth_(httpd_req_t *request){
   auto *self=static_cast<SidecarServer*>(request->user_ctx);
@@ -218,7 +253,7 @@ void SidecarServer::ws_closed_(void *opaque){
   {
     std::lock_guard<std::mutex> lock(self->mutex_);
     if(self->connection_generation_==context->generation){
-      self->connection_fd_=-1;self->connection_closing_=false;self->inbox_.disconnect();
+      self->connection_fd_=-1;self->connection_closing_=false;self->inbox_.disconnect();self->outgoing_.clear();self->outgoing_bytes_=0;
     }
   }
   delete context;

@@ -31,7 +31,7 @@ static bool unique_keys(const cJSON *object){
 }
 void SidecarRuntime::loop(){
   const auto active=server_->active_connection();
-  if(active!=generation_){generation_=active;guard_.reset();display_->set_connected(false);}
+  if(active!=generation_){generation_=active;reply_sequence_=0;guard_.reset();display_->set_connected(false);}
   if(!active)return;
   uint64_t incoming;std::string message;
   // One bounded message per main-loop pass; network thread never touches LVGL.
@@ -43,6 +43,13 @@ void SidecarRuntime::loop(){
   // A simultaneous network close invalidates even a successfully parsed frame.
   if(!server_->current_connection(incoming))display_->set_connected(false);
 }
+bool SidecarRuntime::reply_(const std::string &type,const std::string &session,const std::string &extra){
+  if(reply_sequence_>9007199254740991ULL)return false;
+  // type/extra are code constants; session has already passed strict hex validation.
+  std::string message="{\"type\":\""+type+"\",\"session\":\""+session+
+    "\",\"sequence\":"+std::to_string(reply_sequence_++)+extra+"}";
+  return server_->send_text(generation_,message);
+}
 bool SidecarRuntime::dispatch_(const std::string &message){
   if(!sidecar::json_budget(message))return false;
   std::unique_ptr<cJSON,decltype(&cJSON_Delete)> root(cJSON_ParseWithLengthOpts(message.c_str(),message.size()+1,nullptr,true),cJSON_Delete);
@@ -52,10 +59,11 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\"]"))return false;
     display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
-  if(type=="heartbeat")return true;
+  if(type=="heartbeat")return reply_("heartbeat",session);
   if(type=="voice"){
     std::string turn,speaker,command,answer;bool active;
     if(!text(root.get(),"turn",128,turn)||turn.empty()||turn.size()>128||!text(root.get(),"speaker",32,speaker)||

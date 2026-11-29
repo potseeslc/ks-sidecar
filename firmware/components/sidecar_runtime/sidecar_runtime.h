@@ -14,7 +14,8 @@ class SidecarRuntime : public Component {
   sidecar_server::SidecarServer *server_{nullptr};
   sidecar_display::SidecarDisplay *display_{nullptr};
   sidecar::EnvelopeGuard guard_;
-  uint64_t generation_{0};
+  uint64_t generation_{0},reply_sequence_{0};
+  bool reply_(const std::string &type,const std::string &session,const std::string &extra="");
   bool dispatch_(const std::string &message);
 };
 }
