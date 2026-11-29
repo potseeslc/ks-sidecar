@@ -114,3 +114,15 @@ served its identity. The installed 0.2.0-alpha.4 plugin on the tester also compl
 certificate inspection and presented the physical fingerprint confirmation. User
 photo confirms the 480×480 setup screen renders. Pairing approval is pending; no
 operational voice/control messages are being sent over the new transport yet.
+
+### Pairing timeout and responsiveness follow-up
+
+Pairing HTTP replies now leave the UI/policy mutex before writing to the socket,
+including rejected requests. Request-code hashing also precedes the pending-state
+transition, so a hashing failure cannot leave an uncomparable request on screen.
+Physical approval is evaluated at the button-press timestamp, before flash writes.
+If a saved credential's delivery expires, the panel explains that recovery requires
+**Forget host** and will not silently replace the credential on another Pair tap.
+
+Validation: standalone Guition firmware compiled successfully with ESPHome
+2026.11.1; this follow-up is not yet flashed or physically acceptance-tested.
