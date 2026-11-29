@@ -1,0 +1,50 @@
+name: Package release
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag (target must match this workflow commit)
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          gh release view "$RELEASE_TAG" --json isDraft,targetCommitish,tagName > /tmp/release.json
+          python3 - <<'PY'
+          import json, os, subprocess
+          release = json.load(open('/tmp/release.json'))
+          if os.environ['MANUAL'] == 'true':
+              assert release['isDraft'], 'Manual refresh is restricted to draft releases'
+              assert release['targetCommitish'] == os.environ['GITHUB_SHA'], 'Draft target must equal the exact workflow commit SHA'
+          manifest = json.load(open('kiosk-satellite-plugin.json'))
+          assert release['tagName'] == 'v' + manifest['version'], 'Release tag must match manifest version'
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v4
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - run: python3 tools/build.py --android-platform 35
+      - run: python3 tools/test.py
+      - name: Test reference bridge
+        run: |
+          python3 -m pip install -r bridge/requirements.txt
+          python3 -m unittest discover -s bridge -p 'test_*.py'
+      - name: Upload using GitHub Actions identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$RELEASE_TAG" dist/*.zip dist/*.zip.sha256 dist/kiosk-satellite-plugin.json --clobber

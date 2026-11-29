@@ -23,4 +23,8 @@
 
 ## Publish
 
-Build from the exact tested commit; attach `esp32-companion-VERSION.zip`, its `.sha256`, and `kiosk-satellite-plugin.json`. Mark pre-1.0 builds as prereleases and list untested hardware. Keep the plugin ID and action IDs stable. Submit to the upstream Community Plugins index only after hardware acceptance and review. No such submission is automatic.
+Build from the exact tested commit using GitHub Actions. The release assets must
+be uploaded by `github-actions[bot]`, not manually attached by a human account.
+Keep alpha builds as draft/prerelease; Community Plugins requires a stable release
+(regardless of whether its version is below 1.0). Do not promote an untested build.
+See [submission requirements](COMMUNITY_SUBMISSION.md). No submission is automatic.

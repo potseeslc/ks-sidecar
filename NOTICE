@@ -8,3 +8,10 @@ Original copyright notices in those files remain intact.
 Independent plugin; not endorsed by the Kiosk Satellite or ESPControl authors.
 ESPControl and ESPHome are fetched separately by the panel configuration and
 remain subject to their respective licenses.
+
+ESPControl-based panel integration (panel/):
+Required Notice: Copyright (c) 2026 jtenniswood
+PolyForm Noncommercial 1.0.0; see panel/LICENSE and panel/NOTICE.
+This component is not covered by the root Apache-2.0 license.
+
+Kiosk Satellite SDK and tooling: Copyright (c) 2026 Xavier Larrea.

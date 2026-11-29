@@ -22,7 +22,15 @@ The plugin runs on the Android kiosk, **not on the ESP32**. It uses the publishe
 - The included firmware example targets the **Guition ESP32-S3-4848S040, 480×480**, based on ESPControl v2.16.1. It is not universal ESP32 firmware.
 - Enable the kiosk's **Show what you said**, **Show the answer**, and **Reactive activity bar** settings for the corresponding data to be available.
 
-## Install an alpha build
+## Installation
+
+**Not yet listed in Community Plugins.** The directory install button below is
+prepared for the first eligible stable release; use the alpha instructions until
+hardware acceptance and listing are complete.
+
+[![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/kiosk-esp32-companion)
+
+### Install an alpha build
 
 1. Download the `esp32-companion-alpha` artifact from a successful GitHub Actions build. Extract that artifact; the inner plugin ZIP is the installable package.
 2. In Kiosk Satellite, open **Plugin Manager → Developer Tools → Install from ZIP**. Review the permissions and install the inner ZIP.
@@ -68,4 +76,22 @@ See [panel setup](docs/PANEL_SETUP.md), [release checklist](docs/RELEASE_CHECKLI
 
 ## License and credits
 
-Apache-2.0 for this project and the published Kiosk plugin SDK/build tooling; see [LICENSE](LICENSE) and [NOTICE](NOTICE). The panel example fetches [ESPControl](https://github.com/jtenniswood/espcontrol/tree/v2.16.1) and ESPHome separately; their licenses remain their own. No Kiosk Satellite application implementation is bundled. This plugin uses its independently published SDK.
+The independent Android plugin, reference bridge and published Kiosk SDK/build
+tooling use **Apache-2.0**; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Credit to **Xavier Larrea** for the Kiosk SDK and tooling.
+
+The **ESPControl-based panel integration in `panel/` is separately licensed under
+PolyForm Noncommercial 1.0.0**, with credit to **jtenniswood**. See
+[panel/LICENSE](panel/LICENSE) and [panel/NOTICE](panel/NOTICE). Noncommercial use,
+modification and redistribution are permitted subject to its terms; commercial
+use requires separate permission from the relevant rights holders. It is
+source-available, not OSI open source. The root Apache license does not relicense
+ESPControl or the panel derivative.
+
+No Kiosk Satellite application implementation is bundled. The independent plugin
+uses the published SDK under the application's [plugin exception](https://github.com/jxlarrea/kiosk-satellite/blob/main/PLUGIN-EXCEPTION.md).
+ESPHome and other firmware dependencies retain their own licenses. Before shipping
+combined firmware binaries, audit their dependency licenses and include required
+notices; this release currently distributes no panel binary.
+
+See [Community Plugins submission requirements](docs/COMMUNITY_SUBMISSION.md).

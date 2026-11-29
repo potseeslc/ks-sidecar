@@ -1,0 +1,11 @@
+ESP32 Companion panel integration
+
+Required Notice: Copyright (c) 2026 jtenniswood
+
+Based on ESPControl v2.16.1:
+https://github.com/jtenniswood/espcontrol/tree/v2.16.1
+Licensed under PolyForm Noncommercial 1.0.0; see LICENSE in this directory.
+
+Modifications: conversation overlay, voice-reactive level display, media-overlay
+priority and Wi-Fi settings migration. This is an independent modification,
+not an official ESPControl release. Preserve upstream notices when redistributing.
