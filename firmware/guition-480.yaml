@@ -119,52 +119,38 @@ lvgl:
   touchscreens: touch
   buffer_size: 12%
   rotation: 0
-  bg_color: 0x141319
+  bg_color: 0x101111
   text_color: 0xF5F3EF
   text_font: montserrat_20
   pages:
     - id: home_page
       widgets:
-        - label:
-            text: KS SIDECAR
-            x: 28
-            y: 28
-        - label:
-            id: clock_label
-            text: "--:--"
-            align: CENTER
-            text_font: montserrat_48
-        - label:
-            id: home_status
-            text: "Waiting for your Kiosk Satellite"
-            align: BOTTOM_MID
-            y: -150
-            text_align: CENTER
-            text_color: 0xB9B5C4
-
         - button:
-            align: BOTTOM_MID
-            y: -85
-            width: 260
-            height: 56
+            width: 480
+            height: 480
+            x: 0
+            y: 0
+            bg_color: 0x101111
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            shadow_width: 0
             on_click:
-              - lambda: id(panel_display).show_menu();
-            widgets:
-              - label:
-                  text: Room controls
-                  align: CENTER
-        - button:
-            align: BOTTOM_MID
-            y: -20
-            width: 260
-            height: 56
-            on_click:
+              - lambda: id(panel_display).open_home();
+            on_long_press:
+              - lambda: id(panel_display).begin_manage();
               - lambda: id(panel_server).open_pairing();
               - lvgl.page.show: pairing_page
             widgets:
               - label:
-                  text: Pair / manage host
+                  id: clock_label
+                  text: "--:--"
                   align: CENTER
+                  text_font: montserrat_48
+              - label:
+                  id: home_status
+                  text: ""
+                  hidden: true
     - id: pairing_page
       widgets:
         - label:
@@ -258,6 +244,9 @@ lvgl:
 interval:
   - interval: 1s
     then:
+      - lambda: |-
+          lv_obj_set_style_transform_scale_x(id(clock_label), 384, 0);
+          lv_obj_set_style_transform_scale_y(id(clock_label), 384, 0);
       - lvgl.label.update:
           id: clock_label
           text: !lambda |-
@@ -275,6 +264,12 @@ interval:
           }
   - interval: 500ms
     then:
+      - if:
+          condition:
+            lambda: return id(panel_display).take_manage();
+          then:
+            - lambda: id(panel_server).open_pairing();
+            - lvgl.page.show: pairing_page
       - lvgl.label.update:
           id: home_status
           text: !lambda return id(panel_runtime).status_text();

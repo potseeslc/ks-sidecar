@@ -20,4 +20,14 @@ int main(){
   // Reconnection needs a fresh snapshot; no stale music or voice is replayed.
   p.connected(true);assert(p.view(30007)==View::CLOCK);
   p.interact(40000);assert(p.view(69999)==View::MENU);assert(p.view(70000)==View::CLOCK);
+  // Explicit music navigation works while paused, still yields to voice, and
+  // cannot leak across disconnect. Opening controls clears that explicit mode.
+  p.open_music();assert(p.view(70001)==View::MUSIC);
+  p.music(false);assert(p.view(70002)==View::MUSIC);
+  assert(p.voice("turn-d",true));assert(p.view(70003)==View::VOICE);
+  p.voice("turn-d",false);assert(p.view(70004)==View::MUSIC);
+  p.interact(70005);assert(p.view(70006)==View::MENU);
+  assert(p.view(100005)==View::CLOCK);
+  p.open_music();p.connected(false);assert(p.view(100006)==View::CLOCK);
+  p.open_music();assert(p.view(100007)==View::CLOCK);
 }

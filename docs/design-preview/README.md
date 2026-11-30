@@ -9,3 +9,9 @@ Included: tap-to-open clock; six targets on a three-by-three grid with a spannin
 Manual browser verification: clock opens controls; Lights opens submenu; Cozy changes brightness to 25%; music Pause becomes Play; closing voice overlay restores music; tapping artwork opens controls with light state preserved. Visually checked controls and brightness submenu. No firmware or device configuration was modified.
 
 References: https://jtenniswood.github.io/espcontrol/screens/4848s040 and https://jtenniswood.github.io/espcontrol/features/media-cover-art for interaction patterns; https://github.com/firsttris/esphome-room-panel for dark tile/state hierarchy. Implementation and demo illustration are original; no upstream assets or source copied.
+
+## First hardware adaptation
+
+The firmware implements charcoal/amber navigation, a clock-only idle surface (tap for controls, hold for host management), full-screen artwork with circular play/pause, a named room chooser instead of page arrows, and a separate playback submenu retaining previous/next/volume controls. The actual Game Room has an on/off switch and no configured scene actions, so the hardware landing page shows Lights, Room, Music, Devices, Climate, and More rather than inventing the mockup's presets. Its existing plugin page configuration is unchanged. Dimmable configured lights still expose brightness; switches show only their available control.
+
+Artwork currently expands the existing 240-square RGB565 payload to a 480-square PSRAM buffer. This preserves aspect ratio and transport bounds but does not add image detail. Native-resolution artwork remains a future improvement. The display consumes an additional 345600 bytes of PSRAM for this buffer. Voice priority and explicit paused-player navigation are covered by native policy tests; physical readability/touch acceptance remains a device check.

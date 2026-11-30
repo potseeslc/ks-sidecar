@@ -28,6 +28,9 @@ class SidecarDisplay : public Component {
   bool set_artwork(const uint8_t *pixels,size_t size);
   void clear_artwork();
   void show_menu();
+  void open_home();
+  void begin_manage(){manage_visible_=true;if(root_)lv_obj_add_flag(root_,LV_OBJ_FLAG_HIDDEN);}
+  bool take_manage(){bool value=manage_requested_;manage_requested_=false;return value;}
   bool take_tap(std::string &tile,std::string &action,std::optional<double> &value);
   void set_media_controls(const sidecar::MediaControls &controls);
   bool allow_media_action(const std::string &action,const std::optional<double> &value) const {return media_controls_.allows(action,value);}
@@ -35,6 +38,16 @@ class SidecarDisplay : public Component {
 
  protected:
   sidecar::ViewPolicy policy_;
+  lv_obj_t *dashboard_{nullptr},*rooms_{nullptr},*climate_{nullptr},*climate_text_{nullptr},*media_panel_{nullptr};
+  std::array<lv_obj_t*,6> home_buttons_{},home_values_{};
+  std::array<lv_obj_t*,3> room_buttons_{},room_labels_{};
+  bool manage_requested_{false},manage_visible_{false};
+  uint64_t track_until_{0};
+  std::string music_title_,music_artist_;
+  void render_home_();
+  static void home_tap_(lv_event_t *event);
+  static void artwork_tap_(lv_event_t *event);
+
   sidecar::ViewPolicy::View rendered_{sidecar::ViewPolicy::View::CLOCK};
   lv_obj_t *root_{nullptr},*menu_{nullptr},*voice_{nullptr},*music_{nullptr};
   lv_obj_t *heading_{nullptr},*speaker_{nullptr},*command_{nullptr},*answer_{nullptr};
@@ -46,7 +59,7 @@ class SidecarDisplay : public Component {
   lv_obj_t *media_previous_{nullptr},*media_play_{nullptr},*media_next_{nullptr},*media_volume_{nullptr},*media_feedback_{nullptr},*play_label_{nullptr};
   void render_media_();
   std::string detail_id_;
-  lv_obj_t *detail_{nullptr},*detail_title_{nullptr},*detail_value_{nullptr},*detail_slider_{nullptr},*detail_feedback_{nullptr},*detail_close_{nullptr},*detail_toggle_{nullptr},*detail_toggle_label_{nullptr};
+  lv_obj_t *detail_{nullptr},*detail_title_{nullptr},*detail_value_{nullptr},*detail_brightness_label_{nullptr},*detail_slider_{nullptr},*detail_feedback_{nullptr},*detail_close_{nullptr},*detail_toggle_{nullptr},*detail_toggle_label_{nullptr};
   const sidecar::Tile *detail_tile_() const;
   void render_detail_();
   static void long_press_(lv_event_t *event);
