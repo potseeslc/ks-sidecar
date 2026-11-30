@@ -24,6 +24,9 @@ class SidecarDisplay : public Component {
   void set_level(const std::string &turn,double value);
   bool set_music(const std::string &title,const std::string &artist,bool playing);
   void show_menu();
+  bool take_tap(std::string &tile,std::string &action);
+  void action_result(const std::string &status);
+
  protected:
   sidecar::ViewPolicy policy_;
   sidecar::ViewPolicy::View rendered_{sidecar::ViewPolicy::View::CLOCK};
@@ -32,6 +35,9 @@ class SidecarDisplay : public Component {
   lv_obj_t *track_{nullptr},*artist_{nullptr};
   std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
   bool connected_{false};
+  std::string pending_tile_,tap_tile_,tap_action_,feedback_tile_,feedback_;
+  uint64_t pending_at_{0},feedback_until_{0};
+  static void tap_(lv_event_t *event);
   sidecar::ActivityLevel level_;
   std::string level_turn_;
   std::array<lv_obj_t*,4> activity_bars_{};

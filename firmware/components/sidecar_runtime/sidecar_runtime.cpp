@@ -31,8 +31,19 @@ static bool unique_keys(const cJSON *object){
 }
 void SidecarRuntime::loop(){
   const auto active=server_->active_connection();
-  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();display_->set_connected(false);}
+  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);}
   if(!active)return;
+  std::string tile,action;
+  if(ready_&&display_->take_tap(tile,action)){
+    bool allowed=false;
+    for(const auto &page:menu_.pages())for(const auto &item:page.tiles)if(item.id==tile&&item.available){
+      allowed=(item.kind=="toggle"&&(action=="on"||action=="off"))||(item.kind=="action"&&action=="activate");
+    }
+    pending_sequence_=reply_sequence_;
+    if(!allowed||!reply_("intent",session_,",\"revision\":"+std::to_string(menu_.revision())+",\"tile\":\""+tile+"\",\"action\":\""+action+"\"")){
+      display_->action_result("unavailable");pending_sequence_=9007199254740992ULL;
+    }
+  }
   uint64_t incoming;std::string message;
   // One bounded message per main-loop pass; network thread never touches LVGL.
   if(!server_->take_frame(incoming,message))return;
@@ -60,11 +71,19 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
     if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\"]"))return false;
-    ready_=true;display_->set_connected(true);return true;
+    session_=session;ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
   if(type=="heartbeat")return reply_("heartbeat",session);
+  if(type=="result"){
+    double intent;std::string status;
+    if(!number(root.get(),"intent_sequence",intent)||!text(root.get(),"status",16,status)||
+       (status!="accepted"&&status!="failed"&&status!="unavailable"))return false;
+    if(static_cast<uint64_t>(intent)==pending_sequence_){display_->action_result(status);pending_sequence_=9007199254740992ULL;}
+    return true;
+  }
   if(type=="config"){
+    pending_sequence_=9007199254740992ULL;
     double revision;const auto *pages=field(root.get(),"pages");
     if(message.size()>16384||!number(root.get(),"revision",revision)||!cJSON_IsArray(pages)||cJSON_GetArraySize(pages)>3)return false;
     std::vector<sidecar::Page> parsed;

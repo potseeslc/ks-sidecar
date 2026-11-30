@@ -39,6 +39,16 @@ int main(){
   auto snapshot=message(R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true}])");
   snapshot.replace(snapshot.find("\"sequence\":1"),12,"\"sequence\":2");
   rooms.send(snapshot);assert(!rooms.server.rejected);
+  rooms.display.tap_tile="p0t0";rooms.display.tap_action="off";rooms.runtime.loop();
+  assert(rooms.server.replies.back().find("\"type\":\"intent\"")!=std::string::npos);
+  assert(rooms.server.replies.back().find("\"action\":\"off\"")!=std::string::npos);
+  const auto count=rooms.server.replies.size();rooms.runtime.loop();assert(rooms.server.replies.size()==count);
+  rooms.send(R"({"session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":3,"type":"result","intent_sequence":0,"status":"failed"})");
+  assert(rooms.display.result.empty()); // Wrong acknowledgement cannot resolve the pending tap.
+  rooms.send(R"({"session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":4,"type":"result","intent_sequence":1,"status":"accepted"})");
+  assert(rooms.display.result=="accepted");
+  rooms.display.tap_tile="p0t5";rooms.display.tap_action="off";rooms.runtime.loop();
+  assert(rooms.server.replies.size()==count&&rooms.display.result=="unavailable");
   Fixture unknown;unknown.hello();unknown.send(message(R"("type":"state","revision":1,"tiles":[])"));assert(unknown.server.rejected);
   Fixture stale;stale.hello();stale.send(config);
   auto newerSequence=config;newerSequence.replace(newerSequence.find("\"sequence\":1"),12,"\"sequence\":2");

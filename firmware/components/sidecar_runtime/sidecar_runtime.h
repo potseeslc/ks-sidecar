@@ -18,6 +18,8 @@ class SidecarRuntime : public Component {
   sidecar::MenuModel menu_;
   uint64_t generation_{0},reply_sequence_{0};
   bool ready_{false};
+  std::string session_;
+  uint64_t pending_sequence_{9007199254740992ULL};
   bool reply_(const std::string &type,const std::string &session,const std::string &extra="");
   bool dispatch_(const std::string &message);
 };

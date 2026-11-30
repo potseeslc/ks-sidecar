@@ -33,7 +33,7 @@ void SidecarDisplay::setup(){
     labels_[i]=label_(button,16,12,178,"");values_[i]=label_(button,16,72,178,"Unavailable");
     lv_obj_set_height(labels_[i],48);lv_label_set_long_mode(labels_[i],LV_LABEL_LONG_DOT);
     lv_obj_set_height(values_[i],28);lv_label_set_long_mode(values_[i],LV_LABEL_LONG_DOT);
-    // Input stays disabled until authenticated intent dispatch is implemented.
+    lv_obj_add_event_cb(button,tap_,LV_EVENT_CLICKED,this);
     lv_obj_add_state(button,LV_STATE_DISABLED);
   }
   music_=page_(root_,0x141319);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
@@ -60,10 +60,33 @@ void SidecarDisplay::dismiss_(lv_event_t *event){
 void SidecarDisplay::set_connected(bool connected){
   connected_=connected;policy_.connected(connected);
   if(!connected){
+    pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
     level_.reset();level_turn_.clear();
     for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
     if(root_)render_page_();
   }
+}
+void SidecarDisplay::tap_(lv_event_t *event){
+  auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+  if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty())return;
+  const auto &tiles=self->pages_[self->page_index_].tiles;
+  for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]){
+    const auto &tile=tiles[i];
+    if(!tile.available||(tile.kind!="toggle"&&tile.kind!="action"))return;
+    self->pending_tile_=self->tap_tile_=tile.id;
+    self->tap_action_=tile.kind=="action"?"activate":tile.active?"off":"on";
+    self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->show_menu();return;
+  }
+}
+bool SidecarDisplay::take_tap(std::string &tile,std::string &action){
+  if(!connected_||tap_tile_.empty())return false;
+  tile=std::move(tap_tile_);tap_tile_.clear();action=std::move(tap_action_);return true;
+}
+void SidecarDisplay::action_result(const std::string &status){
+  if(pending_tile_.empty())return;
+  feedback_tile_=pending_tile_;feedback_=status=="accepted"?"Sent":status=="failed"?"Failed":"Unavailable";
+  pending_tile_.clear();tap_tile_.clear();feedback_until_=now_ms()+2000;
+  if(root_)render_page_();
 }
 void SidecarDisplay::navigate_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
@@ -83,7 +106,9 @@ void SidecarDisplay::render_page_(){
       if(i>=page.tiles.size()){lv_obj_add_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
       lv_obj_clear_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);
       const auto &tile=page.tiles[i];lv_label_set_text(labels_[i],tile.label.c_str());
-      lv_label_set_text(values_[i],tile.value.c_str());
+      lv_label_set_text(values_[i],tile.id==pending_tile_?"Sending...":tile.id==feedback_tile_?feedback_.c_str():tile.value.c_str());
+      if(connected_&&pending_tile_.empty()&&tile.available&&(tile.kind=="toggle"||tile.kind=="action"))lv_obj_clear_state(buttons_[i],LV_STATE_DISABLED);
+      else lv_obj_add_state(buttons_[i],LV_STATE_DISABLED);
       lv_obj_set_style_bg_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xCB771C:0x292530),0);
     }
   }
@@ -95,6 +120,7 @@ void SidecarDisplay::render_page_(){
 bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
   if(!root_||!connected_)return false;
   sidecar::MenuModel check;if(!check.replace(1,pages))return false;
+  pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
   pages_=check.pages();page_index_=0;render_page_();
   if(!pages_.empty())show_menu();
   return true;
@@ -104,7 +130,7 @@ bool SidecarDisplay::set_state(const sidecar::TileState &state){
   for(size_t p=0;p<pages_.size();p++)for(size_t t=0;t<pages_[p].tiles.size();t++){
     auto &tile=pages_[p].tiles[t];if(tile.id!=state.id)continue;
     tile.value=state.value;tile.available=state.available;tile.active=state.available&&state.active;
-    if(p==page_index_)return set_tile(t,state.value,state.available,state.active);
+    if(p==page_index_)render_page_();
     return true;
   }
   return false;
@@ -151,6 +177,8 @@ bool SidecarDisplay::set_music(const std::string &title,const std::string &artis
 void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
   if(!root_)return;
+  if(!pending_tile_.empty()&&now_ms()-pending_at_>=6000)action_result("unavailable");
+  if(!feedback_tile_.empty()&&now_ms()>=feedback_until_){feedback_tile_.clear();render_page_();}
   render_level_();
   auto view=policy_.view(now_ms());
   if(view==rendered_)return;
