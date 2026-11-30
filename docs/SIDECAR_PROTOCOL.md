@@ -74,7 +74,7 @@ metadata and discovery continue to advertise the major version only.
 
 Native runtime tests cover absent, zero, supported, newer, and malformed offers;
 transport tests cover legacy replies and disconnect-before-send on incompatible
-replies. Actual alpha.22 mixed-version hardware acceptance remains pending.
+replies. Actual alpha.22 mixed-version acceptance is recorded in `SIDECAR_BETA.md`.
 
 ## Controls
 

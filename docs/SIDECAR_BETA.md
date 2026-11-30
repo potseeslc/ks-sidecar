@@ -387,3 +387,29 @@ pages and preset selections were restored afterward; all saved values compared
 equal to the pre-test baseline. This validates the settings workflow and live
 configuration application, not a visual review of the rendered builder or every
 preset/device combination. No household control actions were issued.
+
+
+## Protocol compatibility acceptance (alpha.22)
+
+Commit `2368ec9` passed all three CI jobs (run `46347494295`): plugin behavior,
+base firmware, and signed-development firmware. The alpha.22 plugin installed on
+the Game Room tester connected to the previous `0fd2d8e` firmware using protocol
+1.0. All saved plugin values compared equal to the pre-update backup.
+
+The signed-development panel application from `2368ec9` was then transferred
+through the authenticated test harness. Native signature validation and reboot
+were acknowledged. The normal plugin reconnected using protocol 1.1. Six readings
+over 90 seconds showed 174 KiB internal free, minimum 162 KiB, largest block
+128 KiB, roughly 6261 KiB PSRAM free, and maximum observed loop gap 143 ms.
+A subsequent authenticated inspection using a legacy hello without `minor`
+confirmed the expected new ELF and `valid` boot state. The normal plugin was
+re-enabled and reconnected after inspection. This tests both upgrade directions;
+it does not substitute for the release-download UI or a long-duration soak.
+
+Artifact SHA-256 values:
+- Plugin ZIP: `1f6a00ee01945ba80e071e2890e0345cae78033a557993e5379fd7f6cb6accf5`
+- Signed development app: `56394481f95d418d32608637394fba07f1e2910e6edee1ea0f7e8be9a2563bea`
+- Running ELF identity: `44405992510b3ed0246c1066ca1609ec3837b0129a3197b5f92d2ec4c81c7f46`
+
+Wi-Fi, the TLS identity, pairing, and room settings survived. Bedroom equipment
+was not changed. No unsigned image was installed and no hardware eFuses changed.
