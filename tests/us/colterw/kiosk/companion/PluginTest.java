@@ -24,6 +24,7 @@ public final class PluginTest {
         SidecarTransportTest.run();
         SidecarExecutorTest.run();
         ArtworkSourceTest.run();
+        ArtworkRasterTest.run();
         check(!PanelConnection.validCredential("short"),"short bearer rejected");
         check(!PanelConnection.validCredential(new String(new char[64]).replace('\0','A')),"noncanonical bearer rejected");
         final int[] transportClosed={0};

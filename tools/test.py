@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 from plugin_dependencies import dependencies
+from android_sdk import android_platform
 ROOT = Path(__file__).resolve().parents[1]
 java_home = os.environ.get('JAVA_HOME')
 def java(name):
@@ -13,7 +14,8 @@ sdk = ROOT / 'dist/kiosk-plugin-sdk-1.jar'
 if not sdk.exists():
     raise SystemExit('Run tools/build.py first to compile the published SDK.')
 dependency_jars = dependencies(ROOT / 'dist/dependencies')
-classpath = os.pathsep.join([str(sdk), *map(str, dependency_jars)])
+platform = android_platform(Path(os.environ.get("ANDROID_HOME", os.environ.get("ANDROID_SDK_ROOT", str(Path.home()/"android-sdk")))), None)
+classpath = os.pathsep.join([str(sdk), str(platform), *map(str, dependency_jars)])
 with tempfile.TemporaryDirectory() as temp:
     files = list((ROOT/'src').rglob('*.java')) + list((ROOT/'tests').rglob('*.java'))
     subprocess.run([java('javac'), '--release', '8', '-cp', classpath, '-d', temp, *map(str,files)], check=True)

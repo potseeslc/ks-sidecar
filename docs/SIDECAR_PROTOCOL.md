@@ -209,3 +209,14 @@ There are no service retries. `accepted` means HA accepted the service call, not
 that the physical device reached the requested state; ordinary state snapshots
 remain authoritative. Firmware touch emission/results are still being wired and
 this checkpoint is not physical control acceptance.
+
+### Artwork raster prototype
+
+The Android-side prototype decodes at most1MiB of JPEG/PNG/WebP, rejects dimensions
+outside1..4096, samples before pixel decoding to at most512×512, and aspect-fits
+onto an opaque240×240 canvas. It emits115200bytes of little-endianRGB565. Wide and
+portrait artwork is padded rather than stretched or cropped. This is a proposed
+transfer budget, not yet a hardware-certified memory limit. Bitmap buffers are
+recycled even on failure. Pure tests cover fit geometry, sample bounds and exact
+RGB565 colors; Android decode behavior still requires runtime verification.
+Transport/reassembly, PSRAM measurement and LVGL image lifetime are outstanding.
