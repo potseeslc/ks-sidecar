@@ -144,3 +144,18 @@ an explicit reboot request. See the protocol document for wire fields.
 This replaces the earlier no-handler checkpoint, but does not make the firmware
 ready to install: the host upload implementation, signed initial application and
 rollback-capable USB migration bundle, plus real update/failure tests are pending.
+
+### Host transport checkpoint
+
+The development `DirectSidecar.startUpdate` entry point now checks negotiated
+`signed_ota`, confirmed layout, idle intent handling, and absence of an unresolved
+update. It delegates bounded stop-and-wait sequencing to `FirmwareUpload`.
+Normal voice, states, artwork, clock, and control traffic pause on the uploading
+connection; heartbeats continue. A timeout or invalid acknowledgement closes the
+connection, aborting a partial receiver transfer. Reconnection does not replay it.
+
+A reboot acknowledgement remains **boot verification pending**, including after
+reconnection. Normal traffic resumes on the new connection so the panel's health
+gate can run. This checkpoint does not yet identify/verify the booted application,
+provide a release picker, or expose the upload entry point in the plugin UI.
+It must not be presented as a finished remote update feature.

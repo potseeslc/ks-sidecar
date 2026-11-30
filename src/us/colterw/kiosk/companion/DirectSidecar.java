@@ -40,6 +40,19 @@ final class DirectSidecar implements Closeable {
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
     private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported,clockSupported;
+    private FirmwareUpload upload;
+    private long uploadGeneration;
+    private boolean updateSupported;
+    synchronized void startUpdate(byte[] image,String digest)throws IOException {
+        if(closed||!ready||!configAcked||!ackSupported||!updateSupported||pendingIntent!=null||
+           (upload!=null&&upload.phase()!=FirmwareUpload.Phase.FAILED))
+            throw new IOException("Panel is not ready for a firmware update");
+        upload=new FirmwareUpload(image,digest);uploadGeneration=generation;
+        artwork=null;lastStates="";lastMusic="";lastVoice="";
+    }
+    private boolean uploadOwnsTransport(){
+        return upload!=null&&uploadGeneration==generation&&upload.phase()!=FirmwareUpload.Phase.FAILED;
+    }
     private ArtworkWorker.Image image;
     private ArtworkFrames artwork;
     private long lastArt,artStarted,configAt,lastClock;
@@ -68,6 +81,7 @@ final class DirectSidecar implements Closeable {
     private Map<String,Long> diagnostics=Collections.emptyMap();
     private long diagnosticsAt;
     synchronized String status(){
+        if(upload!=null)return status+"; "+upload.status();
         if(diagnostics.isEmpty())return status;
         if(!ready||clock.getAsLong()-diagnosticsAt>15000)return status+"; diagnostics stale";
         return status+"; internal "+diagnostics.get("internal_free")/1024+" KiB free (min "+diagnostics.get("internal_min")/1024+
@@ -81,6 +95,10 @@ final class DirectSidecar implements Closeable {
         Transport toStart=null,toClose=null;long attempt=0;
         synchronized(this){
             if(closed)return;long now=clock.getAsLong();
+            if(uploadOwnsTransport()){
+                upload.tick(now);
+                if(upload.phase()==FirmwareUpload.Phase.FAILED)toClose=detach(now,"Firmware transfer stopped");
+            }
             if(!ready)blockedTurn=turn;
             if(connection!=null&&((!ready&&now-started>=12000)||(ready&&(now-lastReply>=10000||(configSent&&!configAcked&&now-configAt>=5000))))){
                 toClose=detach(now,configSent&&!configAcked&&now-configAt>=5000?"Panel layout confirmation timed out":"Panel connection timed out");
@@ -88,7 +106,7 @@ final class DirectSidecar implements Closeable {
             if(connection==null&&now>=retryAt){
                 final long g=++generation;attempt=g;
                 session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
-                opened=ready=false;configSent=configAcked=ackSupported=false;menuSupported=levelSupported=musicSupported=artSupported=clockSupported=false;lastClock=0;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
+                opened=ready=false;configSent=configAcked=ackSupported=false;menuSupported=levelSupported=musicSupported=artSupported=clockSupported=updateSupported=false;lastClock=0;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
                 connection=factory.create(new PanelConnection.Listener(){
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
@@ -105,6 +123,10 @@ final class DirectSidecar implements Closeable {
                         }else if(now-lastHeartbeat>=3000){
                             if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
                             if(connection.send(SidecarWire.heartbeat(session,sequence))){sequence++;lastHeartbeat=now;}
+                        }else if(uploadOwnsTransport()){
+                            if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                            String frame=upload.frame(session,sequence,now);
+                            if(frame!=null&&connection.send(frame)){upload.sent(sequence,now);sequence++;}
                         }else if(menuSupported&&!configSent){
                             if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
                             if(connection.send(SidecarWire.config(session,sequence,menu))){sequence++;configSent=true;configAt=now;configAcked=!ackSupported;if(ackSupported)status="Applying room layout";}
@@ -166,6 +188,7 @@ final class DirectSidecar implements Closeable {
         }
     }
     private Transport detach(long now,String message){
+        if(upload!=null&&upload.active())upload.disconnected();
         Transport old=connection;connection=null;++generation;ready=opened=false;
         clearIntent();lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
     }
@@ -179,7 +202,7 @@ final class DirectSidecar implements Closeable {
                 SidecarIntent tap=null;
                 try{tap=SidecarIntent.parse(text);}catch(IOException|RuntimeException notIntent){}
                 if(tap!=null){
-                    if(!ready||!configAcked||!session.equals(tap.session)||tap.sequence<=replySequence||tap.revision!=1||pendingIntent!=null)
+                    if(uploadOwnsTransport()||!ready||!configAcked||!session.equals(tap.session)||tap.sequence<=replySequence||tap.revision!=1||pendingIntent!=null)
                         throw new IOException("Unexpected intent");
                     replySequence=tap.sequence;lastReply=clock.getAsLong();
                     pendingIntent=new PendingIntent(tap,generation,lastReply);intentClaimed=false;return;
@@ -188,6 +211,7 @@ final class DirectSidecar implements Closeable {
                 if(!session.equals(reply.session)||reply.sequence<=replySequence)throw new IOException("Stale reply");
                 if(!ready){
                     if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
+                    updateSupported=reply.capabilities.contains("signed_ota");
                     levelSupported=reply.capabilities.contains("levels");
                     musicSupported=reply.capabilities.contains("music_text");
                     clockSupported=reply.capabilities.contains("clock");
@@ -195,6 +219,9 @@ final class DirectSidecar implements Closeable {
                     ackSupported=reply.capabilities.contains("config_ack");
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
                     diagnostics=Collections.emptyMap();ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
+                }else if("update_status".equals(reply.type)){
+                    if(!uploadOwnsTransport()||!upload.active())throw new IOException("Unexpected update acknowledgement");
+                    upload.acknowledged(reply.requestSequence,reply.updateStatus,reply.received,clock.getAsLong());
                 }else if("config_ack".equals(reply.type)){
                     if(!ackSupported||!configSent||configAcked||reply.revision!=1)throw new IOException("Unexpected configuration acknowledgement");
                     configAcked=true;status="Paired panel connected (voice and room display)";
@@ -209,7 +236,7 @@ final class DirectSidecar implements Closeable {
     }
     @Override public void close(){
         Transport old;
-        synchronized(this){if(closed)return;closed=true;++generation;old=connection;connection=null;ready=false;clearIntent();lastVoice="";}
+        synchronized(this){if(closed)return;if(upload!=null&&upload.active())upload.disconnected();closed=true;++generation;old=connection;connection=null;ready=false;clearIntent();lastVoice="";}
         if(old!=null)old.close();connector.shutdownNow();
     }
 }
