@@ -13,6 +13,7 @@ class SidecarRuntime : public Component {
  public:
   ~SidecarRuntime();
   void setup() override;
+  bool healthy_for_update(uint64_t now) const {return ready_&&layout_applied_&&server_->current_connection(generation_)&&now>=last_valid_frame_ms_&&now-last_valid_frame_ms_<10000;}
   bool forget_menu();
   std::string clock_text(uint64_t fallback) const;
   unsigned backlight_percent(uint64_t fallback) const;
@@ -30,7 +31,8 @@ class SidecarRuntime : public Component {
   sidecar::MenuModel menu_;
   ESPPreferenceObject menu_preference_;
   std::vector<sidecar::Page> cached_pages_;
-  bool restore_menu_{true};
+  bool restore_menu_{true},layout_applied_{false};
+  uint64_t last_valid_frame_ms_{0};
   bool save_menu_(const std::vector<sidecar::Page> &pages);
   uint64_t generation_{0},reply_sequence_{0};
   bool ready_{false},config_ack_requested_{false},diagnostics_requested_{false};

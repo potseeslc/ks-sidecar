@@ -18,8 +18,11 @@ external_components:
 ota:
   - platform: sidecar_update
     id: native_update
+    runtime: panel_runtime
+    safe_mode: update_safe_mode
 safe_mode:
+  id: update_safe_mode
   boot_is_good_after: 10min
   boot_is_good_on_shutdown: false
-# No upload handler is registered. Health-gated confirmation and the authenticated
-# transfer bridge must be completed before this becomes a usable recovery profile.
+# No upload handler is registered. Pending-image health gating is implemented;
+# authenticated transfer and hardware recovery testing remain unfinished.

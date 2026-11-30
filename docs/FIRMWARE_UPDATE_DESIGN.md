@@ -105,3 +105,29 @@ digest mismatch cannot reach signature finalization, rejected signature cannot
 select boot, incomplete/wrong-project input is rejected, and a successful commit
 blocks another update. These tests do not simulate flash hardware or establish
 real signature/rollback/power-loss behavior.
+
+## Pending-image health policy
+
+The development profile now creates `BootHealth` alongside the native updater.
+Only images in IDF's PENDING_VERIFY state use the custom confirmation gate. The
+ordinary SafeMode timer is disabled for them; inability to read the running image
+state also leaves that timer disabled and reports failure. Already-valid images
+retain ordinary SafeMode behavior.
+
+A pending image must receive a valid room configuration, persist/apply its layout,
+and maintain its authenticated host session with valid frames less than ten
+seconds old for sixty continuous seconds. A gap greater than two seconds between
+health observations restarts that interval. Disconnect/staleness also resets it.
+The five-minute deadline requests native rollback; confirmation failure does not
+fall through to success. If rollback itself is unavailable, the component reports
+failure and the application remains unconfirmed for USB recovery.
+
+This intentionally requires the updating host to remain available. An offline host
+can cause a pending update to roll back even if its local clock still works. The
+policy checks usable transport/layout, not every tile action or voice response.
+Normal already-valid firmware does not roll back because a host goes offline.
+
+Boundary tests cover continuous health, stale/unconfigured runtime, interruption,
+long scheduling gap, backwards clock, deadline precedence and terminal decisions.
+The isolated profile compiled with this component; real pending boot confirmation
+and rollback remain untested. No signed profile has been installed.

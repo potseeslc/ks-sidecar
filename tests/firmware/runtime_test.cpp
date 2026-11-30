@@ -43,8 +43,12 @@ int main(){
     Fixture f;f.hello();f.send(bad);assert(f.server.rejected&&f.display.music==0);
   }
   Fixture rooms;rooms.hello();
+  assert(!rooms.runtime.healthy_for_update(1000));
   auto config=message(R"("type":"config","revision":1,"pages":[{"id":"p0","title":"Game Room","tiles":[{"id":"p0t0","label":"Lights","kind":"toggle"}]}])");
   rooms.send(config);assert(!rooms.server.rejected&&rooms.display.menu.pages().size()==1);
+  assert(rooms.runtime.healthy_for_update(1000));
+  assert(!rooms.runtime.healthy_for_update(11000));
+  assert(!rooms.runtime.healthy_for_update(999));
   auto snapshot=message(R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true}])");
   snapshot.replace(snapshot.find("\"sequence\":1"),12,"\"sequence\":2");
   rooms.send(snapshot);assert(!rooms.server.rejected);

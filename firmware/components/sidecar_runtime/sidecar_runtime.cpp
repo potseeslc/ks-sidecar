@@ -62,7 +62,7 @@ void SidecarRuntime::loop(){
   last_loop_ms_=tick;
   if(restore_menu_&&display_->set_pages(cached_pages_)){restore_menu_=false;display_->set_connected(false);}
   const auto active=server_->active_connection();
-  if(active!=generation_){if(active)++connections_;diagnostics_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
+  if(active!=generation_){layout_applied_=false;if(active)++connections_;diagnostics_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
   if(!active)return;
   std::string tile,action;std::optional<double> value;
@@ -81,7 +81,9 @@ void SidecarRuntime::loop(){
   // One bounded message per main-loop pass; network thread never touches LVGL.
   if(!server_->take_frame(incoming,message))return;
   if(incoming!=generation_||!server_->current_connection(incoming))return;
-  if(!dispatch_(message)){
+  const bool accepted=dispatch_(message);
+  if(accepted)last_valid_frame_ms_=now_ms();
+  if(!accepted){
     ++rejected_frames_;
     server_->reject_connection(incoming);ready_=false;guard_.reset();display_->set_connected(false);clear_artwork_();
   }
@@ -178,7 +180,8 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     if(!save_menu_(menu_.pages()))return false;
     cached_pages_=menu_.pages();
     if(!display_->set_pages(menu_.pages()))return false;
-    return !config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));
+    layout_applied_=!config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));
+    return layout_applied_;
   }
   if(type=="state"){
     double revision;const auto *tiles=field(root.get(),"tiles");

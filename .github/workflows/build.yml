@@ -48,6 +48,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Test pending-boot health boundaries
+        run: |
+          c++ -std=c++20 -Wall -Wextra -Werror tests/firmware/boot_health_policy_test.cpp -o /tmp/sidecar-health-test
+          /tmp/sidecar-health-test
       - name: Test native update adapter ordering
         run: python3 tools/test_native_update.py
       - name: Test firmware transfer failure policy
