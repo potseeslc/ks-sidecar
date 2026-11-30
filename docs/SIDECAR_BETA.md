@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.20** (580bdf5) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.21** (8104322) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -27,7 +27,7 @@ The tester now runs plugin **0.2.0-alpha.20** (580bdf5) and signed development f
 Installed signed development application SHA-256:
 `d4adf015cfbe7c4ff3f244cf681bcc1371eecba7e01d83fb9855c21a5736485f`.
 Plugin ZIP SHA-256:
-`3f62b510cec4163d05792fd5092277d9bec508c8c2fbcbae41d3b3d96b369bf4`.
+`8f2269bf281d26a6f43e55273b12802a3c722b078479216784102c6690249d59`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -368,3 +368,22 @@ each disable (observed command/check latency0.24,0.26 and0.27seconds). The plugi
 was re-enabled after every trial; all saved values remained equal and the paired
 panel reconnected. This closes the observed JmDNS shutdown gap on the tester;
 it does not replace long-duration or other-platform testing.
+
+
+## Room preset acceptance
+
+Alpha.21 adds explicit-target Room overview and Lights and scenes templates.
+The builder appends a page, omits empty fields, rejects unsupported/duplicate
+entities, observes the three-page limit, and never changes device states.
+Confirmation is invalidated by settings edits, cancellation, expiry or an active
+firmware upload. Unit tests cover these boundaries and ensure only the pages
+setting is written.
+
+The Android plugin build and behavior job passed. On the tester, the settings
+API showed the confirmation before any page change. Accepting it appended exactly
+one temporary page while all existing pages compared equal. The panel reconnected
+with the updated layout. Canceling a second proposal added nothing. The original
+pages and preset selections were restored afterward; all saved values compared
+equal to the pre-test baseline. This validates the settings workflow and live
+configuration application, not a visual review of the rendered builder or every
+preset/device combination. No household control actions were issued.
