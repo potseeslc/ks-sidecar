@@ -7,9 +7,10 @@ import java.security.NoSuchAlgorithmException;
 /** Bounded stop-and-wait upload. Reboot acknowledgement is NOT boot acceptance. */
 final class FirmwareUpload {
     static final int MAX_IMAGE=0x6f0000,CHUNK=4096;
-    enum Phase {BEGIN,CHUNKS,FINISH,REBOOT,AWAITING_BOOT,FAILED}
+    enum Phase {BEGIN,CHUNKS,FINISH,REBOOT,AWAITING_BOOT,VERIFIED,FAILED}
     private byte[] image;
-    private final String digest;
+    private final String digest,elfDigest;
+    private long rebootAt;
     private Phase phase=Phase.BEGIN;
     private int received;
     private long pending=-1,sentAt,started=-1;
@@ -23,6 +24,8 @@ final class FirmwareUpload {
         // Shape check only. The panel's native trusted signature verification is authoritative.
         if((image[0]&255)!=0xe9||image[12]!=9||image[13]!=0||(image[image.length-4096]&255)!=0xe7)
             throw new IOException("Expected ESP32-S3 signed application, not factory bundle");
+        // ESP-IDF esp_app_desc_t starts at image offset 32; ELF digest is at descriptor offset 144.
+        elfDigest=hex(image,176,32);
         byte[] project="espcontrol-4848s040\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         if(image[32]!=0x32||image[33]!=0x54||(image[34]&255)!=0xcd||(image[35]&255)!=0xab)
             throw new IOException("Application descriptor missing");
@@ -37,15 +40,20 @@ final class FirmwareUpload {
         for(int i=0;i<count;i++){int b=bytes[offset+i]&255;out[i*2]=digits[b>>>4];out[i*2+1]=digits[b&15];}
         return new String(out);
     }
-    boolean active(){return phase!=Phase.FAILED&&phase!=Phase.AWAITING_BOOT;}
+    boolean active(){return phase!=Phase.FAILED&&phase!=Phase.AWAITING_BOOT&&phase!=Phase.VERIFIED;}
     Phase phase(){return phase;}
     int received(){return received;}
     String status(){
+        if(phase==Phase.VERIFIED)return "Firmware booted and passed panel health verification";
         if(phase==Phase.FAILED)return "Firmware update stopped: "+error;
         if(phase==Phase.AWAITING_BOOT)return "Reboot requested; boot verification pending";
         return "Firmware update "+(image==null?0:received*100/image.length)+"% ("+phase.name().toLowerCase(java.util.Locale.ROOT)+")";
     }
     void tick(long now){
+        if(phase==Phase.AWAITING_BOOT){
+            if(now<rebootAt||now-rebootAt>=360000)fail("Boot verification timed out; inspect panel before retrying");
+            return;
+        }
         if(!active())return;
         if(started>=0&&(now<started||now-started>=600000))fail("Transfer deadline exceeded");
         else if(pending>=0&&(now<sentAt||now-sentAt>=10000))fail("Acknowledgement timed out");
@@ -75,10 +83,19 @@ final class FirmwareUpload {
             case BEGIN:phase=Phase.CHUNKS;break;
             case CHUNKS:received=(int)bytes;if(received==image.length)phase=Phase.FINISH;break;
             case FINISH:phase=Phase.REBOOT;break;
-            case REBOOT:phase=Phase.AWAITING_BOOT;image=null;break;
+            case REBOOT:phase=Phase.AWAITING_BOOT;rebootAt=now;image=null;break;
             default:throw new IOException("Invalid update phase");
         }
     }
-    void disconnected(){if(phase!=Phase.AWAITING_BOOT)fail("Connection lost; inspect panel before retrying");}
+    void observeBoot(String runningElf,String bootState,long now)throws IOException {
+        tick(now);
+        if(phase!=Phase.AWAITING_BOOT)return;
+        if(runningElf==null||!runningElf.matches("[a-f0-9]{64}")||
+           !java.util.Arrays.asList("pending","valid","unknown").contains(bootState))
+            throw new IOException("Invalid boot identity");
+        if(!elfDigest.equals(runningElf)){fail("Different application booted; update may have rolled back");return;}
+        if("valid".equals(bootState))phase=Phase.VERIFIED;
+    }
+    void disconnected(){if(phase!=Phase.AWAITING_BOOT&&phase!=Phase.VERIFIED&&phase!=Phase.FAILED)fail("Connection lost; inspect panel before retrying");}
     private void fail(String reason){phase=Phase.FAILED;error=reason;image=null;pending=-1;}
 }

@@ -45,13 +45,13 @@ final class DirectSidecar implements Closeable {
     private boolean updateSupported;
     synchronized void startUpdate(byte[] image,String digest)throws IOException {
         if(closed||!ready||!configAcked||!ackSupported||!updateSupported||pendingIntent!=null||
-           (upload!=null&&upload.phase()!=FirmwareUpload.Phase.FAILED))
+           (upload!=null&&upload.phase()!=FirmwareUpload.Phase.FAILED&&upload.phase()!=FirmwareUpload.Phase.VERIFIED))
             throw new IOException("Panel is not ready for a firmware update");
         upload=new FirmwareUpload(image,digest);uploadGeneration=generation;
         artwork=null;lastStates="";lastMusic="";lastVoice="";
     }
     private boolean uploadOwnsTransport(){
-        return upload!=null&&uploadGeneration==generation&&upload.phase()!=FirmwareUpload.Phase.FAILED;
+        return upload!=null&&uploadGeneration==generation&&upload.phase()!=FirmwareUpload.Phase.FAILED&&upload.phase()!=FirmwareUpload.Phase.VERIFIED;
     }
     private ArtworkWorker.Image image;
     private ArtworkFrames artwork;

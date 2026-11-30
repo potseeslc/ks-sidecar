@@ -159,3 +159,11 @@ reconnection. Normal traffic resumes on the new connection so the panel's health
 gate can run. This checkpoint does not yet identify/verify the booted application,
 provide a release picker, or expose the upload entry point in the plugin UI.
 It must not be presented as a finished remote update feature.
+
+The host upload state machine now extracts the expected ELF SHA-256 from the
+signed image's ESP-IDF application descriptor (image offset 176, 32 bytes).
+Post-reboot verification requires that exact digest and an explicit `valid` boot
+state; `pending`/`unknown` remain unverified. A different digest reports a possible
+rollback. Six minutes without verification reports a timeout, not success.
+The boot-observation method is not yet connected to authenticated panel telemetry;
+this is a tested state-machine checkpoint, not a working installation verifier.
