@@ -192,3 +192,16 @@ hash before entering the uploader. The metadata's key fingerprint is descriptive
 it does not establish trust. The panel's native signature verification against its
 installed trust anchor remains authoritative. A release downloader and settings
 workflow are still required; no public signed release is available yet.
+
+### Release downloader checkpoint
+
+`FirmwareSource` fetches only the fixed `guition-480.signed.bin` and `.bin.json`
+assets beneath a validated version tag in `potseeslc/ks-sidecar`. HTTPS redirects
+are limited to GitHub's release-assets host, with no credentials forwarded. It
+limits metadata to 4 KiB, firmware to the declared slot-bounded size, total work
+to a 30-second checked deadline with 3-second network timeouts, and redirects to
+two hops. Cancellation disconnects the active request. Exact size/hash validation
+precedes returning a candidate. Native signature verification is still required.
+Tests use mock HTTP responses; these asset names are the intended release contract,
+not a claim that a signed public release has been published. Settings UI wiring
+and actual release download acceptance are pending.
