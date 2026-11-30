@@ -20,14 +20,14 @@ The tester now runs plugin **0.2.0-alpha.17** and signed development firmware so
 | Music artwork and controls | Bounded artwork transfer, aspect-preserving decode and fresh capability gates tested; installed, selected-player and hardware playback acceptance pending. |
 | Update preservation | Latest application-only USB write passed device hash verification. Wi-Fi automatically reconnected; certificate fingerprint unchanged; host reports layout applied. |
 | Typography | Curly apostrophes/quotes, common dashes, ellipses and nonbreaking spaces render through a presentation-only fallback to bundled glyphs. Other Unicode is preserved but full font coverage is not claimed; physical confirmation pending. |
-| Recovery | Previous application read validated internally and by a separate device digest; rollback image retained privately. Interrupted-update recovery remains untested. |
+| Recovery | Signed update, wrong-key rejection, disconnected/stalled-transfer abort and failed-health rollback verified on the tester. Actual power-loss recovery and plugin settings/download path remain untested. |
 | Distribution | Standalone browser setup guide and wrong-board/bundle guards tested; clean first-install acceptance, signed OTA and release packaging remain unfinished. |
 | Pilot | Live initial metrics received: 176 KiB internal free, 175 KiB internal low-water mark, 136 KiB largest internal block, 6265 KiB PSRAM free, maximum loop gap 136 ms. These are startup samples, not a soak or load test; loss/restart scenarios and 48-hour mixed-use soak remain required. |
 
-Latest firmware SHA-256:
-`6f45baf64b73f59a56b00e12ccaeaa2b1a6dec7de369d766a9d2d4416879de6c`.
+Installed signed development application SHA-256:
+`bfffe34f6084a929d668a9cb6618327e06d4e76547e51f9ee60fed21a16942bf`.
 Plugin ZIP SHA-256:
-`3281acfdc8c4497464ccac7167ae933e16ae63109d20732e72bd7f821d55dfc1`.
+`18aae3958c3b3c82088467051a9bd5ce6ee2c6ca889a93baa0390317e3222daf`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -282,3 +282,35 @@ firmware, restoring an on-device rollback candidate. Certificate/pairing remaine
 unchanged. This test used the private protocol harness, **not the plugin settings
 release-download workflow**. Controlled failed-health rollback and the remaining
 beta gates are still open.
+
+
+## Controlled boot-health rollback
+
+With app0 sequence5 VALID as the recovery image, app1 was selected as sequence6
+NEW. The normal host plugin was disabled for the entire 330-second observation.
+Only unauthenticated identity reads were used; no serial monitor or authenticated
+host heartbeat could satisfy or interfere with the pending-boot health gate.
+After the five-minute deadline, an independent ROM read showed sequence5 VALID
+and sequence6 INVALID, with both selection CRCs valid. A fresh authenticated
+heartbeat then confirmed the expected application ELF and a valid boot state.
+The normal plugin was re-enabled and the saved certificate identity was unchanged.
+
+This verifies a failed-health rollback on the tester. It does not verify a power
+cut, browser installation or the public release-download workflow. The rejected
+slot remains INVALID until a later successful update. The healthy app0 and the
+private USB recovery image remain available. No Wi-Fi, pairing or bedroom settings
+were changed.
+
+
+## Stalled-transfer recovery
+
+A test client started an update, sent one 4096-byte chunk, then kept the
+connection alive with heartbeats every two seconds without sending more firmware.
+The receiver closed the connection after 15.2 seconds, matching its 15-second
+transfer idle deadline. A fresh authenticated connection reported the same valid
+application and accepted a new update plus its first chunk. That test connection
+was then closed without finishing or rebooting, and the normal plugin re-enabled.
+
+The first test harness incorrectly expected a failed reply instead of the runtime's
+intentional connection close; after checking the runtime policy, the timing test
+was corrected. This is transfer-idle recovery, not an actual power interruption.
