@@ -10,7 +10,7 @@ import java.util.*;
 final class SidecarWire {
     static final long MAX_SEQUENCE=9007199254740991L;
     static final class Reply {
-        String type,session;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
+        String type,session,updateStatus;long requestSequence=-1,received=-1;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
         final Set<String> capabilities=new HashSet<>();
         Map<String,Long> diagnostics=Collections.emptyMap();
     }
@@ -40,6 +40,9 @@ final class SidecarWire {
                 case "width":result.width=integer(r);break;
                 case "height":result.height=integer(r);break;
                 case "revision":result.revision=integer(r);break;
+                case "request_sequence":result.requestSequence=integer(r);break;
+                case "received":result.received=integer(r);break;
+                case "status":result.updateStatus=string(r,16);break;
                 case "diagnostics":result.diagnostics=diagnostics(r);break;
                 case "capabilities":
                     r.beginArray();
@@ -51,6 +54,14 @@ final class SidecarWire {
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(result.type==null||result.session==null||!result.session.matches("[a-f0-9]{32}")||result.sequence<0)throw new IOException("Missing envelope");
         if(!result.diagnostics.isEmpty()&&!"heartbeat".equals(result.type))throw new IOException("Diagnostics outside heartbeat");
+        if("update_status".equals(result.type)){
+            Set<String> fields=new HashSet<>(Arrays.asList("type","session","sequence","request_sequence","status","received"));
+            if(!seen.equals(fields)||result.requestSequence<0||result.received>0x6f0000L||
+               !Arrays.asList("accepted","failed","verified","rebooting").contains(result.updateStatus))
+                throw new IOException("Invalid update acknowledgement");
+        }else if(seen.contains("request_sequence")||seen.contains("received")||seen.contains("status")){
+            throw new IOException("Update fields outside acknowledgement");
+        }
         return result;
     }
     static Map<String,Long> diagnostics(JsonReader r)throws IOException {

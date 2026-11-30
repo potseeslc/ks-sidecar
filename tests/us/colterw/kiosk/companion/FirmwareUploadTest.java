@@ -7,6 +7,19 @@ final class FirmwareUploadTest {
     static FirmwareUpload upload()throws IOException{byte[] b=image();return new FirmwareUpload(b,FirmwareUpload.sha256(b));}
     static void run()throws Exception {
         String session="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String acknowledgement=SidecarWire.envelope("update_status",session,2)+",\"request_sequence\":1,\"status\":\"accepted\",\"received\":4096}";
+        SidecarWire.Reply reply=SidecarWire.reply(acknowledgement);
+        check(reply.requestSequence==1&&reply.received==4096&&"accepted".equals(reply.updateStatus));
+        for(String invalid:new String[]{
+            acknowledgement.replace("update_status","heartbeat"),
+            acknowledgement.replace("accepted","success"),
+            acknowledgement.replace("4096","7274497"),
+            acknowledgement.replace("4096","1.5"),
+            acknowledgement.replace(",\"received\":4096", ""),
+            acknowledgement.replace("4096}","4096,\"revision\":1}"),
+            acknowledgement.replace("4096}","4096,\"received\":4096}")}){
+            try{SidecarWire.reply(invalid);throw new AssertionError("Invalid acknowledgement accepted");}catch(IOException expected){}
+        }
         FirmwareUpload u=upload();long seq=1,now=1;
         check(u.frame(session,seq,now).contains("update_begin"));u.sent(seq,now);
         check(u.frame(session,seq+1,now)==null);u.acknowledged(seq++,"accepted",0,now);
