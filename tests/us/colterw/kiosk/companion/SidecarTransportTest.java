@@ -129,5 +129,26 @@ final class SidecarTransportTest {
         check(art.sent.get(1).contains("\"type\":\"voice\""));
         artDirect.close();
 
+
+        List<Fake> ackConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar ackDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);ackConnections.add(f);return f;},clock::get);
+        ackDirect.tick("",0,view);Fake ack=ackConnections.get(0);check(ack.connected.await(2,TimeUnit.SECONDS));
+        ackDirect.tick("",0,view);String ackSession=SidecarWire.reply(ack.sent.get(0)).session;
+        ack.listener.message(hello.replace(session,ackSession).replace("[\"voice\"]","[\"voice\",\"menus\",\"states\",\"config_ack\"]"));
+        ackDirect.tick("",0,view);check(ack.sent.get(1).contains("\"type\":\"config\""));
+        ackDirect.tick("",0,view);check(ack.sent.size()==2); // no state until applied acknowledgement
+        ack.listener.message("{\"type\":\"config_ack\",\"session\":\""+ackSession+"\",\"sequence\":1,\"revision\":1}");
+        ackDirect.tick("",0,view);check(ack.sent.size()==3&&ack.sent.get(2).contains("\"type\":\"state\""));
+        ack.listener.message(intent.replace(session,ackSession).replace("\"sequence\":1","\"sequence\":2"));
+        check(ackDirect.pollIntent()!=null);ackDirect.close();
+        List<Fake> timeoutConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar timeoutDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);timeoutConnections.add(f);return f;},clock::get);
+        timeoutDirect.tick("",0,view);Fake timeout=timeoutConnections.get(0);check(timeout.connected.await(2,TimeUnit.SECONDS));
+        timeoutDirect.tick("",0,view);String timeoutSession=SidecarWire.reply(timeout.sent.get(0)).session;
+        timeout.listener.message(hello.replace(session,timeoutSession).replace("[\"voice\"]","[\"voice\",\"menus\",\"states\",\"config_ack\"]"));
+        timeoutDirect.tick("",0,view);clock.set(6000);timeoutDirect.tick("",0,view);
+        check(timeout.closed&&!timeoutDirect.ready());
+        check(timeout.sent.stream().filter(x->x.contains("\"type\":\"config\"")).count()==1);
+        timeoutDirect.close();
     }
 }

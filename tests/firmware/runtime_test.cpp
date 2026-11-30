@@ -13,7 +13,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"art_rgb565\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -117,4 +117,13 @@ int main(){
   Fixture badDim;badDim.hello();badDim.send(config);
   badDim.send(envelope(2,R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true,"can_brightness":true,"brightness":101}])"));
   assert(badDim.server.rejected);
+
+  Fixture acknowledged;
+  acknowledged.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["config_ack"]})");
+  acknowledged.send(config);
+  assert(acknowledged.server.replies.size()==2&&acknowledged.server.replies.back().find("\"type\":\"config_ack\"")!=std::string::npos);
+  assert(acknowledged.server.replies.back().find("\"revision\":1")!=std::string::npos);
+  Fixture duplicateCaps;
+  duplicateCaps.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["config_ack","config_ack"]})");
+  assert(duplicateCaps.server.rejected);
 }

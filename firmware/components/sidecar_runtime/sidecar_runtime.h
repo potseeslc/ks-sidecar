@@ -19,7 +19,7 @@ class SidecarRuntime : public Component {
   sidecar::EnvelopeGuard guard_;
   sidecar::MenuModel menu_;
   uint64_t generation_{0},reply_sequence_{0};
-  bool ready_{false};
+  bool ready_{false},config_ack_requested_{false};
   std::string session_,expected_art_;
   sidecar::ArtworkTransfer artwork_;
   uint8_t *artwork_pixels_{nullptr};

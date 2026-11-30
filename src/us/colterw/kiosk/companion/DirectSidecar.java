@@ -39,10 +39,10 @@ final class DirectSidecar implements Closeable {
     }
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
-    private boolean menuSupported,configSent,levelSupported,musicSupported,artSupported;
+    private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported;
     private ArtworkWorker.Image image;
     private ArtworkFrames artwork;
-    private long lastArt,artStarted;
+    private long lastArt,artStarted,configAt;
     private Map<String,Object> music=Collections.emptyMap();
     private String lastMusic="";
     synchronized void music(Map<String,Object> snapshot){music(snapshot,null);}
@@ -72,13 +72,13 @@ final class DirectSidecar implements Closeable {
         synchronized(this){
             if(closed)return;long now=clock.getAsLong();
             if(!ready)blockedTurn=turn;
-            if(connection!=null&&((!ready&&now-started>=12000)||(ready&&now-lastReply>=10000))){
-                toClose=detach(now,"Panel connection timed out");
+            if(connection!=null&&((!ready&&now-started>=12000)||(ready&&(now-lastReply>=10000||(configSent&&!configAcked&&now-configAt>=5000))))){
+                toClose=detach(now,configSent&&!configAcked&&now-configAt>=5000?"Panel layout confirmation timed out":"Panel connection timed out");
             }
             if(connection==null&&now>=retryAt){
                 final long g=++generation;attempt=g;
                 session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
-                opened=ready=false;configSent=false;menuSupported=levelSupported=musicSupported=artSupported=false;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
+                opened=ready=false;configSent=configAcked=ackSupported=false;menuSupported=levelSupported=musicSupported=artSupported=false;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
                 connection=factory.create(new PanelConnection.Listener(){
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
@@ -97,7 +97,7 @@ final class DirectSidecar implements Closeable {
                             if(connection.send(SidecarWire.heartbeat(session,sequence))){sequence++;lastHeartbeat=now;}
                         }else if(menuSupported&&!configSent){
                             if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
-                            if(connection.send(SidecarWire.config(session,sequence,menu))){sequence++;configSent=true;}
+                            if(connection.send(SidecarWire.config(session,sequence,menu))){sequence++;configSent=true;configAt=now;configAcked=!ackSupported;if(ackSupported)status="Applying room layout";}
                         }else{
                             boolean voicePending=false;
                             if(!turn.isEmpty()&&!turn.equals(blockedTurn)&&turnStartedAt>=readyAt){
@@ -109,7 +109,7 @@ final class DirectSidecar implements Closeable {
                                 }
                             }
                             boolean statePending=false;
-                            if(!voicePending&&menuSupported&&configSent){
+                            if(!voicePending&&menuSupported&&configAcked){
                                 String candidate=SidecarWire.states(session,0,states);
                                 if(!candidate.equals(lastStates)){
                                     statePending=true;
@@ -166,7 +166,7 @@ final class DirectSidecar implements Closeable {
                 SidecarIntent tap=null;
                 try{tap=SidecarIntent.parse(text);}catch(IOException|RuntimeException notIntent){}
                 if(tap!=null){
-                    if(!ready||!configSent||!session.equals(tap.session)||tap.sequence<=replySequence||tap.revision!=1||pendingIntent!=null)
+                    if(!ready||!configAcked||!session.equals(tap.session)||tap.sequence<=replySequence||tap.revision!=1||pendingIntent!=null)
                         throw new IOException("Unexpected intent");
                     replySequence=tap.sequence;lastReply=clock.getAsLong();
                     pendingIntent=new PendingIntent(tap,generation,lastReply);intentClaimed=false;return;
@@ -178,8 +178,12 @@ final class DirectSidecar implements Closeable {
                     levelSupported=reply.capabilities.contains("levels");
                     musicSupported=reply.capabilities.contains("music_text");
                     artSupported=musicSupported&&reply.capabilities.contains("art_rgb565");
+                    ackSupported=reply.capabilities.contains("config_ack");
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
                     ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
+                }else if("config_ack".equals(reply.type)){
+                    if(!ackSupported||!configSent||configAcked||reply.revision!=1)throw new IOException("Unexpected configuration acknowledgement");
+                    configAcked=true;status="Paired panel connected (voice and room display)";
                 }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");
                 replySequence=reply.sequence;lastReply=clock.getAsLong();
             }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),"Panel protocol unavailable");}

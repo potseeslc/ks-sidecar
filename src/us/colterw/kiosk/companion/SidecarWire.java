@@ -10,7 +10,7 @@ import java.util.*;
 final class SidecarWire {
     static final long MAX_SEQUENCE=9007199254740991L;
     static final class Reply {
-        String type,session;long sequence=-1,protocol=-1,width=-1,height=-1;
+        String type,session;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
         final Set<String> capabilities=new HashSet<>();
     }
     static String string(JsonReader r,int limit)throws IOException {
@@ -30,7 +30,7 @@ final class SidecarWire {
         JsonReader r=new JsonReader(new StringReader(message));r.setStrictness(Strictness.STRICT);
         Reply result=new Reply();Set<String> seen=new HashSet<>();r.beginObject();
         while(r.hasNext()){
-            String name=r.nextName();if(!seen.add(name)||seen.size()>7)throw new IOException("Duplicate field");
+            String name=r.nextName();if(!seen.add(name)||seen.size()>8)throw new IOException("Duplicate field");
             switch(name){
                 case "type":result.type=string(r,16);break;
                 case "session":result.session=string(r,32);break;
@@ -38,6 +38,7 @@ final class SidecarWire {
                 case "protocol":result.protocol=integer(r);break;
                 case "width":result.width=integer(r);break;
                 case "height":result.height=integer(r);break;
+                case "revision":result.revision=integer(r);break;
                 case "capabilities":
                     r.beginArray();
                     while(r.hasNext())if(result.capabilities.size()>=16||!result.capabilities.add(string(r,32)))throw new IOException("Capabilities limit");
@@ -53,7 +54,7 @@ final class SidecarWire {
         if(!session.matches("[a-f0-9]{32}")||sequence<0||sequence>MAX_SEQUENCE)throw new IOException("Invalid envelope");
         return "{\"type\":\""+type+"\",\"session\":\""+session+"\",\"sequence\":"+sequence;
     }
-    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1}";}
+    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\"]}";}
     static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
     static String result(String session,long sequence,long intentSequence,String status)throws IOException {
         if(intentSequence<0||intentSequence>MAX_SEQUENCE||!Arrays.asList("accepted","failed","unavailable").contains(status))throw new IOException("Invalid result");

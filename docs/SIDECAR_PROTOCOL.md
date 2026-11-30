@@ -305,3 +305,18 @@ snapshot before applying it, disables dimming while offline or pending, and keep
 the requested slider value visible while awaiting feedback. A long press does not
 also toggle the light when the finger is released. Hardware touch acceptance is
 still required; the Game Room's current light entity is a switch-only control.
+
+### Applied configuration acknowledgement (alpha.13 development)
+
+New hosts request `config_ack` in their hello capabilities; panels advertise it
+when supported. If both sides support it, the panel sends a sequenced
+`config_ack` with the applied revision only after validating and installing the
+layout. The host withholds room state and rejects room intents until this matches
+its pending revision. An absent acknowledgement times out after five seconds and
+reconnects; it does not repeatedly submit configuration within the same session.
+Duplicate, unsolicited or wrong-revision acknowledgements invalidate the session.
+
+A host that did not request acknowledgement receives none, preserving the older
+reply contract. A new host talking to a panel without the advertised capability
+uses the previous configuration-send behavior. This is compatibility behavior,
+not evidence that an older panel confirmed application.

@@ -37,7 +37,7 @@ static bool unique_keys(const cJSON *object){
 }
 void SidecarRuntime::loop(){
   const auto active=server_->active_connection();
-  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
+  if(active!=generation_){generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
   if(!active)return;
   std::string tile,action;std::optional<double> value;
@@ -78,11 +78,22 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
+    config_ack_requested_=false;
+    if(const auto *capabilities=field(root.get(),"capabilities")){
+      if(!cJSON_IsArray(capabilities)||cJSON_GetArraySize(capabilities)>16)return false;
+      std::set<std::string> seen;
+      for(const auto *cap=capabilities->child;cap;cap=cap->next){
+        if(!cJSON_IsString(cap)||!cap->valuestring)return false;
+        const std::string value=cap->valuestring;
+        if(value.empty()||value.size()>32||!seen.insert(value).second)return false;
+        if(value=="config_ack")config_ack_requested_=true;
+      }
+    }
     if(!artwork_pixels_&&display_->artwork_available())
       artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(sidecar::ArtworkTransfer::BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\""+art_cap+"]"))return false;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\""+art_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -110,7 +121,8 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       parsed.push_back(std::move(entry));
     }
     if(!menu_.replace(static_cast<uint64_t>(revision),parsed))return false;
-    return display_->set_pages(menu_.pages());
+    if(!display_->set_pages(menu_.pages()))return false;
+    return !config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));
   }
   if(type=="state"){
     double revision;const auto *tiles=field(root.get(),"tiles");
