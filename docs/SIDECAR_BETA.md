@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.22** (2368ec9) and signed development firmware source **2368ec9**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.23** (2a1286e) and signed development firmware source **2368ec9**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -27,7 +27,7 @@ The tester now runs plugin **0.2.0-alpha.22** (2368ec9) and signed development f
 Installed signed development application SHA-256:
 `56394481f95d418d32608637394fba07f1e2910e6edee1ea0f7e8be9a2563bea`.
 Plugin ZIP SHA-256:
-`1f6a00ee01945ba80e071e2890e0345cae78033a557993e5379fd7f6cb6accf5`.
+`4109ba0bfc675140616c7a0a6b22e566485a40babbb65bc8a674b0865d4b0546`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -413,3 +413,18 @@ Artifact SHA-256 values:
 
 Wi-Fi, the TLS identity, pairing, and room settings survived. Bedroom equipment
 was not changed. No unsigned image was installed and no hardware eFuses changed.
+
+
+## Idle voice overlays (alpha.23)
+
+The published Kiosk plugin contract permits visible previews and announcements
+while voice state is idle. Alpha.23 opens a new empty turn when a full/docked
+overlay appears from hidden, preserves the turn on repeated visibility events,
+and clears it on dismissal. Late processing/responding events cannot reopen a
+dismissed overlay. Behavior tests pass; the tester installed alpha.23, preserved
+all saved plugin values, and reconnected using protocol 1.1. Actual visible
+preview/announcement acceptance remains pending.
+
+The documented voice-text payload has no utterance-bound speaker identity.
+Speaker/color fields remain empty; face recognition is not treated as voice
+identification and no additional camera/face permission is requested.
