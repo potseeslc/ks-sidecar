@@ -243,3 +243,25 @@ errors. Private development signing material was used; this is not a public
 release or a finalized publisher-key policy. OTA transfer/signature-rejection,
 controlled failed-health rollback, interrupted transfer/power loss and clean
 first-install acceptance are still pending.
+
+## First wireless failure tests
+
+On signed firmware f8f6e7d, a certificate-pinned test client authenticated with the
+existing tester pairing and negotiated the update protocol. Closing after one
+4096-byte chunk, without finish/reboot, left the running application valid and
+allowed the normal alpha17 plugin to reconnect.
+
+A complete 1,380,352-byte application signed by a different development key was
+then transferred. The receiver rejected `update_finish` with `failed`; no reboot
+was sent. A fresh authenticated heartbeat still reported the original ELF digest
+`1a74d87378a2321b6fba2940f868b9b2672f4664abf423d6c80e21076c4050e7` and
+`valid`. The normal plugin reconnected and reapplied its layout. These OTA tests
+write the inactive slot, so the original unsigned app0 is now a private USB
+recovery artifact, **not an intact on-device rollback image**. Running signed app1
+remains valid. A successful update will establish a second signed application.
+
+This verifies disconnect abort and wrong-key rejection on the receiver; it does
+not yet validate the plugin's release-download/settings path, actual power loss,
+idle-transfer timeout, or controlled boot-health rollback. After the tests,
+internal free memory was174KiB, minimum147KiB, largest block128KiB; max observed
+loop gap279ms. This is a short test, not a soak result.
