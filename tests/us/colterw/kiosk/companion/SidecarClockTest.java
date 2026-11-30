@@ -2,7 +2,7 @@ package us.colterw.kiosk.companion;
 import java.time.Instant;
 import java.util.*;
 final class SidecarClockTest {
-    static void run(){
+    static void run() throws Exception{
         Map<String,Object> settings=PluginTest.m("timeZone","America/Denver","nightEnabled",true,"screenBrightness",70,"nightBrightness",8);
         SidecarClock clock=new SidecarClock(settings);
         Map<String,Object> winter=clock.snapshot(Instant.parse("2026-11-29T07:00:00Z").toEpochMilli());
