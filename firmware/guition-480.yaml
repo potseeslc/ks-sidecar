@@ -53,6 +53,17 @@ wifi:
   ap:
     ssid: KS Sidecar Setup
 improv_serial:
+mdns:
+  services:
+    - service: _ks-sidecar
+      protocol: _tcp
+      port: 8443
+      txt:
+        product: ks-sidecar
+        board: guition-esp32-s3-4848s040
+        protocol: "1"
+        width: "480"
+        height: "480"
 # No anonymous OTA or remote control endpoint in this foundation image.
 # Secure pairing/OTA must land before distributing this as installable beta.
 time:

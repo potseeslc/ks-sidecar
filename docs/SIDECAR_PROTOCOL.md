@@ -434,3 +434,18 @@ commit/reboot requests, cancellation, malformed hex and disconnect cleanup. Nati
 adapter tests separately cover hash/signature ordering. Both firmware profiles
 compile. The host upload worker/UI and signed bootstrap are not installed or
 complete, and no real OTA operation has been performed.
+
+## Local discovery advertisement
+
+Development firmware advertises `_ks-sidecar._tcp.local` on port8443 through
+ESPHome's mDNS component. TXT fields are `product=ks-sidecar`,
+`board=guition-esp32-s3-4848s040`, `protocol=1`, `width=480`, and `height=480`.
+The normal ESPHome MAC-suffixed hostname distinguishes panels. Advertisements
+contain no pairing secret, certificate private key, household entity identifiers
+or conversation data.
+
+Discovery is an address hint only. The plugin must still inspect the certificate,
+ask for fingerprint comparison, and require physical pairing approval. A discovered
+record must never replace the pin of an already paired panel. Manual private IPv4
+entry remains required when multicast discovery is unavailable. Host discovery
+UI and actual Dot discovery acceptance are not implemented at this checkpoint.
