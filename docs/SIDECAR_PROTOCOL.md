@@ -461,8 +461,8 @@ and expired setup runs suppress results; library cleanup runs on the worker.
 The settings UI stops waiting after twenty seconds; native/library cleanup is
 not claimed to have a hard deadline. No new scan starts while cleanup is pending.
 
-The firmware advertisement and Android discovery have not yet been tested
-together on the Dot. Multicast can be filtered; manual entry remains required
+The firmware advertisement and Android discovery found the tester panel on the
+actual Echo Dot; see SIDECAR_BETA.md. Multicast can be filtered; manual entry remains required
 as a fallback. The pinned JmDNS dependency uses only class files in the DEX
 package; its missing version.properties resource has an explicit upstream
 VERSION MISSING fallback and is not used for protocol negotiation.

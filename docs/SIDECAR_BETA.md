@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.17** and signed development firmware source **f8f6e7d**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.18** (a5411ce) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -25,9 +25,9 @@ The tester now runs plugin **0.2.0-alpha.17** and signed development firmware so
 | Pilot | Live initial metrics received: 176 KiB internal free, 175 KiB internal low-water mark, 136 KiB largest internal block, 6265 KiB PSRAM free, maximum loop gap 136 ms. These are startup samples, not a soak or load test; loss/restart scenarios and 48-hour mixed-use soak remain required. |
 
 Installed signed development application SHA-256:
-`bfffe34f6084a929d668a9cb6618327e06d4e76547e51f9ee60fed21a16942bf`.
+`d4adf015cfbe7c4ff3f244cf681bcc1371eecba7e01d83fb9855c21a5736485f`.
 Plugin ZIP SHA-256:
-`18aae3958c3b3c82088467051a9bd5ce6ee2c6ca889a93baa0390317e3222daf`.
+`03a2a17c05c09e942a98b119797e3e7988578adc945c6d2c653428916c9737f5`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -314,3 +314,24 @@ was then closed without finishing or rebooting, and the normal plugin re-enabled
 The first test harness incorrectly expected a failed reply instead of the runtime's
 intentional connection close; after checking the runtime policy, the timing test
 was corrected. This is transfer-idle recovery, not an actual power interruption.
+
+
+## Local discovery on the tester Dot
+
+Signed firmware 0fd2d8e advertised `_ks-sidecar._tcp.local.` and completed its
+normal boot-health gate. A fresh authenticated heartbeat confirmed ELF
+`a82ce8e638df22e82ebbdf93aaaa07f72ecd5326004f9bf541f8a3c6b86c4e4d`
+and valid boot state. Plugin alpha.18 from a5411ce passed the Android build and
+behavior tests and was installed on the tester. Its Find panels settings action
+found the actual Guition panel and published its private IPv4 address to the
+selector. Existing pairing and the manual address remained unchanged; discovery
+did not authorize or redirect the connection.
+
+This verifies JmDNS discovery on this Echo Dot/network without a private Android
+context or multicast-lock API. Other networks can filter multicast; manual IP
+entry remains the supported fallback. This does not establish clean first-install
+or new-user pairing acceptance.
+
+A canceled picker-refresh run left the previous choice revision unchanged. After
+cleanup, another picker refresh found the panel successfully. Neither test wrote
+pairing settings or issued household controls.
