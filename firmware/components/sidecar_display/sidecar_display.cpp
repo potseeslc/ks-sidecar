@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "sidecar_display.h"
+#include "display_text.h"
 #include "esp_timer.h"
 #include "esp_heap_caps.h"
 #include <cstring>
 #include "src/misc/cache/instance/lv_image_cache.h"
 namespace esphome::sidecar_display {
+static void set_display_text(lv_obj_t *label, const char *text) {
+  const auto rendered = sidecar::display_text(text ? text : "");
+  // lv_label_set_text copies the temporary string into LVGL-owned storage.
+  lv_label_set_text(label, rendered.c_str());
+}
 static uint64_t now_ms(){return static_cast<uint64_t>(esp_timer_get_time()/1000);}
 lv_obj_t *SidecarDisplay::page_(lv_obj_t *parent,uint32_t color){
   auto *obj=lv_obj_create(parent);lv_obj_set_size(obj,480,480);lv_obj_set_pos(obj,0,0);
@@ -15,7 +21,7 @@ lv_obj_t *SidecarDisplay::page_(lv_obj_t *parent,uint32_t color){
 lv_obj_t *SidecarDisplay::label_(lv_obj_t *parent,int x,int y,int width,const char *text){
   auto *obj=lv_label_create(parent);lv_obj_set_pos(obj,x,y);lv_obj_set_width(obj,width);
   lv_obj_set_style_text_font(obj,&lv_font_montserrat_20,0);
-  lv_label_set_long_mode(obj,LV_LABEL_LONG_WRAP);lv_label_set_text(obj,text);return obj;
+  lv_label_set_long_mode(obj,LV_LABEL_LONG_WRAP);set_display_text(obj,text);return obj;
 }
 void SidecarDisplay::setup(){
   root_=page_(lv_layer_top(),0x141319);lv_obj_add_flag(root_,LV_OBJ_FLAG_HIDDEN);
@@ -141,15 +147,15 @@ void SidecarDisplay::navigate_(lv_event_t *event){
 }
 void SidecarDisplay::render_page_(){
   if(pages_.empty()){
-    lv_label_set_text(heading_,"No room pages");
+    set_display_text(heading_,"No room pages");
     for(auto *button:buttons_)lv_obj_add_flag(button,LV_OBJ_FLAG_HIDDEN);
   }else{
-    const auto &page=pages_[page_index_];lv_label_set_text(heading_,page.title.c_str());
+    const auto &page=pages_[page_index_];set_display_text(heading_,page.title.c_str());
     for(size_t i=0;i<6;i++){
       if(i>=page.tiles.size()){lv_obj_add_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
       lv_obj_clear_flag(buttons_[i],LV_OBJ_FLAG_HIDDEN);
-      const auto &tile=page.tiles[i];lv_label_set_text(labels_[i],tile.label.c_str());
-      lv_label_set_text(values_[i],tile.id==pending_tile_?"Sending...":tile.id==feedback_tile_?feedback_.c_str():tile.value.c_str());
+      const auto &tile=page.tiles[i];set_display_text(labels_[i],tile.label.c_str());
+      set_display_text(values_[i],tile.id==pending_tile_?"Sending...":tile.id==feedback_tile_?feedback_.c_str():tile.value.c_str());
       if(connected_&&pending_tile_.empty()&&tile.available&&(tile.kind=="toggle"||tile.kind=="action"))lv_obj_clear_state(buttons_[i],LV_STATE_DISABLED);
       else lv_obj_add_state(buttons_[i],LV_STATE_DISABLED);
       lv_obj_set_style_bg_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xCB771C:0x292530),0);
@@ -184,13 +190,13 @@ bool SidecarDisplay::set_state(const sidecar::TileState &state){
 bool SidecarDisplay::set_menu(const std::string &title,const std::array<std::string,6> &labels){
   if(!root_||!connected_||title.size()>128)return false;
   for(const auto &label:labels)if(label.size()>128)return false;
-  lv_label_set_text(heading_,title.c_str());
-  for(size_t i=0;i<6;i++)lv_label_set_text(labels_[i],labels[i].c_str());
+  set_display_text(heading_,title.c_str());
+  for(size_t i=0;i<6;i++)set_display_text(labels_[i],labels[i].c_str());
   return true;
 }
 bool SidecarDisplay::set_tile(size_t index,const std::string &value,bool available,bool active){
   if(!root_||!connected_||index>=6||value.size()>128)return false;
-  lv_label_set_text(values_[index],value.c_str());
+  set_display_text(values_[index],value.c_str());
   lv_obj_set_style_bg_color(buttons_[index],lv_color_hex(available&&active?0xCB771C:0x292530),0);return true;
 }
 bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active){
@@ -198,8 +204,8 @@ bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speake
   if(!active){level_.reset();level_turn_.clear();}
   if(!policy_.voice(turn,active))return !active;
   if(level_turn_!=turn){level_.reset();level_turn_=turn;}
-  lv_label_set_text(speaker_,speaker.c_str());lv_label_set_text(command_,command.c_str());
-  lv_label_set_text(answer_,answer.c_str());return true;
+  set_display_text(speaker_,speaker.c_str());set_display_text(command_,command.c_str());
+  set_display_text(answer_,answer.c_str());return true;
 }
 void SidecarDisplay::set_level(const std::string &turn,double value){
   if(!root_||!connected_||turn!=level_turn_||policy_.view(now_ms())!=sidecar::ViewPolicy::View::VOICE)return;
@@ -218,7 +224,7 @@ void SidecarDisplay::render_level_(){
 }
 bool SidecarDisplay::set_music(const std::string &title,const std::string &artist,bool playing){
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
-  policy_.music(playing);lv_label_set_text(track_,title.c_str());lv_label_set_text(artist_,artist.c_str());return true;
+  policy_.music(playing);set_display_text(track_,title.c_str());set_display_text(artist_,artist.c_str());return true;
 }
 const sidecar::Tile *SidecarDisplay::detail_tile_() const {
   for(const auto &page:pages_)for(const auto &tile:page.tiles)if(tile.id==detail_id_)return &tile;
@@ -228,15 +234,15 @@ void SidecarDisplay::render_detail_(){
   if(!detail_)return;
   const auto *tile=detail_tile_();
   if(!connected_||!tile){lv_obj_add_flag(detail_,LV_OBJ_FLAG_HIDDEN);return;}
-  lv_obj_clear_flag(detail_,LV_OBJ_FLAG_HIDDEN);lv_label_set_text(detail_title_,tile->label.c_str());
+  lv_obj_clear_flag(detail_,LV_OBJ_FLAG_HIDDEN);set_display_text(detail_title_,tile->label.c_str());
   if(tile->available&&tile->can_brightness&&pending_tile_.empty())lv_obj_clear_state(detail_slider_,LV_STATE_DISABLED);
   else lv_obj_add_state(detail_slider_,LV_STATE_DISABLED);
   if(tile->available&&pending_tile_.empty())lv_obj_clear_state(detail_toggle_,LV_STATE_DISABLED);
   else lv_obj_add_state(detail_toggle_,LV_STATE_DISABLED);
-  lv_label_set_text(detail_toggle_label_,tile->active?"Turn off":"Turn on");
+  set_display_text(detail_toggle_label_,tile->active?"Turn off":"Turn on");
   if(pending_tile_!=detail_id_&&!lv_slider_is_dragged(detail_slider_))lv_slider_set_value(detail_slider_,static_cast<int>(tile->brightness+0.5),LV_ANIM_OFF);
-  const auto value=std::to_string(lv_slider_get_value(detail_slider_))+"%";lv_label_set_text(detail_value_,value.c_str());
-  lv_label_set_text(detail_feedback_,pending_tile_==detail_id_?"Sending...":feedback_tile_==detail_id_?feedback_.c_str():!tile->available?"Unavailable":"Drag to adjust");
+  const auto value=std::to_string(lv_slider_get_value(detail_slider_))+"%";set_display_text(detail_value_,value.c_str());
+  set_display_text(detail_feedback_,pending_tile_==detail_id_?"Sending...":feedback_tile_==detail_id_?feedback_.c_str():!tile->available?"Unavailable":"Drag to adjust");
 }
 void SidecarDisplay::long_press_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
@@ -257,7 +263,7 @@ void SidecarDisplay::detail_event_(lv_event_t *event){
   }
   if(!tile->can_brightness)return;
   const int value=lv_slider_get_value(self->detail_slider_);self->show_menu();
-  const auto label=std::to_string(value)+"%";lv_label_set_text(self->detail_value_,label.c_str());
+  const auto label=std::to_string(value)+"%";set_display_text(self->detail_value_,label.c_str());
   if(lv_event_get_code(event)!=LV_EVENT_RELEASED)return;
   self->pending_tile_=self->tap_tile_=tile->id;self->tap_action_="brightness";self->tap_value_=value;
   self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();
@@ -272,9 +278,9 @@ void SidecarDisplay::render_media_(){
   enable(media_previous_,ready&&media_controls_.previous);enable(media_next_,ready&&media_controls_.next);
   enable(media_play_,ready&&(media_controls_.playing?media_controls_.pause:media_controls_.play));
   enable(media_volume_,ready&&media_controls_.volume);
-  lv_label_set_text(play_label_,media_controls_.playing?"Pause":"Play");
+  set_display_text(play_label_,media_controls_.playing?"Pause":"Play");
   if(!lv_slider_is_dragged(media_volume_))lv_slider_set_value(media_volume_,static_cast<int>(media_controls_.volume_level*100+0.5),LV_ANIM_OFF);
-  lv_label_set_text(media_feedback_,pending_tile_=="music"?"Sending...":feedback_tile_=="music"?feedback_.c_str():"");
+  set_display_text(media_feedback_,pending_tile_=="music"?"Sending...":feedback_tile_=="music"?feedback_.c_str():"");
 }
 void SidecarDisplay::media_tap_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));

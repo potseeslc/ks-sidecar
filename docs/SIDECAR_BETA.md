@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.15** and firmware source **951eead**.
+The tester now runs plugin **0.2.0-alpha.15** and firmware with the **typography fallback update**.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -19,15 +19,16 @@ The tester now runs plugin **0.2.0-alpha.15** and firmware source **951eead**.
 | Dimmable-light detail | Capability-gated slider and power control compiled and installed; actual dimmable-light acceptance pending. |
 | Music artwork and controls | Bounded artwork transfer, aspect-preserving decode and fresh capability gates tested; installed, selected-player and hardware playback acceptance pending. |
 | Update preservation | Latest application-only USB write passed device hash verification. Wi-Fi automatically reconnected; certificate fingerprint unchanged; host reports layout applied. |
+| Typography | Curly apostrophes/quotes, common dashes, ellipses and nonbreaking spaces render through a presentation-only fallback to bundled glyphs. Other Unicode is preserved but full font coverage is not claimed; physical confirmation pending. |
 | Recovery | Previous application read validated internally and by a separate device digest; rollback image retained privately. Interrupted-update recovery remains untested. |
-| Distribution | Browser installer still reflects the historical bridge architecture; standalone setup, signed OTA and release packaging are not ready. |
+| Distribution | Standalone browser setup guide and wrong-board/bundle guards tested; clean first-install acceptance, signed OTA and release packaging remain unfinished. |
 | Pilot | Memory measurements, loss/restart scenarios and 48-hour mixed-use soak remain required. |
 
 Latest firmware SHA-256:
-`d276e7bfc1c16977cdbec173c19ad8575aebaddbf7481071bb976cecada9c2e8`.
+`222ca846990d64ec13ce74139fee3def5730eb73af1c25d1c8183d84f9965d79`.
 Plugin ZIP SHA-256:
 `05f6663da003c08c02e34334b30b8f8f728e08df74f96ce3adc7c6ba8b41aa40`.
-Local firmware compilation and both CI jobs for 951eead passed. These checks do
+Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
 See [development USB updates](DEVELOPMENT_USB_UPDATE.md) and the latest sections
