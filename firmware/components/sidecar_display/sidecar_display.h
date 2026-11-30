@@ -46,7 +46,7 @@ class SidecarDisplay : public Component {
   lv_obj_t *media_previous_{nullptr},*media_play_{nullptr},*media_next_{nullptr},*media_volume_{nullptr},*media_feedback_{nullptr},*play_label_{nullptr};
   void render_media_();
   std::string detail_id_;
-  lv_obj_t *detail_{nullptr},*detail_title_{nullptr},*detail_value_{nullptr},*detail_slider_{nullptr},*detail_feedback_{nullptr},*detail_close_{nullptr};
+  lv_obj_t *detail_{nullptr},*detail_title_{nullptr},*detail_value_{nullptr},*detail_slider_{nullptr},*detail_feedback_{nullptr},*detail_close_{nullptr},*detail_toggle_{nullptr},*detail_toggle_label_{nullptr};
   const sidecar::Tile *detail_tile_() const;
   void render_detail_();
   static void long_press_(lv_event_t *event);

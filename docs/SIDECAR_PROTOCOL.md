@@ -320,3 +320,12 @@ A host that did not request acknowledgement receives none, preserving the older
 reply contract. A new host talking to a panel without the advertised capability
 uses the previous configuration-send behavior. This is compatibility behavior,
 not evidence that an older panel confirmed application.
+
+### Brightness interaction correction (alpha.14 development)
+
+The agreed v1 plan calls for a **tap** on a dimmable light to open its detail view.
+The alpha.12 long-press-only interaction is superseded: tapping a dimmable light
+now opens the brightness slider and an explicit Turn on / Turn off button. A long
+press also opens that view. Switch-only and non-dimmable light tiles retain direct
+on/off taps. This preserves the tested Game Room switch behavior while matching
+the planned dimmer interaction. Physical touch acceptance remains outstanding.

@@ -50,6 +50,9 @@ void SidecarDisplay::setup(){
   lv_obj_add_event_cb(detail_slider_,detail_event_,LV_EVENT_VALUE_CHANGED,this);
   lv_obj_add_event_cb(detail_slider_,detail_event_,LV_EVENT_RELEASED,this);
   detail_feedback_=label_(detail_,24,260,432,"");
+  detail_toggle_=lv_btn_create(detail_);lv_obj_set_pos(detail_toggle_,144,330);lv_obj_set_size(detail_toggle_,192,64);
+  detail_toggle_label_=label_(detail_toggle_,8,4,152,"Turn on");
+  lv_obj_add_event_cb(detail_toggle_,detail_event_,LV_EVENT_CLICKED,this);
   music_=page_(root_,0x141319);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
   static_assert(LV_COLOR_DEPTH==16,"Sidecar artwork requires RGB565");
   artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(240*240*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
@@ -112,6 +115,7 @@ void SidecarDisplay::tap_(lv_event_t *event){
   for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]){
     const auto &tile=tiles[i];
     if(!tile.available||(tile.kind!="toggle"&&tile.kind!="action"))return;
+    if(tile.can_brightness){self->detail_id_=tile.id;self->render_detail_();self->show_menu();return;}
     self->pending_tile_=self->tap_tile_=tile.id;
     self->tap_action_=tile.kind=="action"?"activate":tile.active?"off":"on";
     self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->show_menu();return;
@@ -226,6 +230,9 @@ void SidecarDisplay::render_detail_(){
   lv_obj_clear_flag(detail_,LV_OBJ_FLAG_HIDDEN);lv_label_set_text(detail_title_,tile->label.c_str());
   if(tile->available&&tile->can_brightness&&pending_tile_.empty())lv_obj_clear_state(detail_slider_,LV_STATE_DISABLED);
   else lv_obj_add_state(detail_slider_,LV_STATE_DISABLED);
+  if(tile->available&&pending_tile_.empty())lv_obj_clear_state(detail_toggle_,LV_STATE_DISABLED);
+  else lv_obj_add_state(detail_toggle_,LV_STATE_DISABLED);
+  lv_label_set_text(detail_toggle_label_,tile->active?"Turn off":"Turn on");
   if(pending_tile_!=detail_id_&&!lv_slider_is_dragged(detail_slider_))lv_slider_set_value(detail_slider_,static_cast<int>(tile->brightness+0.5),LV_ANIM_OFF);
   const auto value=std::to_string(lv_slider_get_value(detail_slider_))+"%";lv_label_set_text(detail_value_,value.c_str());
   lv_label_set_text(detail_feedback_,pending_tile_==detail_id_?"Sending...":feedback_tile_==detail_id_?feedback_.c_str():!tile->available?"Unavailable":"Drag to adjust");
@@ -242,7 +249,12 @@ void SidecarDisplay::detail_event_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
   if(lv_event_get_target(event)==self->detail_close_){self->detail_id_.clear();self->render_detail_();self->show_menu();return;}
   const auto *tile=self->detail_tile_();
-  if(!self->connected_||!tile||!tile->available||!tile->can_brightness||!self->pending_tile_.empty())return;
+  if(!self->connected_||!tile||!tile->available||!self->pending_tile_.empty())return;
+  if(lv_event_get_target(event)==self->detail_toggle_){
+    self->pending_tile_=self->tap_tile_=tile->id;self->tap_action_=tile->active?"off":"on";self->tap_value_.reset();
+    self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();self->show_menu();return;
+  }
+  if(!tile->can_brightness)return;
   const int value=lv_slider_get_value(self->detail_slider_);self->show_menu();
   const auto label=std::to_string(value)+"%";lv_label_set_text(self->detail_value_,label.c_str());
   if(lv_event_get_code(event)!=LV_EVENT_RELEASED)return;
