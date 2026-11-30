@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.20",
+  "version": "0.2.0-alpha.21",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -155,6 +155,128 @@
       }
     },
     {
+      "key": "showPresetBuilder",
+      "type": "boolean",
+      "title": "Add a page from a preset",
+      "default": false,
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetKind",
+      "type": "select",
+      "title": "Page preset",
+      "options": [
+        "Room overview",
+        "Lights and scenes"
+      ],
+      "default": "Room overview",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetTitle",
+      "type": "string",
+      "title": "New page name",
+      "default": "",
+      "description": "Leave empty to use the preset name. Existing pages are kept.",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetLights",
+      "type": "entity",
+      "title": "Lights or switch",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "notEmpty": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetTemperature",
+      "type": "entity",
+      "title": "Temperature sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetHumidity",
+      "type": "entity",
+      "title": "Humidity sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetPresence",
+      "type": "entity",
+      "title": "Presence sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetMedia",
+      "type": "entity",
+      "title": "Media player status",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetSceneOne",
+      "type": "entity",
+      "title": "First scene or script",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Lights and scenes"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetSceneTwo",
+      "type": "entity",
+      "title": "Second scene or script",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Lights and scenes"
+      },
+      "group": "Room controls"
+    },
+    {
       "key": "showPairingDetails",
       "type": "boolean",
       "title": "Show pairing details",
@@ -305,6 +427,17 @@
       "label": "Download and review",
       "description": "Downloads the selected signed release, then asks before installation. Keep power connected. Cancel stops a partial transfer; once verification/commit begins, reboot and health checking continue. Requires initial signed USB installation.",
       "group": "Panel updates (development)"
+    },
+    {
+      "id": "addPresetPage",
+      "title": "Review new room page",
+      "label": "Review and add",
+      "group": "Room controls",
+      "description": "Adds a page after confirmation. Existing pages and device states are unchanged.",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      }
     }
   ],
   "groups": [

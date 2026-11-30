@@ -11,6 +11,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
     private DiscoverySetup discovery;
+    private PagePresetSetup presets;
+    private Map<String,Object> currentSettings=Collections.emptyMap();
     private DirectSidecar direct;
     private FirmwareSetup firmwareSetup;
     private ArtworkWorker artwork;
@@ -37,13 +39,20 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private static long now() { return System.nanoTime()/1000000; }
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
-        host = h; artwork=new ArtworkWorker((base,picture,player)->ArtworkDecoder.decode(ArtworkSource.fetch(base,picture,player))); actions=new SidecarExecutor(h); pairing=new PairingSetup(h); discovery=new DiscoverySetup(h); running = true; configure(settings);
+        host = h; artwork=new ArtworkWorker((base,picture,player)->ArtworkDecoder.decode(ArtworkSource.fetch(base,picture,player))); actions=new SidecarExecutor(h); pairing=new PairingSetup(h); discovery=new DiscoverySetup(h); presets=new PagePresetSetup(h,this::applyPreset,this::canApplyPreset); running = true; configure(settings);
         for (String e : Arrays.asList("voice.state", "voice.overlay", "voice.text", "voice.level")) host.subscribe(e);
         // Start hidden; don't replay a conversation that began before the plugin started.
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "esp32-companion"); t.setDaemon(true); return t;
         });
         worker.scheduleWithFixedDelay(this::tick, 0, 125, TimeUnit.MILLISECONDS);
+    }
+    private boolean canApplyPreset(){
+        FirmwareUpload.Phase phase=direct==null?null:direct.updatePhase();
+        return phase==null||phase==FirmwareUpload.Phase.VERIFIED||phase==FirmwareUpload.Phase.FAILED;
+    }
+    private void applyPreset(List<Object> pages){
+        Map<String,Object> next=new HashMap<>(currentSettings);next.put("pages",pages);configure(next);
     }
     static String service(Object value, String suffix) {
         String s = Conversation.text(value, 255);
@@ -54,6 +63,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
         String nextPlayer=Conversation.text(settings.get("musicPlayer"),255);
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
+        currentSettings=new HashMap<>(settings);
+        presets.configure(settings);
         // Destination changes never replay the previous room's conversation.
         epoch++; inFlight = false;
         artworkBase="";
@@ -107,7 +118,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
         if(actions!=null&&actions.event(event,payload))return;
-        if(event.startsWith("settings.")){if(discovery!=null&&discovery.event(event,payload))return;if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
+        if(event.startsWith("settings.")){if(presets!=null&&presets.event(event,payload))return;if(discovery!=null&&discovery.event(event,payload))return;if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
             tileStates.envelope(payload);
             host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
@@ -149,6 +160,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private synchronized void tick() {
         if (!running) return;
         try {
+            if(presets!=null)presets.tick();
             if(discovery!=null)discovery.tick();
             long t = now();
             if ((previewUntil != 0 && t >= previewUntil) ||
@@ -217,6 +229,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(presets!=null){presets.close();presets=null;}
+            currentSettings=Collections.emptyMap();
             if(discovery!=null){discovery.close();discovery=null;}
             if(artwork!=null){artwork.close();artwork=null;}
             if(actions!=null)actions.cancel();

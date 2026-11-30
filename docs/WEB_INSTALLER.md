@@ -114,3 +114,18 @@ user turns it off after pairing.
 Legacy ESPHome action fields appear only when standalone mode is disabled.
 This is the implemented editor, not acceptance of automatic room presets or a
 clean first-time browser install; those remain separate checks.
+
+
+### Optional page presets (alpha.21)
+
+Under Room controls, enable **Add a page from a preset**. Choose **Room overview**
+(lights, temperature, humidity, presence and media status) or **Lights and scenes**
+(lights plus two scene/script buttons). Select only the devices you want; empty
+fields are omitted. Give the new page a name, press **Review and add**, then review
+its targets before confirming. Existing pages are preserved and the new page is
+appended. The three-page limit still applies. Names and order can be edited under
+Room pages afterward. Media status does not change the separate Now playing source.
+
+Preset creation never changes device states. Any settings change, cancellation,
+expired confirmation or active firmware update prevents a pending preset from
+being applied. The preset builder does not guess a room or choose entities for you.
