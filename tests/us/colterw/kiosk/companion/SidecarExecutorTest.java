@@ -53,5 +53,17 @@ final class SidecarExecutorTest {
         Map<String,Object> paused=projection.music("media_player.selected");
         PluginTest.check(Boolean.TRUE.equals(paused.get("active"))&&Boolean.FALSE.equals(paused.get("playing"))&&"Paused song".equals(paused.get("title")),"paused view keeps title and resume control");
         PluginTest.check(Boolean.TRUE.equals(paused.get("can_play"))&&Boolean.FALSE.equals(paused.get("can_volume")),"unsupported controls disabled");
+
+        SidecarIntent dim=SidecarIntent.parse("{\"type\":\"intent\",\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":3,\"revision\":1,\"tile\":\"p0t0\",\"action\":\"brightness\",\"value\":35}");
+        executor.begin(dim,menu,valid::get,results::add);
+        executor.event("ks.ha.subscription."+host.key,PluginTest.m("type","event","event",PluginTest.m("a",PluginTest.m("light.test",PluginTest.m("s","on","a",PluginTest.m("supported_color_modes",Arrays.asList("onoff")))))));
+        PluginTest.check(host.calls.size()==3,"on/off light cannot be dimmed");
+        executor.begin(dim,menu,valid::get,results::add);
+        executor.event("ks.ha.subscription."+host.key,PluginTest.m("type","event","event",PluginTest.m("a",PluginTest.m("light.test",PluginTest.m("s","on","a",PluginTest.m("supported_color_modes",Arrays.asList("color_temp")))))));
+        PluginTest.check(host.calls.size()==4&&((Map<?,?>)host.calls.get(3).get("service_data")).get("brightness_pct").equals(35.0),"fresh dimming capability permits absolute percentage");
+        projection.apply(PluginTest.m("a",PluginTest.m("light.test",PluginTest.m("s","on","a",PluginTest.m("supported_color_modes",Arrays.asList("brightness"),"brightness",128)))));
+        PluginTest.check(Boolean.TRUE.equals(projection.screen(menu).get(0).get("can_brightness"))&&((Number)projection.screen(menu).get(0).get("brightness")).intValue()==50,"brightness projection matches HA scale");
+        projection.envelope(PluginTest.m("type","disconnected"));
+        PluginTest.check(Boolean.FALSE.equals(projection.screen(menu).get(0).get("can_brightness")),"disconnect disables dimming");
     }
 }

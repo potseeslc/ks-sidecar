@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #pragma once
 #include <cstdint>
+#include <cmath>
 #include <string>
 #include <vector>
 #include <set>
 namespace sidecar {
-struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false;};
+struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false,can_brightness=false;double brightness=0;};
 struct Page {std::string id,title;std::vector<Tile> tiles;};
-struct TileState {std::string id,value;bool available=false,active=false;};
+struct TileState {std::string id,value;bool available=false,active=false,can_brightness=false;double brightness=0;};
 class MenuModel {
  public:
   void reset(){pages_.clear();revision_=0;}
@@ -23,7 +24,7 @@ class MenuModel {
       }
     }
     pages_=pages;revision_=revision;
-    for(auto &page:pages_)for(auto &tile:page.tiles){tile.value="Unavailable";tile.available=tile.active=false;}
+    for(auto &page:pages_)for(auto &tile:page.tiles){tile.value="Unavailable";tile.available=tile.active=tile.can_brightness=false;tile.brightness=0;}
     return true;
   }
   bool apply(uint64_t revision,const std::vector<TileState> &states){
@@ -32,9 +33,10 @@ class MenuModel {
     for(const auto &page:pages_)for(const auto &tile:page.tiles){ids.insert(tile.id);count++;}
     if(states.size()!=count)return false;
     // Validate the entire snapshot before mutating any visible state.
-    for(const auto &state:states)if(state.value.size()>128||ids.erase(state.id)!=1)return false;
+    for(const auto &state:states)if(state.value.size()>128||!std::isfinite(state.brightness)||state.brightness<0||state.brightness>100||ids.erase(state.id)!=1)return false;
     for(auto &page:pages_)for(auto &tile:page.tiles)for(const auto &state:states)if(tile.id==state.id){
       tile.value=state.value;tile.available=state.available;tile.active=state.available&&state.active;
+      tile.can_brightness=state.available&&state.can_brightness&&tile.kind=="toggle";tile.brightness=state.brightness;
     }
     return true;
   }

@@ -39,6 +39,9 @@ final class SidecarExecutor {
         Map<?,?> state=map(map(map(payload.get("event")).get("a")).get(entity));
         // Only the subscription's initial full snapshot can authorize this tap.
         if(!(state.get("s") instanceof String)){fail("unavailable");return true;}
+        if("brightness".equals(intent.action)&&(!entity.startsWith("light.")||!SidecarActions.dimmable(map(state.get("a")).get("supported_color_modes")))){
+            fail("unavailable");return true;
+        }
         Object bits=map(state.get("a")).get("supported_features");
         long features=bits instanceof Number?((Number)bits).longValue():0;
         Map<String,Object> call;

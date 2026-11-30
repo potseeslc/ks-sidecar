@@ -44,7 +44,7 @@ void SidecarRuntime::loop(){
   if(ready_&&display_->take_tap(tile,action,value)){
     bool allowed=tile=="music"&&display_->allow_media_action(action,value);
     for(const auto &page:menu_.pages())for(const auto &item:page.tiles)if(item.id==tile&&item.available){
-      allowed=(item.kind=="toggle"&&(action=="on"||action=="off"))||(item.kind=="action"&&action=="activate");
+      allowed=(item.kind=="toggle"&&((!value&&(action=="on"||action=="off"))||(action=="brightness"&&item.can_brightness&&value&&std::isfinite(*value)&&*value>=0&&*value<=100)))||(item.kind=="action"&&action=="activate");
     }
     const std::string extra=value?",\"value\":"+std::to_string(*value):"";
     pending_sequence_=reply_sequence_;
@@ -120,6 +120,12 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       sidecar::TileState item;
       if(!cJSON_IsObject(tile)||!text(tile,"id",8,item.id)||!text(tile,"value",32,item.value)||
          !boolean(tile,"available",item.available)||!boolean(tile,"active",item.active))return false;
+      if(field(tile,"can_brightness")){
+        if(!boolean(tile,"can_brightness",item.can_brightness))return false;
+        const auto *brightness=field(tile,"brightness");
+        if(!cJSON_IsNumber(brightness)||!std::isfinite(brightness->valuedouble)||brightness->valuedouble<0||brightness->valuedouble>100)return false;
+        item.brightness=brightness->valuedouble;
+      }
       parsed.push_back(std::move(item));
     }
     if(!menu_.apply(static_cast<uint64_t>(revision),parsed))return false;

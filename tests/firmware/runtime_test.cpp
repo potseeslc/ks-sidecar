@@ -104,4 +104,17 @@ int main(){
   assert(media.server.replies.size()==mediaCount&&media.display.result=="unavailable");
   assert(!media.display.controls.allows("volume",std::optional<double>(1.1)));
   assert(!media.display.controls.allows("play",std::optional<double>(0.3)));
+
+  Fixture dim;dim.hello();dim.send(config);
+  dim.send(envelope(2,R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true,"can_brightness":true,"brightness":50}])"));
+  assert(!dim.server.rejected);
+  dim.display.tap_tile="p0t0";dim.display.tap_action="brightness";dim.display.tap_value=35;dim.runtime.loop();
+  assert(dim.server.replies.back().find("\"action\":\"brightness\"")!=std::string::npos);
+  assert(dim.server.replies.back().find("\"value\":35.000000")!=std::string::npos);
+  const auto dimCount=dim.server.replies.size();
+  dim.display.tap_tile="p0t0";dim.display.tap_action="brightness";dim.display.tap_value=101;dim.runtime.loop();
+  assert(dim.server.replies.size()==dimCount&&dim.display.result=="unavailable");
+  Fixture badDim;badDim.hello();badDim.send(config);
+  badDim.send(envelope(2,R"("type":"state","revision":1,"tiles":[{"id":"p0t0","value":"On","available":true,"active":true,"can_brightness":true,"brightness":101}])"));
+  assert(badDim.server.rejected);
 }

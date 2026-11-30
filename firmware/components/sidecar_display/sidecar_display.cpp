@@ -37,8 +37,19 @@ void SidecarDisplay::setup(){
     lv_obj_set_height(labels_[i],48);lv_label_set_long_mode(labels_[i],LV_LABEL_LONG_DOT);
     lv_obj_set_height(values_[i],28);lv_label_set_long_mode(values_[i],LV_LABEL_LONG_DOT);
     lv_obj_add_event_cb(button,tap_,LV_EVENT_CLICKED,this);
+    lv_obj_add_event_cb(button,long_press_,LV_EVENT_LONG_PRESSED,this);
     lv_obj_add_state(button,LV_STATE_DISABLED);
   }
+  detail_=page_(menu_,0x141319);lv_obj_add_flag(detail_,LV_OBJ_FLAG_HIDDEN);
+  detail_title_=label_(detail_,24,24,360,"");lv_obj_set_height(detail_title_,72);lv_label_set_long_mode(detail_title_,LV_LABEL_LONG_DOT);
+  detail_close_=lv_btn_create(detail_);lv_obj_set_pos(detail_close_,404,12);lv_obj_set_size(detail_close_,56,48);
+  label_(detail_close_,0,0,32,"X");lv_obj_add_event_cb(detail_close_,detail_event_,LV_EVENT_CLICKED,this);
+  label_(detail_,24,120,280,"Brightness");detail_value_=label_(detail_,330,120,120,"");
+  detail_slider_=lv_slider_create(detail_);lv_obj_set_pos(detail_slider_,48,190);lv_obj_set_size(detail_slider_,384,16);
+  lv_obj_set_ext_click_area(detail_slider_,16);lv_slider_set_range(detail_slider_,0,100);
+  lv_obj_add_event_cb(detail_slider_,detail_event_,LV_EVENT_VALUE_CHANGED,this);
+  lv_obj_add_event_cb(detail_slider_,detail_event_,LV_EVENT_RELEASED,this);
+  detail_feedback_=label_(detail_,24,260,432,"");
   music_=page_(root_,0x141319);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
   static_assert(LV_COLOR_DEPTH==16,"Sidecar artwork requires RGB565");
   artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(240*240*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
@@ -88,7 +99,7 @@ void SidecarDisplay::set_connected(bool connected){
   if(!connected){
     pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
     clear_artwork();
-    level_.reset();level_turn_.clear();media_controls_={};tap_value_.reset();
+    level_.reset();level_turn_.clear();media_controls_={};tap_value_.reset();detail_id_.clear();
     if(root_)render_media_();
     for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
     if(root_)render_page_();
@@ -96,7 +107,7 @@ void SidecarDisplay::set_connected(bool connected){
 }
 void SidecarDisplay::tap_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
-  if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty())return;
+  if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty()||!self->detail_id_.empty())return;
   const auto &tiles=self->pages_[self->page_index_].tiles;
   for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]){
     const auto &tile=tiles[i];
@@ -144,12 +155,13 @@ void SidecarDisplay::render_page_(){
     if(pages_.size()>1)lv_obj_clear_state(button,LV_STATE_DISABLED);
     else lv_obj_add_state(button,LV_STATE_DISABLED);
   }
+  render_detail_();
 }
 bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
   if(!root_||!connected_)return false;
   sidecar::MenuModel check;if(!check.replace(1,pages))return false;
   pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
-  pages_=check.pages();page_index_=0;render_page_();
+  detail_id_.clear();pages_=check.pages();page_index_=0;render_page_();
   if(!pages_.empty())show_menu();
   return true;
 }
@@ -158,6 +170,7 @@ bool SidecarDisplay::set_state(const sidecar::TileState &state){
   for(size_t p=0;p<pages_.size();p++)for(size_t t=0;t<pages_[p].tiles.size();t++){
     auto &tile=pages_[p].tiles[t];if(tile.id!=state.id)continue;
     tile.value=state.value;tile.available=state.available;tile.active=state.available&&state.active;
+    tile.can_brightness=state.available&&state.can_brightness&&tile.kind=="toggle";tile.brightness=state.brightness;
     if(p==page_index_)render_page_();
     return true;
   }
@@ -201,6 +214,40 @@ void SidecarDisplay::render_level_(){
 bool SidecarDisplay::set_music(const std::string &title,const std::string &artist,bool playing){
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
   policy_.music(playing);lv_label_set_text(track_,title.c_str());lv_label_set_text(artist_,artist.c_str());return true;
+}
+const sidecar::Tile *SidecarDisplay::detail_tile_() const {
+  for(const auto &page:pages_)for(const auto &tile:page.tiles)if(tile.id==detail_id_)return &tile;
+  return nullptr;
+}
+void SidecarDisplay::render_detail_(){
+  if(!detail_)return;
+  const auto *tile=detail_tile_();
+  if(!connected_||!tile){lv_obj_add_flag(detail_,LV_OBJ_FLAG_HIDDEN);return;}
+  lv_obj_clear_flag(detail_,LV_OBJ_FLAG_HIDDEN);lv_label_set_text(detail_title_,tile->label.c_str());
+  if(tile->available&&tile->can_brightness&&pending_tile_.empty())lv_obj_clear_state(detail_slider_,LV_STATE_DISABLED);
+  else lv_obj_add_state(detail_slider_,LV_STATE_DISABLED);
+  if(pending_tile_!=detail_id_&&!lv_slider_is_dragged(detail_slider_))lv_slider_set_value(detail_slider_,static_cast<int>(tile->brightness+0.5),LV_ANIM_OFF);
+  const auto value=std::to_string(lv_slider_get_value(detail_slider_))+"%";lv_label_set_text(detail_value_,value.c_str());
+  lv_label_set_text(detail_feedback_,pending_tile_==detail_id_?"Sending...":feedback_tile_==detail_id_?feedback_.c_str():!tile->available?"Unavailable":"Drag to adjust");
+}
+void SidecarDisplay::long_press_(lv_event_t *event){
+  auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+  if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty())return;
+  const auto &tiles=self->pages_[self->page_index_].tiles;
+  for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]&&tiles[i].available&&tiles[i].can_brightness){
+    self->detail_id_=tiles[i].id;self->render_detail_();self->show_menu();return;
+  }
+}
+void SidecarDisplay::detail_event_(lv_event_t *event){
+  auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+  if(lv_event_get_target(event)==self->detail_close_){self->detail_id_.clear();self->render_detail_();self->show_menu();return;}
+  const auto *tile=self->detail_tile_();
+  if(!self->connected_||!tile||!tile->available||!tile->can_brightness||!self->pending_tile_.empty())return;
+  const int value=lv_slider_get_value(self->detail_slider_);self->show_menu();
+  const auto label=std::to_string(value)+"%";lv_label_set_text(self->detail_value_,label.c_str());
+  if(lv_event_get_code(event)!=LV_EVENT_RELEASED)return;
+  self->pending_tile_=self->tap_tile_=tile->id;self->tap_action_="brightness";self->tap_value_=value;
+  self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();
 }
 void SidecarDisplay::set_media_controls(const sidecar::MediaControls &controls){
   media_controls_=controls;policy_.music(controls.active);if(root_)render_media_();

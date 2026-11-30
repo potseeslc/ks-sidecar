@@ -289,3 +289,19 @@ on release, allows one pending action, and shows accepted/failed/unavailable
 feedback. Acceptance means HA accepted the service, not that playback has been
 physically verified. Unsupported controls are disabled, and the host checks again
 regardless of what the panel displayed.
+
+### Brightness detail (alpha.12 development)
+
+A normal room-tile tap remains explicit on/off. Long-press opens a brightness
+slider only for an available light with a supported dimming color mode. Closing
+the detail view does not send a command. The release sends one absolute 0–100
+brightness intent through the existing pending-action/result path. The host checks
+the light's current supported color modes from a fresh snapshot; an on/off-only
+light cannot gain dimming authority from the panel's cached state.
+
+State snapshots add `can_brightness` and `brightness` (percent). Missing fields
+from an older host disable the detail view. The firmware validates the complete
+snapshot before applying it, disables dimming while offline or pending, and keeps
+the requested slider value visible while awaiting feedback. A long press does not
+also toggle the light when the finger is released. Hardware touch acceptance is
+still required; the Game Room's current light entity is a switch-only control.

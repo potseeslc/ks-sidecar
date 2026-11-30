@@ -54,6 +54,11 @@ final class SidecarActions {
         if(!"music".equals(tile))return menu.entityFor(tile);
         return player!=null&&player.length()<=255&&player.matches("media_player\\.[a-z0-9_]+")?player:null;
     }
+    static boolean dimmable(Object modes){
+        if(!(modes instanceof List)||((List<?>)modes).size()>16)return false;
+        for(Object mode:(List<?>)modes)if(Arrays.asList("brightness","color_temp","hs","xy","rgb","rgbw","rgbww","white").contains(mode))return true;
+        return false;
+    }
     private static void range(Double value,double low,double high) {
         if(value==null||!Double.isFinite(value)||value<low||value>high)throw new IllegalArgumentException("Invalid value");
     }

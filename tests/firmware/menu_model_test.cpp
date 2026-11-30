@@ -23,5 +23,9 @@ int main(){
   extra=pages;extra[0].tiles[0].kind="shell";assert(!model.replace(2,extra));
   assert(model.replace(2,pages));assert(!model.pages()[0].tiles[0].available);
   states[0].available=false;states[0].active=true;assert(model.apply(2,states));assert(!model.pages()[0].tiles[0].active);
+  states[1].can_brightness=true;states[1].brightness=35;assert(model.apply(2,states));
+  assert(model.pages()[0].tiles[1].can_brightness&&model.pages()[0].tiles[1].brightness==35);
+  invalid=states;invalid[1].brightness=101;assert(!model.apply(2,invalid));
+  assert(model.pages()[0].tiles[1].brightness==35);
   model.reset();assert(!model.apply(2,states));assert(model.replace(1,{}));assert(model.apply(1,{}));
 }

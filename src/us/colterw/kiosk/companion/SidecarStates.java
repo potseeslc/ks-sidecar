@@ -8,7 +8,7 @@ final class SidecarStates {
     private final Set<String> allowed;
     private final Map<String,Map<String,Object>> states=new HashMap<>();
     private static final Set<String> ATTRS=new HashSet<>(Arrays.asList(
-        "unit_of_measurement","brightness","supported_features","media_title","media_artist",
+        "supported_color_modes","unit_of_measurement","brightness","supported_features","media_title","media_artist",
         "entity_picture","media_album_name","volume_level","media_duration","media_position"));
     SidecarStates(SidecarMenu menu){this(menu,"");}
     SidecarStates(SidecarMenu menu,String player){
@@ -63,7 +63,12 @@ final class SidecarStates {
         Map<?,?> attrs=map(update.get("a"));
         for(String key:ATTRS)if(attrs.containsKey(key)) {
             Object v=attrs.get(key);
-            if(v instanceof Number && Double.isFinite(((Number)v).doubleValue()))state.put(key,v);
+            if(key.equals("supported_color_modes")){
+                List<String> modes=new ArrayList<>();
+                if(v instanceof List&&((List<?>)v).size()<=16)for(Object mode:(List<?>)v)if(mode instanceof String&&((String)mode).length()<=32)modes.add((String)mode);
+                state.put(key,Collections.unmodifiableList(modes));
+            }
+            else if(v instanceof Number && Double.isFinite(((Number)v).doubleValue()))state.put(key,v);
             else if(v instanceof String)state.put(key,Conversation.text(v,key.equals("entity_picture")?2048:256));
             else state.remove(key);
         }
@@ -91,7 +96,10 @@ final class SidecarStates {
                 if(!unit.isEmpty())value+=" "+unit;
             }
             Map<String,Object> tile=new LinkedHashMap<>();tile.put("id",binding.getKey());tile.put("value",SidecarWire.clean(value,32));
-            tile.put("available",available);tile.put("active",active);result.add(Collections.unmodifiableMap(tile));
+            tile.put("available",available);tile.put("active",active);
+            tile.put("can_brightness",available&&domain.equals("light")&&SidecarActions.dimmable(state.get("supported_color_modes")));
+            Object rawBrightness=state.get("brightness");
+            tile.put("brightness",rawBrightness instanceof Number?Math.round(Math.max(0,Math.min(255,((Number)rawBrightness).doubleValue()))*100/255):0);result.add(Collections.unmodifiableMap(tile));
         }
         return Collections.unmodifiableList(result);
     }

@@ -90,7 +90,9 @@ final class SidecarWire {
           .name("revision").value(1).name("tiles").beginArray();
         for(Map<String,Object> state:states){
             w.beginObject().name("id").value((String)state.get("id")).name("value").value(clean(state.get("value"),32))
-              .name("available").value(Boolean.TRUE.equals(state.get("available"))).name("active").value(Boolean.TRUE.equals(state.get("active"))).endObject();
+              .name("available").value(Boolean.TRUE.equals(state.get("available"))).name("active").value(Boolean.TRUE.equals(state.get("active")))
+              .name("can_brightness").value(Boolean.TRUE.equals(state.get("can_brightness")))
+              .name("brightness").value(state.get("brightness") instanceof Number?((Number)state.get("brightness")).intValue():0).endObject();
         }
         w.endArray().endObject();w.close();return out.toString();
     }
