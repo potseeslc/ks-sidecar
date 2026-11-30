@@ -70,6 +70,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/activity_level_test.cpp -o /tmp/sidecar-level-test
           /tmp/sidecar-level-test
+      - name: Test bounded artwork assembly
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/artwork_transfer_test.cpp -o /tmp/sidecar-artwork-test
+          /tmp/sidecar-artwork-test
       - name: Install pinned ESPHome
         run: python -m pip install esphome==2026.11.1
       - name: Validate standalone board configuration

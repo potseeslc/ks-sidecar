@@ -220,3 +220,19 @@ transfer budget, not yet a hardware-certified memory limit. Bitmap buffers are
 recycled even on failure. Pure tests cover fit geometry, sample bounds and exact
 RGB565 colors; Android decode behavior still requires runtime verification.
 Transport/reassembly, PSRAM measurement and LVGL image lifetime are outstanding.
+
+### Artwork framing prototype
+
+`art_begin` declares a lowercase SHA256 id, `rgb565le`,240×240. `art_chunk`
+contains the same id, an exact sequential byte offset, and lowercase hex data.
+Decoded chunks are8192bytes except the final512bytes. The resulting JSON frame
+stays below20KiB. `art_end` names the same id. Total raster is115200bytes.
+Hex encoding deliberately fits the existing authenticated text-frame parser;
+no new unauthenticated download endpoint is introduced.
+
+The non-owning receiver writes only into a caller-provided exact-size staging
+buffer, validates a whole chunk before copying, rejects duplicate/out-of-order
+or stale-id chunks, and expires after15seconds. Its completion flag does NOT
+verify content integrity: the runtime must verify the full SHA256 before handing
+a completed image to LVGL. Disconnect and track changes must clear the staging
+transfer. Renderer/connection integration and PSRAM allocation remain pending.
