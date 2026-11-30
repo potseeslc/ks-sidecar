@@ -1,8 +1,43 @@
 # KS Sidecar beta development
 
-The `feature/ks-sidecar` branch develops a plugin-managed companion for the
+The `feature/sidecar-pairing` branch develops a plugin-managed companion for the
 Guition ESP32-S3-4848S040 (480×480). It is not a completed beta release.
 The existing ESPControl conversation transport remains functional as a fallback.
+
+## Current checkpoint — 2026-11-29
+
+Development pair: one Guition 480×480 panel and one tester Echo Dot running
+Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
+The tester now runs plugin **0.2.0-alpha.15** and firmware source **951eead**.
+
+| Capability | Evidence / remaining acceptance |
+| --- | --- |
+| Direct TLS pairing and connection | Physically paired; pinned identity and saved credential survived application updates; authenticated reconnection verified. |
+| Room pages and switch action | User confirmed six tiles, voice overlay, and Lights off/on with matching state before this combined update. Recheck after update is pending. |
+| Clock, local time, night brightness | Native boundary/persistence tests and Android time-zone tests pass; installed, physical check pending. |
+| Cached pages after reboot | Fixed-size display-only cache, corrupt-record rejection and no-repeat-write tests pass; installed, physical offline reboot check pending. |
+| Dimmable-light detail | Capability-gated slider and power control compiled and installed; actual dimmable-light acceptance pending. |
+| Music artwork and controls | Bounded artwork transfer, aspect-preserving decode and fresh capability gates tested; installed, selected-player and hardware playback acceptance pending. |
+| Update preservation | Latest application-only USB write passed device hash verification. Wi-Fi automatically reconnected; certificate fingerprint unchanged; host reports layout applied. |
+| Recovery | Previous application read validated internally and by a separate device digest; rollback image retained privately. Interrupted-update recovery remains untested. |
+| Distribution | Browser installer still reflects the historical bridge architecture; standalone setup, signed OTA and release packaging are not ready. |
+| Pilot | Memory measurements, loss/restart scenarios and 48-hour mixed-use soak remain required. |
+
+Latest firmware SHA-256:
+`d276e7bfc1c16977cdbec173c19ad8575aebaddbf7481071bb976cecada9c2e8`.
+Plugin ZIP SHA-256:
+`05f6663da003c08c02e34334b30b8f8f728e08df74f96ce3adc7c6ba8b41aa40`.
+Local firmware compilation and both CI jobs for 951eead passed. These checks do
+not establish physical display quality, long-term stability or release readiness.
+
+See [development USB updates](DEVELOPMENT_USB_UPDATE.md) and the latest sections
+of [the protocol notes](SIDECAR_PROTOCOL.md) for the tested update route and current
+contract. Do not follow the historical bridge setup as standalone installation.
+
+## Historical implementation checkpoints
+
+The entries below describe earlier stages, including limitations subsequently
+resolved. They are retained as engineering history, not the current acceptance list.
 
 ## Foundation build: 0.2.0-alpha.1
 
