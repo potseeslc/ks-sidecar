@@ -4,14 +4,18 @@ package us.colterw.kiosk.companion;
 import java.io.*;
 import java.net.*;
 
-/** Selected HA player image only. Never send source URLs or tokens to a panel. */
+/** Selected player artwork only. Never send source URLs or tokens to a panel. */
 final class ArtworkSource {
     static final int MAX_BYTES=1024*1024;
     static URI resolve(String base,String picture,String player)throws IOException {
         if(player==null||!player.matches("media_player\\.[a-z0-9_]+")||player.length()>255)
             throw new IOException("Invalid selected player");
         try{
-            URI origin=new URI(base),source=new URI(picture);
+            if(picture==null||picture.length()>2048)throw new IOException("Invalid artwork address");
+            URI source=new URI(picture);
+            if(source.isAbsolute()&&source.getRawPath()!=null&&source.getRawPath().matches("/imageproxy/[a-f0-9]{64}"))
+                return musicAssistant(source);
+            URI origin=new URI(base);
             if(!validHttp(origin)||origin.getRawQuery()!=null||origin.getRawFragment()!=null)
                 throw new IOException("Invalid HA origin");
             URI absolute=origin.resolve(source);
@@ -32,6 +36,32 @@ final class ArtworkSource {
             if(!token)throw new IOException("Missing image token");
             return absolute;
         }catch(URISyntaxException|NullPointerException invalid){throw new IOException("Invalid image address");}
+    }
+    private static URI musicAssistant(URI source)throws IOException {
+        // This URL comes only from the selected HA player's state. Accept the
+        // opaque-id MA image endpoint, never an arbitrary LAN URL or HA token.
+        if(!validHttp(source)||source.getRawFragment()!=null||source.getPort()==0)
+            throw new IOException("Invalid Music Assistant image");
+        try{PanelProbe.privateAddress(source.getHost());}
+        catch(IllegalArgumentException invalid){throw new IOException("Artwork must use a private IPv4 address");}
+        for(String part:source.getHost().split("\\."))
+            if(part.length()>1&&part.startsWith("0"))throw new IOException("Ambiguous artwork address");
+        String query=source.getRawQuery();
+        if(query!=null){
+            boolean size=false,format=false;
+            for(String part:query.split("&",-1)){
+                String[] pair=part.split("=",2);
+                if(pair.length!=2)throw new IOException("Invalid image options");
+                if(pair[0].equals("size")&&!size){
+                    size=true;
+                    if(!pair[1].matches("[0-9]{1,4}")||Integer.parseInt(pair[1])>1024)throw new IOException("Image size limit");
+                }else if(pair[0].equals("fmt")&&!format){
+                    format=true;
+                    if(!pair[1].matches("jpg|jpeg|png|webp"))throw new IOException("Unsupported image format");
+                }else throw new IOException("Unexpected image option");
+            }
+        }
+        return source;
     }
     private static boolean validHttp(URI uri){
         return ("http".equalsIgnoreCase(uri.getScheme())||"https".equalsIgnoreCase(uri.getScheme()))&&
