@@ -19,6 +19,9 @@ def standalone_build(build):
     generated = (build.parent / 'src/main.cpp').read_text()
     if 'sidecar_runtime::SidecarRuntime' not in generated or 'sidecar_server::SidecarServer' not in generated:
         raise ValueError('Legacy ESPControl builds cannot be staged as standalone Sidecar')
+    sdkconfig = (build.parent / 'sdkconfig.espcontrol-4848s040').read_text()
+    if 'CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT=y' in sdkconfig:
+        raise ValueError('Signed-update development builds require a separate verified bootstrap installer')
     return project
 
 

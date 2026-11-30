@@ -76,3 +76,32 @@ paths; they are not evidence of working flash verification or power-loss recover
 The native adapter, authenticated upload messages, recovery build profile, host
 progress UI and real update tests remain unfinished. This header is not wired to
 the running firmware and adds no upload endpoint.
+
+## Native adapter and isolated profile checkpoint
+
+`sidecar_update/ota/native_update.*` wraps ESPHome's IDF application OTA backend.
+It bounds writes, checks the incoming application header/project, hashes the exact
+received bytes, compares SHA256 before backend finalization, and relies on IDF's
+native signature verification before boot selection. Compile-time guards require
+signed-on-update verification and application-controlled rollback, and reject
+hardware Secure Boot or partition-table/bootloader OTA configurations.
+
+`guition-480-update-dev.yaml` compiles separately from the working tester profile.
+Its resolved configuration enables signed application verification and rollback,
+disables automatic healthy confirmation on shutdown, and currently uses a ten-minute
+SafeMode confirmation timer. That timer is not the final health policy. Explicit
+runtime health confirmation, authenticated transfer routing, progress, signed USB
+bootstrap, and failure/power-loss tests are still required before installation.
+No upload handler is registered and this profile has not been flashed.
+
+**Never flash its unsigned output.** Native single-key verification requires a
+signed initial application. The current browser staging tool rejects this profile;
+CI compiles it without publishing artifacts. A signing key and verified bootstrap
+bundle must be established before a tester migration. Hardware eFuses are not used.
+
+Local compilation passed with the pinned ESPHome/IDF stack. Native-adapter host
+tests exercise actual adapter code with real SHA256 and a fake flash backend:
+digest mismatch cannot reach signature finalization, rejected signature cannot
+select boot, incomplete/wrong-project input is rejected, and a successful commit
+blocks another update. These tests do not simulate flash hardware or establish
+real signature/rollback/power-loss behavior.
