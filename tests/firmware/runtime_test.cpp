@@ -60,6 +60,18 @@ int main(){
   assert(diagnostic.server.replies.back().find("\"psram_free\":6000000")!=std::string::npos);
   assert(diagnostic.server.replies.back().find("\"connections\":1")!=std::string::npos);
   assert(diagnostic.server.replies.back().size()<1024);
+  {UpdateBackend sink;Fixture boot;boot.runtime.set_update_sink(&sink);
+   boot.runtime.set_boot_identity(std::string(64,'a'),"pending");
+   boot.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["boot_identity"]})");
+   boot.send(message(R"("type":"heartbeat")"));
+   assert(boot.server.replies.back().find("\"boot_state\":\"pending\"")!=std::string::npos);
+   boot.runtime.set_boot_identity(std::string(64,'a'),"valid");
+   boot.send(update_message(2,R"("type":"heartbeat")"));
+   assert(boot.server.replies.back().find("\"boot_state\":\"valid\"")!=std::string::npos);
+   boot.server.generation=2;boot.runtime.loop();boot.hello();
+   boot.send(message(R"("type":"heartbeat")"));
+   assert(boot.server.replies.back().find("boot_state")==std::string::npos);
+  }
   Fixture blocked;blocked.server.writable=false;blocked.hello();
   assert(blocked.server.rejected&&!blocked.display.connected);
   Fixture good;good.hello();assert(good.display.connected);

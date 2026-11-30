@@ -167,3 +167,18 @@ state; `pending`/`unknown` remain unverified. A different digest reports a possi
 rollback. Six minutes without verification reports a timeout, not success.
 The boot-observation method is not yet connected to authenticated panel telemetry;
 this is a tested state-machine checkpoint, not a working installation verifier.
+
+### Authenticated boot telemetry checkpoint
+
+Hosts can request `boot_identity` in hello. Signed-update firmware then includes
+`elf_sha256` and `boot_state` (`pending`, `valid`, or `unknown`) in authenticated
+heartbeat replies. Older hosts receive the unchanged heartbeat shape. Identity
+comes from the running application's IDF descriptor; health confirmation updates
+the reported state only after IDF accepts the application's health gate.
+
+The host consumes evidence only on a new connection after the update's reboot
+acknowledgement and after room-layout confirmation. Reports from the uploading
+connection cannot complete an update. The six-minute verification deadline also
+runs while disconnected. Tests cover protocol opt-in/reset, old-connection and
+pre-layout evidence rejection, and matching valid identity. Real signed bootstrap,
+rollback and interrupted-update hardware acceptance remain required.

@@ -44,7 +44,20 @@ final class FirmwareTransportTest {
             }
             check(f.panel.sent.size()-start==28&&f.direct.status().contains("boot verification pending"));
             f.direct.tick("new-turn",1000,f.view);check(f.panel.sent.size()-start==28);
+            String bootFields=",\"elf_sha256\":\""+String.join("",Collections.nCopies(64,"0"))+"\",\"boot_state\":\"valid\"}";
+            f.panel.listener.message(SidecarWire.envelope("heartbeat",f.session,f.replies++)+bootFields);
+            check(f.direct.status().contains("boot verification pending")); // old connection is not boot evidence
             f.panel.close();check(f.direct.status().contains("boot verification pending"));
+            f.clock.set(2000);f.direct.tick("",0,f.view);
+            f.panel=f.connections.get(1);check(f.panel.connected.await(2,TimeUnit.SECONDS));f.direct.tick("",0,f.view);
+            f.session=SidecarWire.reply(f.panel.sent.get(0)).session;
+            f.panel.listener.message(SidecarWire.envelope("hello",f.session,0)+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"menus\",\"states\",\"config_ack\",\"signed_ota\"]}");
+            f.direct.tick("",0,f.view);
+            f.panel.listener.message(SidecarWire.envelope("heartbeat",f.session,1)+bootFields);
+            check(f.direct.status().contains("boot verification pending")); // layout must be restored first
+            f.panel.listener.message(SidecarWire.envelope("config_ack",f.session,2)+",\"revision\":1}");
+            f.panel.listener.message(SidecarWire.envelope("heartbeat",f.session,3)+bootFields);
+            check(f.direct.status().contains("passed panel health verification"));
         }
         try(Fixture f=new Fixture(true)){
             f.applied();f.start();f.direct.tick("",0,f.view);f.panel.close();

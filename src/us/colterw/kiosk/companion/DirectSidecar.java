@@ -95,6 +95,7 @@ final class DirectSidecar implements Closeable {
         Transport toStart=null,toClose=null;long attempt=0;
         synchronized(this){
             if(closed)return;long now=clock.getAsLong();
+            if(upload!=null&&upload.phase()==FirmwareUpload.Phase.AWAITING_BOOT)upload.tick(now);
             if(uploadOwnsTransport()){
                 upload.tick(now);
                 if(upload.phase()==FirmwareUpload.Phase.FAILED)toClose=detach(now,"Firmware transfer stopped");
@@ -226,6 +227,9 @@ final class DirectSidecar implements Closeable {
                     if(!ackSupported||!configSent||configAcked||reply.revision!=1)throw new IOException("Unexpected configuration acknowledgement");
                     configAcked=true;status="Paired panel connected (voice and room display)";
                 }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");
+                if(reply.elfDigest!=null&&upload!=null&&upload.phase()==FirmwareUpload.Phase.AWAITING_BOOT&&
+                   generation!=uploadGeneration&&configAcked)
+                    upload.observeBoot(reply.elfDigest,reply.bootState,clock.getAsLong());
                 if(!reply.diagnostics.isEmpty()){
                     diagnostics=reply.diagnostics;diagnosticsAt=clock.getAsLong();
                 }

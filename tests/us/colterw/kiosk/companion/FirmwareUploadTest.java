@@ -27,6 +27,11 @@ final class FirmwareUploadTest {
             acknowledgement.replace("4096}","4096,\"received\":4096}")}){
             try{SidecarWire.reply(invalid);throw new AssertionError("Invalid acknowledgement accepted");}catch(IOException expected){}
         }
+        String boot=SidecarWire.envelope("heartbeat",session,1)+",\"elf_sha256\":\""+String.join("",java.util.Collections.nCopies(64,"a"))+"\",\"boot_state\":\"valid\"}";
+        check("valid".equals(SidecarWire.reply(boot).bootState));
+        for(String invalid:new String[]{boot.replace("heartbeat","hello"),boot.replace("valid","success"),boot.replace(",\"boot_state\":\"valid\"", ""),boot.replace("aaaaaaaa", "xxxx")}){
+            try{SidecarWire.reply(invalid);throw new AssertionError("Invalid boot report accepted");}catch(IOException expected){}
+        }
         FirmwareUpload u=upload();long seq=1,now=1;
         check(u.frame(session,seq,now).contains("update_begin"));u.sent(seq,now);
         check(u.frame(session,seq+1,now)==null);u.acknowledged(seq++,"accepted",0,now);

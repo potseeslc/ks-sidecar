@@ -19,6 +19,7 @@ class SidecarRuntime : public Component {
   bool forget_menu();
   std::string clock_text(uint64_t fallback) const;
   unsigned backlight_percent(uint64_t fallback) const;
+  void set_boot_identity(const std::string &digest,const std::string &state){boot_digest_=digest;boot_state_=state;}
   void set_update_sink(sidecar::UpdateSink *sink){update_sink_=sink;update_=std::make_unique<sidecar::UpdateTransfer>(*sink);}
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
   void set_display(sidecar_display::SidecarDisplay *display){display_=display;}
@@ -40,6 +41,8 @@ class SidecarRuntime : public Component {
   uint64_t last_valid_frame_ms_{0};
   bool save_menu_(const std::vector<sidecar::Page> &pages);
   uint64_t generation_{0},reply_sequence_{0};
+  std::string boot_digest_,boot_state_{"unknown"};
+  bool boot_requested_{false};
   bool ready_{false},config_ack_requested_{false},diagnostics_requested_{false};
   uint64_t last_loop_ms_{0},max_loop_gap_ms_{0},connections_{0},rejected_frames_{0};
   std::string session_,expected_art_;

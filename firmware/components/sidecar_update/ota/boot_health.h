@@ -16,5 +16,6 @@ class BootHealth : public Component {
   safe_mode::SafeModeComponent *safe_{nullptr};
   sidecar::BootHealthPolicy policy_;
   bool pending_{false};
+  std::string digest_;
 };
 }

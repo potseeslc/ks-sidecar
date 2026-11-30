@@ -62,7 +62,7 @@ void SidecarRuntime::loop(){
   last_loop_ms_=tick;
   if(restore_menu_&&display_->set_pages(cached_pages_)){restore_menu_=false;display_->set_connected(false);}
   const auto active=server_->active_connection();
-  if(active!=generation_){if(update_)update_->disconnected();layout_applied_=false;if(active)++connections_;diagnostics_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
+  if(active!=generation_){if(update_)update_->disconnected();layout_applied_=false;if(active)++connections_;diagnostics_requested_=false;boot_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
   if(update_&&update_->active()){
     update_->tick(tick);
@@ -111,7 +111,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
-    config_ack_requested_=false;diagnostics_requested_=false;
+    config_ack_requested_=false;diagnostics_requested_=false;boot_requested_=false;
     if(const auto *capabilities=field(root.get(),"capabilities")){
       if(!cJSON_IsArray(capabilities)||cJSON_GetArraySize(capabilities)>16)return false;
       std::set<std::string> seen;
@@ -121,6 +121,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
         if(value.empty()||value.size()>32||!seen.insert(value).second)return false;
         if(value=="config_ack")config_ack_requested_=true;
         if(value=="diagnostics")diagnostics_requested_=true;
+        if(value=="boot_identity")boot_requested_=true;
       }
     }
     if(!artwork_pixels_&&display_->artwork_available())
@@ -177,7 +178,12 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     return clock_.update(static_cast<uint64_t>(epoch),saved.config,now_ms());
   }
   if(type=="heartbeat"){
-    if(!diagnostics_requested_)return reply_("heartbeat",session);
+    std::string boot;
+    if(boot_requested_&&update_sink_&&boot_digest_.size()==64&&
+       boot_digest_.find_first_not_of("0123456789abcdef")==std::string::npos&&
+       (boot_state_=="pending"||boot_state_=="valid"||boot_state_=="unknown"))
+      boot=",\"elf_sha256\":\""+boot_digest_+"\",\"boot_state\":\""+boot_state_+"\"";
+    if(!diagnostics_requested_)return reply_("heartbeat",session,boot);
     // Numerical, boot-local counters only. Never include credentials or voice text.
     const auto internal=MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT;
     const auto external=MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT;
@@ -189,7 +195,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       ",\"psram_largest\":"+std::to_string(heap_caps_get_largest_free_block(external))+
       ",\"max_loop_gap_ms\":"+std::to_string(max_loop_gap_ms_)+
       ",\"connections\":"+std::to_string(connections_)+
-      ",\"rejected_frames\":"+std::to_string(rejected_frames_)+"}");
+      ",\"rejected_frames\":"+std::to_string(rejected_frames_)+"}"+boot);
   }
   if(type=="result"){
     double intent;std::string status;

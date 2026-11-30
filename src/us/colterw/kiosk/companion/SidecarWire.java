@@ -10,7 +10,7 @@ import java.util.*;
 final class SidecarWire {
     static final long MAX_SEQUENCE=9007199254740991L;
     static final class Reply {
-        String type,session,updateStatus;long requestSequence=-1,received=-1;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
+        String type,session,updateStatus,elfDigest,bootState;long requestSequence=-1,received=-1;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
         final Set<String> capabilities=new HashSet<>();
         Map<String,Long> diagnostics=Collections.emptyMap();
     }
@@ -43,6 +43,8 @@ final class SidecarWire {
                 case "request_sequence":result.requestSequence=integer(r);break;
                 case "received":result.received=integer(r);break;
                 case "status":result.updateStatus=string(r,16);break;
+                case "elf_sha256":result.elfDigest=string(r,64);break;
+                case "boot_state":result.bootState=string(r,16);break;
                 case "diagnostics":result.diagnostics=diagnostics(r);break;
                 case "capabilities":
                     r.beginArray();
@@ -54,6 +56,10 @@ final class SidecarWire {
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(result.type==null||result.session==null||!result.session.matches("[a-f0-9]{32}")||result.sequence<0)throw new IOException("Missing envelope");
         if(!result.diagnostics.isEmpty()&&!"heartbeat".equals(result.type))throw new IOException("Diagnostics outside heartbeat");
+        if(result.elfDigest!=null||result.bootState!=null){
+            if(!"heartbeat".equals(result.type)||result.elfDigest==null||!result.elfDigest.matches("[a-f0-9]{64}")||
+               !Arrays.asList("pending","valid","unknown").contains(result.bootState))throw new IOException("Invalid boot identity");
+        }
         if("update_status".equals(result.type)){
             Set<String> fields=new HashSet<>(Arrays.asList("type","session","sequence","request_sequence","status","received"));
             if(!seen.equals(fields)||result.requestSequence<0||result.received>0x6f0000L||
@@ -79,7 +85,7 @@ final class SidecarWire {
         if(!session.matches("[a-f0-9]{32}")||sequence<0||sequence>MAX_SEQUENCE)throw new IOException("Invalid envelope");
         return "{\"type\":\""+type+"\",\"session\":\""+session+"\",\"sequence\":"+sequence;
     }
-    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\",\"diagnostics\"]}";}
+    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\",\"diagnostics\",\"boot_identity\"]}";}
     static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
     static String result(String session,long sequence,long intentSequence,String status)throws IOException {
         if(intentSequence<0||intentSequence>MAX_SEQUENCE||!Arrays.asList("accepted","failed","unavailable").contains(status))throw new IOException("Invalid result");
