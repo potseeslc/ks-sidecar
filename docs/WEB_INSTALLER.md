@@ -90,3 +90,27 @@ A local bundle staged successfully from the standalone build with the plugin
 checksum checked and 78 distinct dependency notices collected. It has not been
 published. This validates staging and page behavior, not clean onboarding, USB
 flashing, dependency-license completeness, signed OTA or interrupted recovery.
+
+
+## Configure room controls in the plugin
+
+The alpha.19 settings layout separates Connection, Room controls, Music, Voice,
+Clock and display, and Advanced. New installations default to standalone Sidecar;
+existing saved mode values remain unchanged. Preview-only stays enabled until the
+user turns it off after pairing.
+
+1. Under Connection, find and select the panel, or enter its private IPv4 address.
+   A manual address overrides discovery. Verify the fingerprint and approve pairing
+   on the panel, then turn off Preview only to connect.
+2. Under Room controls, add a named page. Add up to six tiles, choose each device
+   or scene using Kiosk's searchable Home Assistant picker, and supply short labels.
+   Reorder tiles in that list; save the page to send the new menu without reflashing.
+3. Use lights or switches for power/brightness, scenes or scripts for one-tap
+   actions, and sensors for readings. A media tile opens the music view; choose
+   its source separately under Music. Unsupported domains are rejected.
+4. Choose the clock format, brightness and optional night schedule under Clock
+   and display. Leave Advanced pairing details hidden during normal setup.
+
+Legacy ESPHome action fields appear only when standalone mode is disabled.
+This is the implemented editor, not acceptance of automatic room presets or a
+clean first-time browser install; those remain separate checks.

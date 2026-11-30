@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.18",
+  "version": "0.2.0-alpha.19",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -20,35 +20,49 @@
     {
       "key": "directMode",
       "type": "boolean",
-      "title": "Standalone Sidecar connection (development)",
-      "default": false,
-      "description": "Use the paired standalone TLS connection for voice, room controls, music and clock. Disable dry run after pairing and save settings to connect."
+      "title": "Use standalone Sidecar",
+      "default": true,
+      "description": "Use the paired standalone TLS connection for voice, room controls, music and clock. Disable dry run after pairing and save settings to connect.",
+      "group": "Connection"
     },
     {
       "key": "viewService",
       "type": "string",
       "title": "ESPHome view action",
       "default": "",
-      "description": "Service name without esphome., ending in _companion_view."
+      "description": "Service name without esphome., ending in _companion_view.",
+      "group": "Legacy ESPControl",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": false
+      }
     },
     {
       "key": "levelService",
       "type": "string",
       "title": "ESPHome level action",
       "default": "",
-      "description": "Service name without esphome., ending in _companion_level."
+      "description": "Service name without esphome., ending in _companion_level.",
+      "group": "Legacy ESPControl",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": false
+      }
     },
     {
       "key": "dryRun",
       "type": "boolean",
-      "title": "Dry run (no panel writes)",
-      "default": true
+      "title": "Preview only (no live screen updates)",
+      "default": true,
+      "group": "Connection",
+      "description": "Turn this off after pairing to send voice, room controls, music and clock to the panel."
     },
     {
       "key": "levels",
       "type": "boolean",
-      "title": "Forward speech-reactive level",
-      "default": true
+      "title": "Animate the voice activity bar",
+      "default": true,
+      "group": "Voice"
     },
     {
       "key": "discoveredPanel",
@@ -56,33 +70,48 @@
       "title": "Discovered panel",
       "choices": "plugin",
       "default": "",
-      "description": "Run Find nearby panels, select one, and save settings. Discovery does not authorize or change pairing."
+      "description": "Run Find nearby panels, select one, and save settings. Discovery does not authorize or change pairing.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "key": "panelAddress",
       "type": "string",
       "title": "Panel IPv4 address",
       "default": "",
-      "description": "Manual private IPv4 override. Leave empty to use the explicitly selected discovered panel. Pairing still requires fingerprint verification and physical approval."
+      "description": "Manual private IPv4 override. Leave empty to use the explicitly selected discovered panel. Pairing still requires fingerprint verification and physical approval.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "key": "musicPlayer",
       "type": "entity",
       "title": "Now playing media player",
       "default": "",
-      "description": "Choose the room\u2019s Home Assistant media player. Track information and artwork take over the idle screen; voice and touch retain priority."
+      "description": "Choose the room\u2019s Home Assistant media player. Track information and artwork take over the idle screen; voice and touch retain priority.",
+      "group": "Music",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "key": "pages",
       "type": "list",
-      "title": "Sidecar pages (in development)",
+      "title": "Room pages",
       "maxItems": 3,
       "default": [],
       "addTitle": "Add page",
       "row": {
         "title": "title"
       },
-      "description": "Up to three pages of six friendly tiles, managed here and sent to the paired standalone Sidecar.",
+      "description": "Add up to three pages, each with six tiles. Choose devices by name, give each a short friendly label, and reorder tiles here. Changes appear without reflashing.",
       "fields": [
         {
           "key": "title",
@@ -112,26 +141,50 @@
             {
               "key": "entity",
               "type": "entity",
-              "title": "Home Assistant entity",
-              "required": true
+              "title": "Device or scene",
+              "required": true,
+              "description": "Lights and switches toggle; dimmable lights open brightness controls. Scenes and scripts run on tap. Sensors show readings; media players open the selected music view."
             }
           ]
         }
-      ]
+      ],
+      "group": "Room controls",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "key": "showPairingDetails",
+      "type": "boolean",
+      "title": "Show pairing details",
+      "default": false,
+      "group": "Advanced",
+      "description": "For troubleshooting only. Pairing fills these values automatically; changing them can disconnect the panel."
     },
     {
       "key": "panelPin",
       "type": "string",
       "title": "Paired certificate fingerprint",
       "default": "",
-      "description": "Set by guided pairing. Changing it breaks panel identity verification."
+      "description": "Set by guided pairing. Changing it breaks panel identity verification.",
+      "group": "Advanced",
+      "visibleWhen": {
+        "key": "showPairingDetails",
+        "equals": true
+      }
     },
     {
       "key": "panelCredential",
       "type": "secret",
       "title": "Panel pairing credential",
       "default": "",
-      "description": "Stored by guided pairing. Do not copy or share."
+      "description": "Stored by guided pairing. Do not copy or share.",
+      "group": "Advanced",
+      "visibleWhen": {
+        "key": "showPairingDetails",
+        "equals": true
+      }
     },
     {
       "key": "timeZone",
@@ -217,25 +270,67 @@
       "id": "discoverPanels",
       "title": "Find nearby panels",
       "label": "Find panels",
-      "description": "Search the local network. Discovery does not authorize pairing; manual IPv4 entry remains available."
+      "description": "Search the local network. Discovery does not authorize pairing; manual IPv4 entry remains available.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "id": "pairPanel",
       "title": "Pair with panel",
       "label": "Start pairing",
-      "description": "Tap Pair on the physical panel first. Compare its fingerprint before confirming."
+      "description": "Tap Pair on the physical panel first. Compare its fingerprint before confirming.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "id": "finishPairing",
       "title": "Finish approved pairing",
       "label": "Finish pairing",
-      "description": "Compare the request code and approve on the panel, then finish here."
+      "description": "Compare the request code and approve on the panel, then finish here.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "id": "updatePanel",
       "title": "Update panel firmware",
       "label": "Download and review",
-      "description": "Downloads the selected signed release, then asks before installation. Keep power connected. Cancel stops a partial transfer; once verification/commit begins, reboot and health checking continue. Requires initial signed USB installation."
+      "description": "Downloads the selected signed release, then asks before installation. Keep power connected. Cancel stops a partial transfer; once verification/commit begins, reboot and health checking continue. Requires initial signed USB installation.",
+      "group": "Panel updates (development)"
+    }
+  ],
+  "groups": [
+    {
+      "title": "Connection"
+    },
+    {
+      "title": "Room controls"
+    },
+    {
+      "title": "Music"
+    },
+    {
+      "title": "Voice"
+    },
+    {
+      "title": "Clock and display"
+    },
+    {
+      "title": "Panel updates (development)"
+    },
+    {
+      "title": "Advanced"
+    },
+    {
+      "title": "Legacy ESPControl"
     }
   ]
 }
