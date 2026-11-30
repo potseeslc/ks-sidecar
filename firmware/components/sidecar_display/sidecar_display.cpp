@@ -20,19 +20,19 @@ lv_obj_t *SidecarDisplay::page_(lv_obj_t *parent,uint32_t color){
 }
 lv_obj_t *SidecarDisplay::label_(lv_obj_t *parent,int x,int y,int width,const char *text){
   auto *obj=lv_label_create(parent);lv_obj_set_pos(obj,x,y);lv_obj_set_width(obj,width);
-  lv_obj_set_style_text_font(obj,&lv_font_montserrat_20,0);
+  lv_obj_set_style_text_font(obj,body_font_,0);
   lv_label_set_long_mode(obj,LV_LABEL_LONG_WRAP);set_display_text(obj,text);return obj;
 }
 static void tile_style(lv_obj_t *obj){
-  lv_obj_set_style_bg_color(obj,lv_color_hex(0x27282A),0);
+  lv_obj_set_style_bg_color(obj,lv_color_hex(0x313131),0);
   lv_obj_set_style_bg_grad_dir(obj,LV_GRAD_DIR_NONE,0);
   lv_obj_set_style_shadow_width(obj,0,0);lv_obj_set_style_border_width(obj,0,0);
-  lv_obj_set_style_radius(obj,20,0);lv_obj_set_style_pad_all(obj,0,0);
-  lv_obj_set_style_text_color(obj,lv_color_hex(0xF2F0EB),0);
+  lv_obj_set_style_radius(obj,26,0);lv_obj_set_style_pad_all(obj,0,0);
+  lv_obj_set_style_text_color(obj,lv_color_hex(0xFFFFFF),0);
 }
 void SidecarDisplay::setup(){
-  root_=page_(lv_layer_top(),0x101111);lv_obj_add_flag(root_,LV_OBJ_FLAG_HIDDEN);
-  menu_=page_(root_,0x101111);lv_obj_set_style_text_color(menu_,lv_color_hex(0xF5F3EF),0);
+  root_=page_(lv_layer_top(),0x000000);lv_obj_add_flag(root_,LV_OBJ_FLAG_HIDDEN);
+  menu_=page_(root_,0x000000);lv_obj_set_style_text_color(menu_,lv_color_hex(0xF5F3EF),0);
   heading_=label_(menu_,132,24,216,"Room controls");
   lv_obj_set_height(heading_,48);lv_label_set_long_mode(heading_,LV_LABEL_LONG_DOT);
   previous_=lv_btn_create(menu_);next_=lv_btn_create(menu_);
@@ -45,7 +45,7 @@ void SidecarDisplay::setup(){
     auto *button=lv_btn_create(menu_);buttons_[i]=button;
     lv_obj_set_pos(button,12+(i%2)*233,72+(i/2)*132);lv_obj_set_size(button,223,122);tile_style(button);
     lv_obj_set_style_radius(button,20,0);lv_obj_set_style_pad_all(button,0,0);
-    lv_obj_set_style_bg_color(button,lv_color_hex(0x27282A),0);
+    lv_obj_set_style_bg_color(button,lv_color_hex(0x313131),0);
     labels_[i]=label_(button,16,12,178,"");values_[i]=label_(button,16,72,178,"Unavailable");
     lv_obj_set_height(labels_[i],48);lv_label_set_long_mode(labels_[i],LV_LABEL_LONG_DOT);
     lv_obj_set_height(values_[i],28);lv_label_set_long_mode(values_[i],LV_LABEL_LONG_DOT);
@@ -53,7 +53,7 @@ void SidecarDisplay::setup(){
     lv_obj_add_event_cb(button,long_press_,LV_EVENT_LONG_PRESSED,this);
     lv_obj_add_state(button,LV_STATE_DISABLED);
   }
-  detail_=page_(menu_,0x101111);lv_obj_add_flag(detail_,LV_OBJ_FLAG_HIDDEN);
+  detail_=page_(menu_,0x000000);lv_obj_add_flag(detail_,LV_OBJ_FLAG_HIDDEN);
   detail_title_=label_(detail_,144,28,312,"");lv_obj_set_height(detail_title_,72);lv_label_set_long_mode(detail_title_,LV_LABEL_LONG_DOT);
   detail_close_=lv_btn_create(detail_);lv_obj_set_pos(detail_close_,12,12);lv_obj_set_size(detail_close_,112,64);tile_style(detail_close_);
   label_(detail_close_,16,20,90,"Back");lv_obj_add_event_cb(detail_close_,detail_event_,LV_EVENT_CLICKED,this);
@@ -67,7 +67,7 @@ void SidecarDisplay::setup(){
   tile_style(detail_toggle_);
   detail_toggle_label_=label_(detail_toggle_,8,4,152,"Turn on");
   lv_obj_add_event_cb(detail_toggle_,detail_event_,LV_EVENT_CLICKED,this);
-  music_=page_(root_,0x101111);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
+  music_=page_(root_,0x000000);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
   static_assert(LV_COLOR_DEPTH==16,"Sidecar artwork requires RGB565");
   artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(480*480*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
   placeholder_=label_(music_,120,120,240,"No album art");
@@ -99,39 +99,41 @@ void SidecarDisplay::setup(){
   lv_obj_set_pos(media_play_,392,392);lv_obj_set_size(media_play_,68,68);tile_style(media_play_);
   lv_obj_set_style_radius(media_play_,34,0);lv_obj_set_style_bg_color(media_play_,lv_color_hex(0xEFE6CC),0);
   lv_obj_set_style_text_color(media_play_,lv_color_hex(0x202C28),0);
-  lv_obj_set_size(play_label_,32,32);lv_obj_center(play_label_);
+  lv_obj_set_style_text_font(play_label_,icon_font_,0);lv_obj_set_size(play_label_,48,48);lv_obj_center(play_label_);
   lv_obj_set_style_text_align(play_label_,LV_TEXT_ALIGN_CENTER,0);
   render_media_();
-  dashboard_=page_(menu_,0x101111);
-  const char *names[]={"Lights","Room","Music","Devices","Climate","More"};
-  const char *symbols[]={LV_SYMBOL_CHARGE,LV_SYMBOL_HOME,LV_SYMBOL_AUDIO,LV_SYMBOL_VIDEO,LV_SYMBOL_REFRESH,LV_SYMBOL_SETTINGS};
-  const int positions[6][4]={{12,12,300,300},{322,12,146,145},{322,167,146,145},{12,322,146,146},{168,322,144,146},{322,322,146,146}};
-  for(size_t i=0;i<6;i++){
-    auto *b=lv_btn_create(dashboard_);home_buttons_[i]=b;tile_style(b);
-    lv_obj_set_pos(b,positions[i][0],positions[i][1]);lv_obj_set_size(b,positions[i][2],positions[i][3]);
-    auto *symbol=label_(b,18,18,80,"");lv_label_set_text(symbol,symbols[i]);label_(b,18,i==0?210:82,i==0?264:112,names[i]);
-    home_values_[i]=label_(b,18,i==0?250:112,i==0?264:112,"");
-    lv_obj_set_style_text_font(home_values_[i],&lv_font_montserrat_16,0);
-    lv_obj_add_event_cb(b,home_tap_,LV_EVENT_CLICKED,this);
+  dashboard_=page_(menu_,0x000000);
+  // ESPControl 4848S040 compact grid: 5px horizontal/4px vertical
+  // margins, 10px gutters, 14px content inset, equal three-by-three cells.
+  for(size_t i=0;i<9;i++){
+    auto *button=lv_btn_create(dashboard_);home_buttons_[i]=button;tile_style(button);
+    lv_obj_set_pos(button,5+(i%3)*160,4+(i/3)*161);lv_obj_set_size(button,150,i/3==2?150:151);
+    home_icons_[i]=label_(button,14,14,122,"");lv_obj_set_style_text_font(home_icons_[i],icon_font_,0);
+    home_labels_[i]=label_(button,14,0,122,"");lv_obj_align(home_labels_[i],LV_ALIGN_BOTTOM_LEFT,14,-14);
+    lv_obj_set_style_text_font(home_labels_[i],body_font_,0);lv_obj_set_style_text_line_space(home_labels_[i],0,0);
+    home_values_[i]=label_(button,14,58,122,"");lv_obj_set_style_text_font(home_values_[i],small_font_,0);
+    lv_obj_add_event_cb(button,home_tap_,LV_EVENT_SHORT_CLICKED,this);
+    lv_obj_add_event_cb(button,home_tap_,LV_EVENT_LONG_PRESSED,this);
   }
-  rooms_=page_(menu_,0x101111);lv_obj_add_flag(rooms_,LV_OBJ_FLAG_HIDDEN);
-  auto *back=lv_btn_create(rooms_);tile_style(back);lv_obj_set_pos(back,12,12);lv_obj_set_size(back,146,146);
-  label_(back,18,88,110,"Back");lv_obj_add_event_cb(back,artwork_tap_,LV_EVENT_CLICKED,this);
+  rooms_=page_(menu_,0x000000);lv_obj_add_flag(rooms_,LV_OBJ_FLAG_HIDDEN);
+  auto *back=lv_btn_create(rooms_);tile_style(back);lv_obj_set_pos(back,5,4);lv_obj_set_size(back,150,151);
+  auto *back_icon=label_(back,14,14,122,"");lv_obj_set_style_text_font(back_icon,icon_font_,0);lv_label_set_text(back_icon,"\U000F0141");label_(back,14,110,122,"Back");lv_obj_add_event_cb(back,artwork_tap_,LV_EVENT_CLICKED,this);
   for(size_t i=0;i<3;i++){
     auto *b=lv_btn_create(rooms_);room_buttons_[i]=b;tile_style(b);
-    lv_obj_set_pos(b,12+((i+1)%3)*155,12+((i+1)/3)*155);lv_obj_set_size(b,146,146);
-    room_labels_[i]=label_(b,16,48,114,"");lv_obj_add_event_cb(b,home_tap_,LV_EVENT_CLICKED,this);
+    lv_obj_set_pos(b,5+((i+1)%3)*160,4+((i+1)/3)*161);lv_obj_set_size(b,150,151);
+    auto *folder=label_(b,14,14,122,"");lv_obj_set_style_text_font(folder,icon_font_,0);lv_label_set_text(folder,"\U000F024B");
+    room_labels_[i]=label_(b,14,100,122,"");lv_obj_add_event_cb(b,home_tap_,LV_EVENT_CLICKED,this);
   }
-  auto *manage=lv_btn_create(rooms_);tile_style(manage);lv_obj_set_pos(manage,167,167);lv_obj_set_size(manage,301,146);
-  label_(manage,18,56,265,"Pair / manage host");lv_obj_add_event_cb(manage,[](lv_event_t *e){auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(e));self->manage_requested_=true;self->begin_manage();},LV_EVENT_CLICKED,this);
-  climate_=page_(menu_,0x101111);lv_obj_add_flag(climate_,LV_OBJ_FLAG_HIDDEN);
+  auto *manage=lv_btn_create(rooms_);tile_style(manage);lv_obj_set_pos(manage,165,165);lv_obj_set_size(manage,150,151);
+  auto *settings_icon=label_(manage,14,14,122,"");lv_obj_set_style_text_font(settings_icon,icon_font_,0);lv_label_set_text(settings_icon,"\U000F0493");label_(manage,14,85,122,"Pair host");lv_obj_add_event_cb(manage,[](lv_event_t *e){auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(e));self->manage_requested_=true;self->begin_manage();},LV_EVENT_CLICKED,this);
+  climate_=page_(menu_,0x000000);lv_obj_add_flag(climate_,LV_OBJ_FLAG_HIDDEN);
   auto *climate_back=lv_btn_create(climate_);tile_style(climate_back);lv_obj_set_pos(climate_back,12,12);lv_obj_set_size(climate_back,112,64);
   label_(climate_back,16,20,90,"Back");lv_obj_add_event_cb(climate_back,artwork_tap_,LV_EVENT_CLICKED,this);
   auto *sensor_scroll=lv_obj_create(climate_);lv_obj_set_pos(sensor_scroll,24,96);lv_obj_set_size(sensor_scroll,432,360);
   lv_obj_set_style_pad_all(sensor_scroll,0,0);lv_obj_set_style_border_width(sensor_scroll,0,0);
   lv_obj_set_style_bg_opa(sensor_scroll,LV_OPA_TRANSP,0);lv_obj_set_scroll_dir(sensor_scroll,LV_DIR_VER);
   climate_text_=label_(sensor_scroll,0,0,408,"");
-  media_panel_=page_(menu_,0x101111);lv_obj_add_flag(media_panel_,LV_OBJ_FLAG_HIDDEN);
+  media_panel_=page_(menu_,0x000000);lv_obj_add_flag(media_panel_,LV_OBJ_FLAG_HIDDEN);
   auto *media_back=lv_btn_create(media_panel_);tile_style(media_back);lv_obj_set_pos(media_back,12,12);lv_obj_set_size(media_back,112,64);
   label_(media_back,16,20,90,"Back");lv_obj_add_event_cb(media_back,artwork_tap_,LV_EVENT_CLICKED,this);
   label_(media_panel_,144,30,312,"Playback controls");
@@ -145,9 +147,9 @@ void SidecarDisplay::setup(){
     lv_obj_set_style_text_align(label,LV_TEXT_ALIGN_CENTER,0);set_display_text(label,button==media_previous_?"Previous":"Next");
   }
   label_(media_panel_,24,306,432,"Volume");lv_obj_set_pos(media_volume_,36,368);lv_obj_set_size(media_volume_,408,16);lv_obj_set_ext_click_area(media_volume_,20);
-  lv_obj_set_style_bg_color(media_volume_,lv_color_hex(0xE8A431),LV_PART_INDICATOR);lv_obj_set_style_bg_color(media_volume_,lv_color_hex(0xE8A431),LV_PART_KNOB);
-  auto *playback=lv_btn_create(rooms_);tile_style(playback);lv_obj_set_pos(playback,12,322);lv_obj_set_size(playback,456,146);
-  label_(playback,18,56,420,"Playback controls");lv_obj_add_event_cb(playback,[](lv_event_t *e){auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(e));lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);self->show_menu();},LV_EVENT_CLICKED,this);
+  lv_obj_set_style_bg_color(media_volume_,lv_color_hex(0xFF8C00),LV_PART_INDICATOR);lv_obj_set_style_bg_color(media_volume_,lv_color_hex(0xFF8C00),LV_PART_KNOB);
+  auto *playback=lv_btn_create(rooms_);tile_style(playback);lv_obj_set_pos(playback,325,165);lv_obj_set_size(playback,150,151);
+  auto *playback_icon=label_(playback,14,14,122,"");lv_obj_set_style_text_font(playback_icon,icon_font_,0);lv_label_set_text(playback_icon,"\U000F075A");label_(playback,14,85,122,"Playback");lv_obj_add_event_cb(playback,[](lv_event_t *e){auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(e));lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);self->show_menu();},LV_EVENT_CLICKED,this);
 
 
   voice_=page_(root_,0xF5F3EF);lv_obj_set_style_text_color(voice_,lv_color_hex(0x333136),0);
@@ -222,39 +224,64 @@ void SidecarDisplay::home_tap_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));auto *target=lv_event_get_target(event);
   self->show_menu();
   for(size_t i=0;i<self->pages_.size();i++)if(target==self->room_buttons_[i]){
-    self->page_index_=i;lv_obj_add_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(self->dashboard_,LV_OBJ_FLAG_HIDDEN);self->render_page_();return;
+    self->page_index_=i;self->open_home();return;
   }
-  if(target==self->home_buttons_[2]){self->policy_.open_music();return;}
-  if(target==self->home_buttons_[5]){lv_obj_clear_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);return;}
-  if(target==self->home_buttons_[4]){lv_obj_clear_flag(self->climate_,LV_OBJ_FLAG_HIDDEN);return;}
-  if(target==self->home_buttons_[1]){lv_obj_add_flag(self->dashboard_,LV_OBJ_FLAG_HIDDEN);return;}
-  if(self->pages_.empty()||!self->pending_tile_.empty())return;
-  const auto &tiles=self->pages_[self->page_index_].tiles;
-  for(size_t i=0;i<tiles.size();i++){
-    const auto &tile=tiles[i];
-    if((target==self->home_buttons_[0]&&tile.kind=="toggle")||(target==self->home_buttons_[3]&&tile.kind=="media")){
-      lv_obj_add_flag(self->dashboard_,LV_OBJ_FLAG_HIDDEN);
-      if(tile.kind=="toggle"){self->detail_id_=tile.id;self->render_detail_();}
-      return;
+  if(lv_event_get_code(event)==LV_EVENT_LONG_PRESSED){
+    if(!self->pages_.empty())for(size_t i=0;i<self->pages_[self->page_index_].tiles.size();i++){
+      const auto &tile=self->pages_[self->page_index_].tiles[i];
+      if(target==self->home_buttons_[i]&&tile.kind=="toggle"){
+        self->detail_id_=tile.id;self->render_detail_();return;
+      }
     }
+    return;
+  }
+  if(target==self->home_buttons_[6]){self->policy_.open_music();return;}
+  if(target==self->home_buttons_[7]){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
+  if(target==self->home_buttons_[8]){lv_obj_clear_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);return;}
+  if(self->pages_.empty()||!self->connected_||!self->pending_tile_.empty())return;
+  const auto &tiles=self->pages_[self->page_index_].tiles;
+  for(size_t i=0;i<tiles.size();i++)if(target==self->home_buttons_[i]){
+    if(tiles[i].kind=="toggle"||tiles[i].kind=="action")lv_obj_send_event(self->buttons_[i],LV_EVENT_CLICKED,nullptr);
+    return;
   }
 }
 void SidecarDisplay::render_home_(){
   if(!dashboard_)return;
-  const sidecar::Tile *light=nullptr,*media=nullptr;std::string climate;
-  if(!pages_.empty())for(const auto &t:pages_[page_index_].tiles){
-    if(!light&&t.kind=="toggle")light=&t;
-    if(!media&&t.kind=="media")media=&t;
-    if(t.kind=="status")climate+=t.label+"\n"+t.value+"\n\n";
+  const char *symbols[]={"\U000F0335","\U000F050F","\U000F058E","\U000F0D91","\U000F042B","\U000F05B9"};
+  for(size_t i=0;i<6;i++){
+    if(pages_.empty()||i>=pages_[page_index_].tiles.size()){lv_obj_add_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
+    lv_obj_clear_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);
+    const auto &tile=pages_[page_index_].tiles[i];
+    set_display_text(home_labels_[i],tile.label.c_str());
+    lv_obj_align(home_labels_[i],LV_ALIGN_BOTTOM_LEFT,14,-14);
+    // Icons selected from the configured card's role/label, never fake controls.
+    const char *symbol=tile.kind=="toggle"?symbols[0]:tile.kind=="media"?symbols[5]:"\U000F024B";
+    if(tile.label.find("Temperature")!=std::string::npos)symbol=symbols[1];
+    else if(tile.label.find("Humidity")!=std::string::npos)symbol=symbols[2];
+    else if(tile.label.find("Presence")!=std::string::npos)symbol=symbols[3];
+    else if(tile.label.find("Printer")!=std::string::npos)symbol=symbols[4];
+    bool numeric=tile.kind=="status"&&tile.available&&!tile.value.empty()&&((tile.value[0]>='0'&&tile.value[0]<='9')||tile.value[0]=='-');
+    lv_obj_set_style_text_font(home_icons_[i],numeric?value_font_:icon_font_,0);
+    if(numeric){
+      auto end=tile.value.find_first_not_of("0123456789.-");
+      auto number=tile.value.substr(0,end);lv_label_set_text(home_icons_[i],number.c_str());
+      auto unit=end==std::string::npos?std::string():tile.value.substr(end);
+      set_display_text(home_values_[i],unit.c_str());
+    }else{lv_label_set_text(home_icons_[i],symbol);set_display_text(home_values_[i],"");}
+    // Sensor cards are quieter. Active controls retain white text, as upstream.
+    uint32_t background=tile.available&&tile.active?0xFF8C00:tile.kind=="status"?0x212121:0x313131;
+    lv_obj_set_style_bg_color(home_buttons_[i],lv_color_hex(background),0);
+    lv_obj_set_style_text_color(home_buttons_[i],lv_color_hex(tile.available?0xFFFFFF:0x707070),0);
+    if(!tile.available){set_display_text(home_values_[i],"Unavailable");}
+    if(tile.id==pending_tile_)set_display_text(home_values_[i],"Sending...");
+    else if(tile.id==feedback_tile_)set_display_text(home_values_[i],feedback_.c_str());
   }
-  if(light)set_display_text(lv_obj_get_child(home_buttons_[0],1),light->label.c_str());
-
-  set_display_text(home_values_[0],light?light->value.c_str():"Not configured");
-  lv_obj_set_style_bg_color(home_buttons_[0],lv_color_hex(light&&light->available&&light->active?0xE8A431:0x27282A),0);
-  lv_obj_set_style_text_color(home_buttons_[0],lv_color_hex(light&&light->available&&light->active?0x241A0D:0xF2F0EB),0);
-  set_display_text(home_values_[3],media?media->value.c_str():"Not configured");
-  set_display_text(home_values_[2],media_controls_.playing?"Playing":media_controls_.available?"Paused":"Unavailable");
-  set_display_text(climate_text_,climate.empty()?"No room sensors configured":climate.c_str());
+  const char *names[]={"Music","Playback","Settings"};
+  const char *icons[]={"\U000F075A","\U000F024B","\U000F0493"};
+  for(size_t i=6;i<9;i++){
+    set_display_text(home_labels_[i],names[i-6]);lv_obj_align(home_labels_[i],LV_ALIGN_BOTTOM_LEFT,14,-14);
+    lv_label_set_text(home_icons_[i],icons[i-6]);set_display_text(home_values_[i],"");
+  }
   for(size_t i=0;i<3;i++){
     if(i<pages_.size()){lv_obj_clear_flag(room_buttons_[i],LV_OBJ_FLAG_HIDDEN);set_display_text(room_labels_[i],pages_[i].title.c_str());}
     else lv_obj_add_flag(room_buttons_[i],LV_OBJ_FLAG_HIDDEN);
@@ -273,8 +300,8 @@ void SidecarDisplay::render_page_(){
       set_display_text(values_[i],tile.id==pending_tile_?"Sending...":tile.id==feedback_tile_?feedback_.c_str():tile.value.c_str());
       if(connected_&&pending_tile_.empty()&&tile.available&&(tile.kind=="toggle"||tile.kind=="action"))lv_obj_clear_state(buttons_[i],LV_STATE_DISABLED);
       else lv_obj_add_state(buttons_[i],LV_STATE_DISABLED);
-      lv_obj_set_style_bg_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xE8A431:0x27282A),0);
-      lv_obj_set_style_text_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0x241A0D:0xF2F0EB),0);
+      lv_obj_set_style_bg_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xFF8C00:0x313131),0);
+      lv_obj_set_style_text_color(buttons_[i],lv_color_hex(tile.available&&tile.active?0xFFFFFF:0xFFFFFF),0);
     }
   }
   render_home_();
@@ -310,7 +337,7 @@ bool SidecarDisplay::set_menu(const std::string &title,const std::array<std::str
 bool SidecarDisplay::set_tile(size_t index,const std::string &value,bool available,bool active){
   if(!root_||!connected_||index>=6||value.size()>128)return false;
   set_display_text(values_[index],value.c_str());
-  lv_obj_set_style_bg_color(buttons_[index],lv_color_hex(available&&active?0xE8A431:0x27282A),0);return true;
+  lv_obj_set_style_bg_color(buttons_[index],lv_color_hex(available&&active?0xFF8C00:0x313131),0);return true;
 }
 bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active){
   if(!root_||!connected_||speaker.size()>128||command.size()>2048||answer.size()>16000)return false;
@@ -395,7 +422,7 @@ void SidecarDisplay::render_media_(){
   enable(media_previous_,ready&&media_controls_.previous);enable(media_next_,ready&&media_controls_.next);
   enable(media_play_,ready&&(media_controls_.playing?media_controls_.pause:media_controls_.play));
   enable(media_volume_,ready&&media_controls_.volume);
-  lv_label_set_text(play_label_,media_controls_.playing?LV_SYMBOL_PAUSE:LV_SYMBOL_PLAY);
+  lv_label_set_text(play_label_,media_controls_.playing?"\U000F03E4":"\U000F040A");
   render_home_();
   if(!lv_slider_is_dragged(media_volume_))lv_slider_set_value(media_volume_,static_cast<int>(media_controls_.volume_level*100+0.5),LV_ANIM_OFF);
   set_display_text(media_feedback_,pending_tile_=="music"?"Sending...":feedback_tile_=="music"?feedback_.c_str():"");
@@ -426,6 +453,20 @@ bool SidecarDisplay::set_artwork(const uint8_t *pixels,size_t size){
     for(size_t dy=0;dy<2;dy++)for(size_t dx=0;dx<2;dx++){
       artwork_pixels_[dst+dy*960+dx*2]=pixels[src];artwork_pixels_[dst+dy*960+dx*2+1]=pixels[src+1];
     }
+  }
+  // Artwork-derived button tint, with a contrasting play/pause glyph.
+  // Sample the bounded RGB565 payload into coarse color buckets.
+  unsigned counts[64]={},red[64]={},green[64]={},blue[64]={};
+  for(size_t y=0;y<240;y+=8)for(size_t x=0;x<240;x+=8){
+    const size_t offset=(y*240+x)*2;const unsigned pixel=pixels[offset]|(unsigned(pixels[offset+1])<<8);
+    const unsigned r=((pixel>>11)&31)*255/31,g=((pixel>>5)&63)*255/63,b=(pixel&31)*255/31;
+    const unsigned bucket=(r>>6)*16+(g>>6)*4+(b>>6);counts[bucket]++;red[bucket]+=r;green[bucket]+=g;blue[bucket]+=b;
+  }
+  unsigned dominant=0;for(unsigned i=1;i<64;i++)if(counts[i]>counts[dominant])dominant=i;
+  if(counts[dominant]){
+    const unsigned r=red[dominant]/counts[dominant],g=green[dominant]/counts[dominant],b=blue[dominant]/counts[dominant];
+    lv_obj_set_style_bg_color(media_play_,lv_color_hex((r<<16)|(g<<8)|b),0);
+    lv_obj_set_style_text_color(media_play_,lv_color_hex((299*r+587*g+114*b)>150000?0x000000:0xFFFFFF),0);
   }
   lv_image_set_src(cover_,&artwork_descriptor_);lv_obj_invalidate(cover_);
   lv_obj_clear_flag(cover_,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(placeholder_,LV_OBJ_FLAG_HIDDEN);

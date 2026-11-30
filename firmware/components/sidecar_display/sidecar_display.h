@@ -15,6 +15,7 @@ class SidecarDisplay : public Component {
  public:
   float get_setup_priority() const override{return 200.0f;}
   void setup() override;
+  void set_fonts(const lv_font_t *body,const lv_font_t *icons,const lv_font_t *value,const lv_font_t *small){body_font_=body;icon_font_=icons;value_font_=value;small_font_=small;}
   void loop() override;
   void set_connected(bool connected);
   bool set_pages(const std::vector<sidecar::Page> &pages);
@@ -37,9 +38,10 @@ class SidecarDisplay : public Component {
   void action_result(const std::string &status);
 
  protected:
+  const lv_font_t *body_font_{&lv_font_montserrat_20},*icon_font_{&lv_font_montserrat_20},*value_font_{&lv_font_montserrat_20},*small_font_{&lv_font_montserrat_16};
   sidecar::ViewPolicy policy_;
   lv_obj_t *dashboard_{nullptr},*rooms_{nullptr},*climate_{nullptr},*climate_text_{nullptr},*media_panel_{nullptr};
-  std::array<lv_obj_t*,6> home_buttons_{},home_values_{};
+  std::array<lv_obj_t*,9> home_buttons_{},home_values_{},home_labels_{},home_icons_{};
   std::array<lv_obj_t*,3> room_buttons_{},room_labels_{};
   bool manage_requested_{false},manage_visible_{false};
   uint64_t track_until_{0};
@@ -82,7 +84,7 @@ class SidecarDisplay : public Component {
   lv_obj_t *previous_{nullptr},*next_{nullptr};
   void render_page_();
   static void navigate_(lv_event_t *event);
-  static lv_obj_t *label_(lv_obj_t *parent,int x,int y,int width,const char *text);
+  lv_obj_t *label_(lv_obj_t *parent,int x,int y,int width,const char *text);
   static lv_obj_t *page_(lv_obj_t *parent,uint32_t color);
   static void dismiss_(lv_event_t *event);
 };

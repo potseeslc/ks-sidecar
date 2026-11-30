@@ -37,6 +37,10 @@ sidecar_runtime:
   display: panel_display
 sidecar_display:
   id: panel_display
+  body_font: sidecar_body
+  icon_font: sidecar_icons
+  value_font: sidecar_values
+  small_font: sidecar_small
 sidecar_identity:
   id: panel_identity
 sidecar_server:
@@ -112,6 +116,42 @@ touchscreen:
     x_max: 480
     y_min: 0
     y_max: 480
+font:
+  - file: "assets/fonts/Roboto-Regular.ttf"
+    id: sidecar_body
+    size: 22
+    bpp: 4
+  - file: "assets/fonts/Roboto-Regular.ttf"
+    id: sidecar_small
+    size: 18
+    bpp: 4
+  - file: "assets/fonts/Roboto-Light.ttf"
+    id: sidecar_values
+    size: 44
+    bpp: 4
+    glyphs: "0123456789.-°/%"
+  - file: "assets/fonts/Roboto-Light.ttf"
+    id: sidecar_clock
+    size: 120
+    bpp: 2
+    glyphs: "0123456789:-APM "
+  - file: "assets/fonts/materialdesignicons-webfont-7.4.47.ttf"
+    id: sidecar_icons
+    size: 44
+    bpp: 4
+    glyphs:
+      - "\U000F0335"
+      - "\U000F050F"
+      - "\U000F058E"
+      - "\U000F0D91"
+      - "\U000F042B"
+      - "\U000F05B9"
+      - "\U000F075A"
+      - "\U000F024B"
+      - "\U000F0493"
+      - "\U000F0141"
+      - "\U000F040A"
+      - "\U000F03E4"
 lvgl:
   id: ui
   setup_priority: 230
@@ -119,7 +159,7 @@ lvgl:
   touchscreens: touch
   buffer_size: 12%
   rotation: 0
-  bg_color: 0x101111
+  bg_color: 0x000000
   text_color: 0xF5F3EF
   text_font: montserrat_20
   pages:
@@ -130,12 +170,12 @@ lvgl:
             height: 480
             x: 0
             y: 0
-            bg_color: 0x101111
+            bg_color: 0x000000
             bg_opa: COVER
             radius: 0
             border_width: 0
             shadow_width: 0
-            on_click:
+            on_short_click:
               - lambda: id(panel_display).open_home();
             on_long_press:
               - lambda: id(panel_display).begin_manage();
@@ -146,7 +186,7 @@ lvgl:
                   id: clock_label
                   text: "--:--"
                   align: CENTER
-                  text_font: montserrat_48
+                  text_font: sidecar_clock
               - label:
                   id: home_status
                   text: ""
@@ -244,9 +284,6 @@ lvgl:
 interval:
   - interval: 1s
     then:
-      - lambda: |-
-          lv_obj_set_style_transform_scale_x(id(clock_label), 384, 0);
-          lv_obj_set_style_transform_scale_y(id(clock_label), 384, 0);
       - lvgl.label.update:
           id: clock_label
           text: !lambda |-
