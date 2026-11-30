@@ -15,6 +15,19 @@ final class SidecarTransportTest {
     }
     static void run()throws Exception {
         String session="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String intent="{\"type\":\"intent\",\"session\":\""+session+"\",\"sequence\":1,\"revision\":1,\"tile\":\"p0t0\",\"action\":\"on\"}";
+        check(SidecarIntent.parse(intent).action.equals("on"));
+        check(SidecarIntent.parse(intent.replace("\"on\"","\"brightness\",\"value\":30")).value==30);
+        for(String invalid:Arrays.asList(intent+"x",intent.replace("p0t0","light.private"),
+            intent.replace("\"on\"","\"toggle\""),intent.replace("\"on\"","\"volume\",\"value\":2"),
+            intent.replace("\"on\"","\"on\",\"value\":1"),intent.replace("\"on\"","\"brightness\""),
+            intent.replace("\"on\"","\"brightness\",\"value\":\"30\""),
+            intent.replace("\"sequence\":1","\"sequence\":1,\"sequence\":2"),
+            intent.replace("\"revision\":1","\"revision\":0"),intent.replace("p0t0","p3t0"),
+            intent.replace("\"on\"","\"brightness\",\"value\":1e999"))) {
+            try{SidecarIntent.parse(invalid);throw new AssertionError("Malformed intent accepted");}
+            catch(java.io.IOException expected){}
+        }
         String hello="{\"type\":\"hello\",\"session\":\""+session+"\",\"sequence\":0,\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\"]}";
         check(SidecarWire.reply(hello).capabilities.contains("voice"));
         for(String invalid:Arrays.asList(hello+"x",hello.replace("\"sequence\":0","\"sequence\":\"0\""),
