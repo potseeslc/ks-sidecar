@@ -33,6 +33,28 @@ final class EditorLayout {
    }
   }return doc;
  }
+ static Map<String,Object> fromSettings(Map<String,Object> settings){
+  if(!Boolean.TRUE.equals(settings.get("hasLayout")))return null;
+  Map<String,Object> doc=new LinkedHashMap<>();doc.put("version",2);doc.put("home",settings.get("layoutHome"));
+  Map<String,Object> saver=new LinkedHashMap<>();saver.put("mode",settings.get("layoutMode"));saver.put("timeoutSeconds",settings.get("layoutTimeout"));doc.put("screensaver",saver);
+  List<Map<String,Object>> pages=new ArrayList<>();Object source=settings.get("layoutPages");if(!(source instanceof List))throw new IllegalArgumentException("Saved layout pages missing");
+  for(Object raw:(List<?>)source){Map<String,Object> page=new LinkedHashMap<>(object(raw));List<Object> tiles=new ArrayList<>();
+   for(Object item:(List<?>)page.get("tiles")){Map<String,Object> saved=object(item);if("empty".equals(saved.get("type"))){tiles.add(null);continue;}
+    Map<String,Object> tile=new LinkedHashMap<>();for(String key:Arrays.asList("type","label","entity","icon","color","activeColor"))if(saved.get(key) instanceof String&&!((String)saved.get(key)).isEmpty())tile.put(key,saved.get(key));
+    if("subpage".equals(saved.get("type")))tile.put("page",saved.get("target"));
+    if("media".equals(saved.get("type"))&&saved.get("mediaMode") instanceof String&&!((String)saved.get("mediaMode")).isEmpty())tile.put("options",Collections.singletonMap("media_mode",saved.get("mediaMode")));
+    tiles.add(tile);
+   }page.put("tiles",tiles);pages.add(page);
+  }doc.put("pages",pages);return doc;
+ }
+ static Map<String,Object> settings(Map<String,Object> doc){
+  Map<String,Object> patch=new LinkedHashMap<>();patch.put("hasLayout",true);patch.put("layoutHome",doc.get("home"));Map<String,Object> saver=object(doc.get("screensaver"));patch.put("layoutMode",saver.get("mode"));patch.put("layoutTimeout",saver.get("timeoutSeconds"));
+  List<Map<String,Object>> pages=new ArrayList<>();
+  for(Object raw:(List<?>)doc.get("pages")){Map<String,Object> page=new LinkedHashMap<>(object(raw));List<Map<String,Object>> tiles=new ArrayList<>();
+   for(Object item:(List<?>)page.get("tiles")){Map<String,Object> tile=new LinkedHashMap<>();if(item==null)tile.put("type","empty");else{Map<String,Object> source=object(item);for(String key:Arrays.asList("type","label","entity","icon","color","activeColor"))if(source.containsKey(key))tile.put(key,source.get(key));if(source.containsKey("page"))tile.put("target",source.get("page"));if(source.get("options") instanceof Map)tile.put("mediaMode",object(source.get("options")).get("media_mode"));}tiles.add(tile);
+   }page.put("tiles",tiles);pages.add(page);
+  }patch.put("layoutPages",pages);return patch;
+ }
  static SidecarMenu menu(String json,String player){
   Map<String,Object> doc=parse(json,player);List<Map<String,Object>> input=new ArrayList<>();for(Object p:(List<?>)doc.get("pages"))input.add(object(p));
   input.sort(Comparator.comparingInt(p->p.get("id").equals(doc.get("home"))?0:1));

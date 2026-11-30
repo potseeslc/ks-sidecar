@@ -5,6 +5,7 @@ final class EditorLayoutTest {
  static void run()throws Exception{
   List<Object> tiles=new ArrayList<>(Collections.nCopies(9,null));tiles.set(8,m("type","default_switch","label","Lamp","entity","switch.lamp","color","#123456"));
   Map<String,Object> doc=m("version",2,"home","room","pages",Arrays.asList(m("id","room","title","Room","grid",9,"tiles",tiles)),"screensaver",m("mode","none","timeoutSeconds",20));
+  check(EditorLayout.fromSettings(EditorLayout.settings(doc)).equals(doc),"structured settings preserve layout");
   String json=EditorLayout.JSON.toJson(doc);SidecarMenu menu=EditorLayout.menu(json,"");
   check(menu.custom()&&menu.entityFor("p0t8").equals("switch.lamp"),"ninth slot bound");
   String wire=SidecarWire.config("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",1,menu);

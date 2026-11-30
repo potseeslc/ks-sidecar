@@ -66,8 +66,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         });}catch(java.io.IOException failed){host.status("Editor port 2325 unavailable",true);}
     }
     private synchronized Map<String,Object> editorRead(){
-        Map<String,Object> result=new LinkedHashMap<>();String layout=(String)currentSettings.getOrDefault("layoutJson","");
-        result.put("layout",layout.isEmpty()?null:EditorLayout.JSON.fromJson(layout,Object.class));
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("layout",EditorLayout.fromSettings(currentSettings));
         result.put("legacyPages",currentSettings.getOrDefault("pages",Collections.emptyList()));result.put("musicPlayer",musicPlayer);
         result.put("revision",editorRevision);result.put("ready",direct!=null&&direct.layoutV2Ready());
         result.put("capabilities",new LinkedHashMap<String,Object>(){{put("layoutVersion",2);put("tileTypes",EditorLayout.TYPES);}});
@@ -77,7 +77,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if(!running||direct==null||!direct.layoutV2Ready()||!canApplyPreset())throw new IllegalArgumentException("Connect updated panel firmware before applying");
         if(!editorRevision.equals(request.get("revision")))throw new IllegalArgumentException("Layout changed in another session; sign in again to reload");
         String encoded=EditorLayout.JSON.toJson(request.get("layout"));EditorLayout.menu(encoded,musicPlayer);
-        Map<String,Object> patch=Collections.singletonMap("layoutJson",encoded);host.updateSettings(patch);
+        Map<String,Object> patch=EditorLayout.settings(EditorLayout.parse(encoded,musicPlayer));host.updateSettings(patch);
         Map<String,Object> next=new HashMap<>(currentSettings);next.putAll(patch);configure(next);
         return editorRead();
     }
@@ -94,7 +94,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     @Override public synchronized void configure(Map<String, Object> settings) {
         SidecarClock nextClock=new SidecarClock(settings);
         String nextPlayer=Conversation.text(settings.get("musicPlayer"),255);
-        String layout=settings.get("layoutJson") instanceof String?(String)settings.get("layoutJson"):"";
+        Map<String,Object> document=EditorLayout.fromSettings(settings);
+        String layout=document==null?"":EditorLayout.JSON.toJson(document);
         SidecarMenu nextMenu=layout.isEmpty()?SidecarMenu.parse(settings.get("pages")):EditorLayout.menu(layout,nextPlayer);
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
         currentSettings=new HashMap<>(settings);editorRevision=UUID.randomUUID().toString();
