@@ -211,3 +211,14 @@ it is not an inventory of linked code or approval of binary distribution.
 Local staging verified all 111 indexed source occurrences against their 78 unique
 notice files, including Montserrat's OFL and named LVGL, mDNS, cJSON and mbedTLS
 components. Explicit ESPControl/ESPHome notices are also retained in the archive.
+
+### Compiler runtime notices
+
+Firmware staging also requires the GCC and newlib notice trees shipped with the
+compiler recorded in `project_description.json`. Missing or empty GCC runtime
+exception/GPL and newlib/libgloss notice files stop staging. These are indexed as
+`toolchain-gcc` and `toolchain-newlib`; they are not taken from the host's default
+compiler. The development linker map contains retained sections from libgcc,
+libstdc++, libc and libm, which were outside the earlier ESP-IDF notice tree.
+The collected trees remain a superset of candidates, not a completed per-object
+license review or approval of a release.

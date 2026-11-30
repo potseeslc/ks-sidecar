@@ -3,9 +3,25 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from build_site import standalone_build
+from build_site import standalone_build, runtime_notice_roots
 
 class StandaloneBuildTest(unittest.TestCase):
+    def test_requires_notices_from_recorded_compiler(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);compiler=root/'bin/xtensa-esp32s3-elf-gcc'
+            compiler.parent.mkdir();compiler.write_text('fixture')
+            project={'c_compiler':str(compiler)}
+            with self.assertRaises(ValueError):runtime_notice_roots(project)
+            required={'gcc':['COPYING3','COPYING.RUNTIME'],
+                      'newlib':['COPYING.NEWLIB','COPYING.LIBGLOSS']}
+            for name,files in required.items():
+                folder=root/'share/licenses'/name;folder.mkdir(parents=True)
+                for file in files:(folder/file).write_text('fixture notice')
+            self.assertEqual(set(runtime_notice_roots(project)),{'toolchain-gcc','toolchain-newlib'})
+            (root/'share/licenses/gcc/COPYING.RUNTIME').write_text('')
+            with self.assertRaises(ValueError):runtime_notice_roots(project)
+            with self.assertRaises(ValueError):runtime_notice_roots({})
+
     def test_rejects_legacy_same_project_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);build=root/'build';build.mkdir();(root/'src').mkdir()

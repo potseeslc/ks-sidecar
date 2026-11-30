@@ -13,6 +13,22 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def runtime_notice_roots(project):
+    """Use notices shipped with this build's compiler, not a host-global GCC."""
+    compiler = Path(project.get('c_compiler', ''))
+    if not compiler.is_absolute() or not compiler.is_file():
+        raise ValueError('Build compiler unavailable; cannot collect runtime notices')
+    licenses = compiler.parent.parent / 'share/licenses'
+    required = {'gcc': ('COPYING3', 'COPYING.RUNTIME'),
+                'newlib': ('COPYING.NEWLIB', 'COPYING.LIBGLOSS')}
+    roots = {}
+    for name, files in required.items():
+        root = licenses / name
+        if any(not (root / file).is_file() or not (root / file).stat().st_size for file in files):
+            raise ValueError('Missing compiler runtime notices: ' + name)
+        roots['toolchain-' + name] = root
+    return roots
+
 def standalone_build(build):
     project = json.loads((build / 'project_description.json').read_text())
     if project.get('target') != 'esp32s3' or project.get('project_name') != 'espcontrol-4848s040':
@@ -81,6 +97,7 @@ def main():
     # Retain upstream license and notice files from the actual dependency trees.
     # Include the entire IDF notice tree because bundled subcomponents differ.
     roots = {'panel': ROOT/'panel', 'sidecar': ROOT/'firmware', 'esp-idf': Path(project['idf_path'])}
+    roots.update(runtime_notice_roots(project))
     names=project.get('build_components',[])
     for i,path in enumerate(project['build_component_paths']):
         if not path: continue
