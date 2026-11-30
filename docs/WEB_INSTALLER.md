@@ -134,8 +134,7 @@ being applied. The preset builder does not guess a room or choose entities for y
 ## Signed first-install bundle preparation (development)
 
 The ordinary `build_site.py` path still refuses signed-development outputs.
-`tools/build_signed_factory.py` is a separate offline packager; it does not yet
-connect a signed bundle to the web page and does not flash anything:
+`tools/build_signed_factory.py` is a separate offline packager; it does not flash anything:
 
 ```sh
 python tools/build_signed_factory.py \
@@ -168,3 +167,21 @@ configuration rejection tests pass. A fresh browser installation of this bundle,
 Wi-Fi onboarding, and first pairing remain untested. The development key and this
 local bundle have not been published. Dependency notices and approved publisher
 key policy are still required before distribution.
+
+
+### Stage the signed web installer locally
+
+Supply `--signed-app` and `--verification-key` together with the signed build
+folder, ESPHome license and plugin ZIP to `tools/build_site.py`. It invokes the
+verified packager directly, collects dependency notices, and generates the
+first-install manifest. The manual OTA download contains the signed app, not
+the unsigned generated OTA file. The page requires the signed manifest's erase
+flags and the existing matching-board confirmation before loading/enabling USB.
+These flags express first-install intent; they do not replace the user's erase
+selection in ESP Web Tools. A clean install must erase prior device state.
+
+The 2368ec9 development application and alpha.22 plugin were staged together
+locally. All output checksums and the signed OTA alias matched. Simulated browser
+tests cover missing/wrong manifests, signed erase flags, insecure/unsupported
+browsers and checkbox toggling. They replace the USB component and do not claim
+real browser flashing. No bundle has been published or flashed by these tests.

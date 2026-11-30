@@ -27,6 +27,8 @@ jobs:
         run: python3 -m unittest discover -s tools -p test_bootstrap_layout.py
       - name: Test signed first-install packaging guards
         run: python3 -m unittest discover -s tools -p test_signed_factory.py
+      - name: Test browser installer gates (simulated USB)
+        run: node tools/test_site_setup.cjs
       - name: Test standalone installer staging guard
         run: python3 -m unittest discover -s tools -p test_site_staging.py
       - name: Build installable plugin

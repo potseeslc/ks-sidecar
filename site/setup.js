@@ -16,6 +16,8 @@ async function loadInstaller() {
         manifest.ks_sidecar?.protocol !== 1 || manifest.ks_sidecar?.first_install_only !== true ||
         manifest.builds?.length !== 1 || manifest.builds[0].chipFamily !== 'ESP32-S3' ||
         manifest.builds[0].parts?.length !== 1 || manifest.builds[0].parts?.[0]?.path !== 'firmware.factory.bin' || manifest.builds[0].parts[0].offset !== 0) throw new Error('manifest');
+    if (manifest.ks_sidecar.signed_application !== undefined &&
+        (manifest.ks_sidecar.signed_application !== true || manifest.ks_sidecar.requires_full_erase !== true || manifest.new_install_prompt_erase !== true)) throw new Error('signed manifest');
     firmwareReady = true;
     $('downloads').hidden = false;
     if (!window.isSecureContext) {

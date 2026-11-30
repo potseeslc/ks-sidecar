@@ -31,7 +31,11 @@ def main():
     parser.add_argument('--firmware-build', type=Path)
     parser.add_argument('--esphome-license', type=Path)
     parser.add_argument('--plugin-zip', type=Path)
+    parser.add_argument('--signed-app', type=Path, help='Signed application with adjacent metadata; requires verification key')
+    parser.add_argument('--verification-key', type=Path, help='RSA-3072 public key for signed first installation')
     args = parser.parse_args()
+    if bool(args.signed_app) != bool(args.verification_key) or (args.signed_app and not args.firmware_build):
+        parser.error('--signed-app and --verification-key require each other and --firmware-build')
     out = args.output.resolve()
     if out.exists():
         raise SystemExit('Output already exists; choose a new staging directory.')
@@ -54,17 +58,25 @@ def main():
     if not args.esphome_license or not args.esphome_license.is_file():
         raise SystemExit('--esphome-license is required when distributing firmware')
     build = args.firmware_build.resolve()
+    firmware = out / 'firmware'
     try:
-        project = standalone_build(build)
+        if args.signed_app:
+            from build_signed_factory import stage
+            stage(build, args.signed_app, args.verification_key, firmware)
+            project = json.loads((build/'project_description.json').read_text())
+            # Retain the existing manual OTA download name, but use the verified
+            # signed application, never ESPHome's unsigned firmware.ota.bin.
+            shutil.copyfile(firmware/'guition-480.signed.bin', firmware/'firmware.ota.bin')
+        else:
+            project = standalone_build(build)
+            firmware.mkdir()
+            for name in ['firmware.factory.bin', 'firmware.ota.bin']:
+                source = build / name
+                if not source.is_file() or source.stat().st_size < 100_000:
+                    raise ValueError('Missing or incomplete firmware: ' + name)
+                shutil.copyfile(source, firmware / name)
     except (ValueError, OSError) as error:
         raise SystemExit(str(error))
-    firmware = out / 'firmware'
-    firmware.mkdir()
-    for name in ['firmware.factory.bin', 'firmware.ota.bin']:
-        source = build / name
-        if not source.is_file() or source.stat().st_size < 100_000:
-            raise SystemExit('Missing or incomplete firmware: ' + name)
-        shutil.copyfile(source, firmware / name)
     # Retain upstream license and notice files from the actual dependency trees.
     # Include the entire IDF notice tree because bundled subcomponents differ.
     roots = {'panel': ROOT/'panel', 'sidecar': ROOT/'firmware', 'esp-idf': Path(project['idf_path'])}
@@ -96,6 +108,9 @@ def main():
               'new_install_prompt_erase':True,
               'ks_sidecar':{'kind':'standalone','board':'guition-esp32-s3-4848s040','protocol':1,'first_install_only':True},
               'builds':[{'chipFamily':'ESP32-S3','parts':[{'path':'firmware.factory.bin','offset':0}]}]}
+    if args.signed_app:
+        manifest['version']='signed-standalone-development'
+        manifest['ks_sidecar'].update({'signed_application': True, 'requires_full_erase': True})
     (firmware/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     files=sorted(p for p in firmware.iterdir() if p.is_file())
     (firmware/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))
