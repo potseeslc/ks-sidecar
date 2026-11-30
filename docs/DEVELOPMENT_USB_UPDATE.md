@@ -45,3 +45,28 @@ Verify automatic Wi-Fi reconnect, unchanged certificate fingerprint, retained
 pairing, and authenticated host connection. Then check room states, one explicit
 control action, voice overlay and disconnect behavior. Keep unrelated panels on
 their existing firmware. USB flashing alone is not beta acceptance.
+
+## Signed-development bootstrap (not a routine application update)
+
+The isolated signed-update profile requires a compatible rollback bootloader and
+signed initial application. This changes the bootloader, unlike the ordinary
+application-only procedure above. Do not use a merged factory image on a paired
+panel: it would overwrite settings and recovery selection.
+
+`tools/bootstrap_layout.py` accepts a private ROM backup of addresses 0 through
+0x17fff. It validates the exact five-partition layout, partition MD5, and both
+VALID OTA-selection records with their CRCs. It refuses pending, corrupted, or
+ambiguous records. It emits a plan and **one** inactive selection sector with NEW
+state; it does not access hardware or copy NVS into its output.
+
+The intended sequence is: write and verify the signed candidate in the inactive
+app slot; write and verify the rollback bootloader; write and verify the new
+selection sector last. Preserve the active application's verified recovery image,
+the other selection sector, and the original bootloader backup. Never write NVS,
+partition table, active recovery app, or eFuses during this migration. Validate
+native signature, board/build identity, bootloader configuration and current device
+MAC separately; the layout planner does not verify those requirements.
+
+A boot-selection plan is not rollback acceptance. Record first boot, retained
+Wi-Fi/pairing, host/layout health confirmation, and a deliberate failed-health
+rollback on the actual tester before calling this migration supported.

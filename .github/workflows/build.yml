@@ -23,6 +23,8 @@ jobs:
           key: sidecar-maven-${{ hashFiles('tools/plugin_dependencies.py') }}
       - name: Test dependency retry and integrity
         run: python3 -m unittest discover -s tools -p 'test_dependencies.py'
+      - name: Test inactive-slot bootstrap planning
+        run: python3 -m unittest discover -s tools -p test_bootstrap_layout.py
       - name: Test standalone installer staging guard
         run: python3 -m unittest discover -s tools -p test_site_staging.py
       - name: Build installable plugin
