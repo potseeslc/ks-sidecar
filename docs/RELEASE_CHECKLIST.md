@@ -44,7 +44,8 @@ Verified on `2a1286e` (alpha.23), CI run `46349053019`:
 - [ ] Verify the plugin's real release-download/review/install/health workflow.
 - [ ] Power interruption during update and documented USB recovery on the tester.
 - [x] Host-only reboot and panel-only reset reconnect while the other device stays powered.
-- [ ] Simultaneous cold-start, actual network loss and HA/music outages.
+- [x] Actual 25-second host Wi-Fi outage recovers the authenticated panel connection.
+- [ ] Simultaneous cold-start, panel/router network loss and HA/music outages.
 - [ ] 48-hour mixed-use pilot with measured memory/reconnect behavior and no stuck
   overlays, unwanted action replay or watchdog resets.
 

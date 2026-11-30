@@ -459,3 +459,19 @@ preview/announcement acceptance remains pending.
 The documented voice-text payload has no utterance-bound speaker identity.
 Speaker/color fields remain empty; face recognition is not treated as voice
 identification and no additional camera/face permission is requested.
+
+## Actual host Wi-Fi outage — alpha.24
+
+On 2026-11-29, USB control disabled Wi-Fi on the Game Room tester for 25 seconds
+while the panel remained powered. No WLAN IPv4 address was present during the
+outage. After USB re-enabled Wi-Fi, the host reported a paired protocol 1.1
+connection in 8.6 seconds, with all saved plugin values unchanged. Diagnostics:
+175 KiB internal free, 162 KiB minimum, 128 KiB largest block, 6260 KiB PSRAM free,
+connection count eight, maximum loop gap 185 ms. No credentials were rewritten.
+
+An initial test aborted after three seconds because removing wlan0 returned an
+expected nonzero status to a strict helper; its finally block restored Wi-Fi. The
+25-second test above then completed normally. This verifies transport recovery
+after a real host-side outage, not the panel's offline appearance, touch rejection
+on hardware, router failure, HA outage or simultaneous cold-start. No household
+actions were requested during either test.
