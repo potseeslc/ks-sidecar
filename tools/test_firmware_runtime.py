@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test the real dispatcher against host stubs using the build's pinned cJSON."""
 import json
+import sys
 from pathlib import Path
 import subprocess
 import tempfile
@@ -14,6 +15,6 @@ with tempfile.TemporaryDirectory(prefix='sidecar-runtime-test-') as directory:
                     '-I' + str(root), '-I' + str(root / 'tests/firmware/stubs'), '-I' + str(source.parent),
                     str(root / 'tests/firmware/runtime_test.cpp'),
                     str(root / 'firmware/components/sidecar_runtime/sidecar_runtime.cpp'),
-                    str(target / 'cjson.o'), '-o', str(target / 'runtime-test')], check=True)
+                    str(target / 'cjson.o'), *([] if sys.platform == 'darwin' else ['-lcrypto']), '-o', str(target / 'runtime-test')], check=True)
     subprocess.run([str(target / 'runtime-test')], check=True)
 print('Runtime parsing and dispatch tests passed')

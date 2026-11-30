@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "sidecar_display.h"
 #include "esp_timer.h"
+#include "esp_heap_caps.h"
+#include <cstring>
+#include "src/misc/cache/instance/lv_image_cache.h"
 namespace esphome::sidecar_display {
 static uint64_t now_ms(){return static_cast<uint64_t>(esp_timer_get_time()/1000);}
 lv_obj_t *SidecarDisplay::page_(lv_obj_t *parent,uint32_t color){
@@ -37,7 +40,19 @@ void SidecarDisplay::setup(){
     lv_obj_add_state(button,LV_STATE_DISABLED);
   }
   music_=page_(root_,0x141319);lv_obj_set_style_text_color(music_,lv_color_hex(0xF5F3EF),0);
+  static_assert(LV_COLOR_DEPTH==16,"Sidecar artwork requires RGB565");
+  artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(240*240*2,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+  placeholder_=label_(music_,120,120,240,"No album art");
+  cover_=lv_image_create(music_);lv_obj_set_pos(cover_,120,16);
+  lv_obj_add_flag(cover_,LV_OBJ_FLAG_HIDDEN);
+  artwork_descriptor_.header.magic=LV_IMAGE_HEADER_MAGIC;
+  artwork_descriptor_.header.stride=240*2;
+  artwork_descriptor_.header.cf=LV_COLOR_FORMAT_RGB565;
+  artwork_descriptor_.header.w=240;artwork_descriptor_.header.h=240;
+  artwork_descriptor_.data_size=240*240*2;artwork_descriptor_.data=artwork_pixels_;
   track_=label_(music_,24,280,432,"");artist_=label_(music_,24,360,432,"");
+  lv_obj_set_height(track_,72);lv_label_set_long_mode(track_,LV_LABEL_LONG_DOT);
+  lv_obj_set_height(artist_,48);lv_label_set_long_mode(artist_,LV_LABEL_LONG_DOT);
   voice_=page_(root_,0xF5F3EF);lv_obj_set_style_text_color(voice_,lv_color_hex(0x333136),0);
   auto *scroll=lv_obj_create(voice_);lv_obj_set_pos(scroll,24,56);lv_obj_set_size(scroll,432,252);
   lv_obj_set_style_pad_all(scroll,0,0);lv_obj_set_style_border_width(scroll,0,0);
@@ -61,6 +76,7 @@ void SidecarDisplay::set_connected(bool connected){
   connected_=connected;policy_.connected(connected);
   if(!connected){
     pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
+    clear_artwork();
     level_.reset();level_turn_.clear();
     for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
     if(root_)render_page_();
@@ -173,6 +189,20 @@ void SidecarDisplay::render_level_(){
 bool SidecarDisplay::set_music(const std::string &title,const std::string &artist,bool playing){
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
   policy_.music(playing);lv_label_set_text(track_,title.c_str());lv_label_set_text(artist_,artist.c_str());return true;
+}
+bool SidecarDisplay::set_artwork(const uint8_t *pixels,size_t size){
+  if(!connected_||!cover_||!artwork_pixels_||!pixels||size!=240*240*2)return false;
+  // The descriptor and backing pixels live for the component's entire lifetime.
+  // Main-loop ownership prevents LVGL from drawing while this buffer changes.
+  lv_image_cache_drop(&artwork_descriptor_);
+  std::memcpy(artwork_pixels_,pixels,size);
+  lv_image_set_src(cover_,&artwork_descriptor_);lv_obj_invalidate(cover_);
+  lv_obj_clear_flag(cover_,LV_OBJ_FLAG_HIDDEN);lv_obj_add_flag(placeholder_,LV_OBJ_FLAG_HIDDEN);
+  return true;
+}
+void SidecarDisplay::clear_artwork(){
+  if(cover_)lv_obj_add_flag(cover_,LV_OBJ_FLAG_HIDDEN);
+  if(placeholder_)lv_obj_clear_flag(placeholder_,LV_OBJ_FLAG_HIDDEN);
 }
 void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){

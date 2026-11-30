@@ -3,7 +3,13 @@
 #include "cJSON.h"
 #include <cstring>
 #include <memory>
+#include "esp_heap_caps.h"
+#include "esp_timer.h"
+#include "mbedtls/sha256.h"
 namespace esphome::sidecar_runtime {
+static uint64_t now_ms(){return static_cast<uint64_t>(esp_timer_get_time()/1000);}
+SidecarRuntime::~SidecarRuntime(){if(artwork_pixels_)heap_caps_free(artwork_pixels_);}
+void SidecarRuntime::clear_artwork_(){artwork_.reset();expected_art_.clear();if(display_)display_->clear_artwork();}
 static const cJSON *field(const cJSON *object,const char *name){return cJSON_GetObjectItemCaseSensitive(object,name);}
 static bool text(const cJSON *object,const char *name,size_t limit,std::string &out){
   const auto *item=field(object,name);
@@ -31,7 +37,8 @@ static bool unique_keys(const cJSON *object){
 }
 void SidecarRuntime::loop(){
   const auto active=server_->active_connection();
-  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);}
+  if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
+  if(artwork_.expired(now_ms()))artwork_.reset();
   if(!active)return;
   std::string tile,action;
   if(ready_&&display_->take_tap(tile,action)){
@@ -49,10 +56,10 @@ void SidecarRuntime::loop(){
   if(!server_->take_frame(incoming,message))return;
   if(incoming!=generation_||!server_->current_connection(incoming))return;
   if(!dispatch_(message)){
-    server_->reject_connection(incoming);ready_=false;guard_.reset();display_->set_connected(false);
+    server_->reject_connection(incoming);ready_=false;guard_.reset();display_->set_connected(false);clear_artwork_();
   }
   // A simultaneous network close invalidates even a successfully parsed frame.
-  if(!server_->current_connection(incoming)){ready_=false;display_->set_connected(false);}
+  if(!server_->current_connection(incoming)){ready_=false;display_->set_connected(false);clear_artwork_();}
 }
 bool SidecarRuntime::reply_(const std::string &type,const std::string &session,const std::string &extra){
   if(reply_sequence_>9007199254740991ULL)return false;
@@ -70,7 +77,11 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   if(type=="hello"){
     double protocol;
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\"]"))return false;
+    if(!artwork_pixels_&&display_->artwork_available())
+      artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(sidecar::ArtworkTransfer::BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
+    artwork_supported_=artwork_pixels_&&display_->artwork_available();
+    const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\""+art_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -129,11 +140,39 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     display_->set_level(turn,value->valuedouble);return true;
   }
   if(type=="music"){
-    std::string title,artist;bool playing;
+    std::string title,artist,id;bool playing;
     if(!text(root.get(),"title",128,title)||!text(root.get(),"artist",128,artist)||!boolean(root.get(),"playing",playing))return false;
+    if(field(root.get(),"art_id")&&(!text(root.get(),"art_id",64,id)||(!id.empty()&&!sidecar::ArtworkTransfer::valid_id(id))))return false;
+    if(!playing)id.clear();
+    if(id!=expected_art_){clear_artwork_();expected_art_=id;}
     return display_->set_music(title,artist,playing);
   }
-  // Config/state/artwork/intent support must land before advertising capabilities.
+  if(type=="art_begin"){
+    std::string id,format;double width,height;
+    if(!artwork_supported_||!text(root.get(),"id",64,id)||id!=expected_art_||
+       !text(root.get(),"format",16,format)||format!="rgb565le"||
+       !number(root.get(),"width",width)||!number(root.get(),"height",height)||width!=240||height!=240)return false;
+    return artwork_.begin(id,artwork_pixels_,sidecar::ArtworkTransfer::BYTES,now_ms());
+  }
+  if(type=="art_chunk"){
+    std::string id,data;double offset;
+    if(!artwork_supported_||!text(root.get(),"id",64,id)||id!=expected_art_||
+       !number(root.get(),"offset",offset)||offset>sidecar::ArtworkTransfer::BYTES||
+       !text(root.get(),"data",sidecar::ArtworkTransfer::CHUNK*2,data))return false;
+    return artwork_.append(id,static_cast<size_t>(offset),data,now_ms());
+  }
+  if(type=="art_end"){
+    std::string id;
+    if(!artwork_supported_||!text(root.get(),"id",64,id)||id!=expected_art_||id!=artwork_.id()||!artwork_.complete(now_ms()))return false;
+    unsigned char digest[32];
+    if(mbedtls_sha256(artwork_pixels_,sidecar::ArtworkTransfer::BYTES,digest,0)!=0)return false;
+    static const char hex[]="0123456789abcdef";std::string actual;actual.reserve(64);
+    for(auto b:digest){actual+=hex[b>>4];actual+=hex[b&15];}
+    if(actual!=id)return false;
+    const bool shown=display_->set_artwork(artwork_pixels_,sidecar::ArtworkTransfer::BYTES);
+    artwork_.reset();return shown;
+  }
+  // Unknown frame types are rejected instead of being silently accepted.
   return false;
 }
 }

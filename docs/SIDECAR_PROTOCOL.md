@@ -252,3 +252,21 @@ level frames can run between image chunks. Incomplete transfers restart after
 10 seconds, before the receiver's 15-second assembly expiry. Reconnect starts a
 fresh transfer. The panel runtime and LVGL image ownership are **not yet wired**;
 this checkpoint is host-side implementation, not artwork hardware acceptance.
+
+### Panel artwork receiver (alpha.10 development)
+
+The panel now advertises `art_rgb565` only when both fixed 115,200-byte buffers
+can be allocated in PSRAM. One buffer assembles the image; the other backs the
+LVGL image descriptor for the display component's lifetime. No incomplete image
+is shown. Exact dimensions, RGB565LE format, current expected ID, ordered offsets,
+chunk sizes, expiry and full-raster SHA256 are checked before the display copy.
+Changing `music.art_id`, stopping playback or disconnecting clears the visible
+cover. Missing artwork uses a placeholder. Receiving artwork never changes the
+view priority: voice remains above music.
+
+The LVGL 9 image widget is enabled explicitly through ESPHome code generation.
+Its RGB565 descriptor has a fixed stride, and the image cache is dropped before
+the owned display buffer is replaced on the main thread. The 240px square image
+is shown above bounded title/artist labels on the 480px square panel. Host tests
+use native platform SHA256 to exercise the real dispatcher; firmware uses IDF's
+mbedTLS. Hardware memory measurements and visual acceptance are still pending.

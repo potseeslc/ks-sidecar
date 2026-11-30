@@ -4,6 +4,10 @@
 namespace esphome::sidecar_display {
 class SidecarDisplay {public:
   std::string tap_tile,tap_action,result;
+  bool art_available=true,art_visible=false;int covers=0;
+  bool artwork_available()const{return art_available;}
+  bool set_artwork(const uint8_t*,size_t size){art_visible=true;++covers;return size==240*240*2;}
+  void clear_artwork(){art_visible=false;}
   bool take_tap(std::string &tile,std::string &action){if(tap_tile.empty())return false;tile=tap_tile;action=tap_action;tap_tile.clear();return true;}
   void action_result(const std::string &status){result=status;}
   bool connected=false;int voices=0,music=0;std::string answer;

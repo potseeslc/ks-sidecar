@@ -23,6 +23,9 @@ class SidecarDisplay : public Component {
   bool set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active);
   void set_level(const std::string &turn,double value);
   bool set_music(const std::string &title,const std::string &artist,bool playing);
+  bool artwork_available() const {return artwork_pixels_!=nullptr;}
+  bool set_artwork(const uint8_t *pixels,size_t size);
+  void clear_artwork();
   void show_menu();
   bool take_tap(std::string &tile,std::string &action);
   void action_result(const std::string &status);
@@ -32,7 +35,9 @@ class SidecarDisplay : public Component {
   sidecar::ViewPolicy::View rendered_{sidecar::ViewPolicy::View::CLOCK};
   lv_obj_t *root_{nullptr},*menu_{nullptr},*voice_{nullptr},*music_{nullptr};
   lv_obj_t *heading_{nullptr},*speaker_{nullptr},*command_{nullptr},*answer_{nullptr};
-  lv_obj_t *track_{nullptr},*artist_{nullptr};
+  lv_obj_t *track_{nullptr},*artist_{nullptr},*cover_{nullptr},*placeholder_{nullptr};
+  uint8_t *artwork_pixels_{nullptr};
+  lv_image_dsc_t artwork_descriptor_{};
   std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
   bool connected_{false};
   std::string pending_tile_,tap_tile_,tap_action_,feedback_tile_,feedback_;

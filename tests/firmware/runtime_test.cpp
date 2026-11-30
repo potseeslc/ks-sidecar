@@ -1,5 +1,6 @@
 #include "../../firmware/components/sidecar_runtime/sidecar_runtime.h"
 #include <cassert>
+#include "esp_timer.h"
 using namespace esphome;
 struct Fixture {
   sidecar_server::SidecarServer server;sidecar_display::SidecarDisplay display;sidecar_runtime::SidecarRuntime runtime;
@@ -12,7 +13,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -59,4 +60,36 @@ int main(){
   assert(music.display.music==1&&!music.server.rejected);
   music.server.generation=0;music.runtime.loop();assert(!music.display.connected);
   music.server.generation=2;music.send(voice);assert(music.server.rejected); // fresh hello required
+
+  // Actual SHA256 of a zero-filled 240x240 RGB565 raster, independently computed.
+  const std::string artId="d8b443032200e143b1c49820b6d78c32d519553a3f63a38f48e8bc31da084f0a";
+  auto envelope=[](int seq,const std::string &fields){return "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":"+std::to_string(seq)+","+fields+"}";};
+  auto musicArt=[&](int seq,const std::string &id){return envelope(seq,"\"type\":\"music\",\"title\":\"Track\",\"artist\":\"Artist\",\"playing\":true,\"art_id\":\""+id+"\"");};
+  auto beginArt=[&](int seq,const std::string &id){return envelope(seq,"\"type\":\"art_begin\",\"format\":\"rgb565le\",\"width\":240,\"height\":240,\"id\":\""+id+"\"");};
+  auto endArt=[&](int seq,const std::string &id){return envelope(seq,"\"type\":\"art_end\",\"id\":\""+id+"\"");};
+  auto fillArt=[&](Fixture &f,int seq,const std::string &id){
+    for(size_t offset=0;offset<240*240*2;offset+=8192){
+      size_t bytes=std::min<size_t>(8192,240*240*2-offset);
+      f.send(envelope(seq++,"\"type\":\"art_chunk\",\"id\":\""+id+"\",\"offset\":"+std::to_string(offset)+",\"data\":\""+std::string(bytes*2,'0')+"\""));
+      assert(!f.server.rejected&&!f.display.art_visible);
+    }
+    return seq;
+  };
+  Fixture art;art.hello();art.send(musicArt(1,artId));art.send(beginArt(2,artId));
+  int seq=fillArt(art,3,artId);art.send(endArt(seq++,artId));
+  assert(!art.server.rejected&&art.display.covers==1&&art.display.art_visible);
+  art.send(musicArt(seq++,""));assert(!art.display.art_visible);
+  art.send(beginArt(seq++,artId));assert(art.server.rejected); // stale image after track clear
+  Fixture badHash;badHash.hello();std::string wrong(64,'a');
+  badHash.send(musicArt(1,wrong));badHash.send(beginArt(2,wrong));
+  seq=fillArt(badHash,3,wrong);badHash.send(endArt(seq,wrong));
+  assert(badHash.server.rejected&&badHash.display.covers==0);
+  Fixture incomplete;incomplete.hello();incomplete.send(musicArt(1,artId));incomplete.send(beginArt(2,artId));
+  incomplete.send(endArt(3,artId));assert(incomplete.server.rejected&&incomplete.display.covers==0);
+  Fixture unavailable;unavailable.display.art_available=false;unavailable.hello();
+  assert(unavailable.server.replies.front().find("art_rgb565")==std::string::npos);
+  unavailable.send(musicArt(1,artId));unavailable.send(beginArt(2,artId));assert(unavailable.server.rejected);
+  Fixture expiry;expiry.hello();expiry.send(musicArt(1,artId));expiry.send(beginArt(2,artId));
+  seq=fillArt(expiry,3,artId);sidecar_test_time_us+=15000000;
+  expiry.send(endArt(seq,artId));assert(expiry.server.rejected&&expiry.display.covers==0);
 }

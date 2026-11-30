@@ -4,9 +4,11 @@
 #include "esphome/components/sidecar_server/sidecar_server.h"
 #include "esphome/components/sidecar_display/sidecar_display.h"
 #include "message_guard.h"
+#include "artwork_transfer.h"
 namespace esphome::sidecar_runtime {
 class SidecarRuntime : public Component {
  public:
+  ~SidecarRuntime();
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
   void set_display(sidecar_display::SidecarDisplay *display){display_=display;}
   void loop() override;
@@ -18,7 +20,11 @@ class SidecarRuntime : public Component {
   sidecar::MenuModel menu_;
   uint64_t generation_{0},reply_sequence_{0};
   bool ready_{false};
-  std::string session_;
+  std::string session_,expected_art_;
+  sidecar::ArtworkTransfer artwork_;
+  uint8_t *artwork_pixels_{nullptr};
+  bool artwork_supported_{false};
+  void clear_artwork_();
   uint64_t pending_sequence_{9007199254740992ULL};
   bool reply_(const std::string &type,const std::string &session,const std::string &extra="");
   bool dispatch_(const std::string &message);
