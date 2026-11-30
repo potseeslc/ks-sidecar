@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.19** (e13147a) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.20** (580bdf5) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -27,7 +27,7 @@ The tester now runs plugin **0.2.0-alpha.19** (e13147a) and signed development f
 Installed signed development application SHA-256:
 `d4adf015cfbe7c4ff3f244cf681bcc1371eecba7e01d83fb9855c21a5736485f`.
 Plugin ZIP SHA-256:
-`1b8a3e455b528414dc098ae0975b78a2cece22ceeee4a6973d54f56138c9f1d5`.
+`3f62b510cec4163d05792fd5092277d9bec508c8c2fbcbae41d3b3d96b369bf4`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -351,3 +351,20 @@ Discovery cancellation has been tested, but complete library-thread shutdown
 before plugin stop returns remains an open release check. The JmDNS library has
 its own cleanup waits; the settings timeout does not prove a hard resource-cleanup
 bound. Do not infer release readiness from successful address discovery.
+
+
+## Discovery shutdown acceptance (supersedes alpha.19 gap)
+
+Alpha.20 replaces the JmDNS service with a dnsjava wire codec and a directly owned
+UDP socket. The packaged DEX contains the new codec and no JmDNS classes; the
+corresponding BSD license is included. The Android plugin build and behavior tests
+passed, including malformed/incompatible DNS replies, split response records,
+canceled setup runs and worker termination.
+
+On the actual tester Dot, the new implementation found the Guition panel. Three
+subsequent scans were interrupted by disabling the plugin while the scan was
+active. Android's thread listing confirmed no discovery threads remained after
+each disable (observed command/check latency0.24,0.26 and0.27seconds). The plugin
+was re-enabled after every trial; all saved values remained equal and the paired
+panel reconnected. This closes the observed JmDNS shutdown gap on the tester;
+it does not replace long-duration or other-platform testing.

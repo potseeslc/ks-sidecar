@@ -483,8 +483,8 @@ and a9000-byte packet limit. Close directly closes the owned socket to wake rece
 the setup owner interrupts and joins its single worker before returning from stop.
 Discovery still supplies address hints only; physical certificate pairing remains
 mandatory. The previous JmDNS implementation remains historical acceptance evidence,
-not the current shutdown implementation. Actual Dot acceptance of this revision is
-pending until recorded in SIDECAR_BETA.md.
+not the current shutdown implementation. Actual Dot discovery and three stop-during-scan checks passed; see
+SIDECAR_BETA.md for the measured scope.
 
 Sources: https://www.rfc-editor.org/rfc/rfc6762#section-6.7 and
 https://github.com/dnsjava/dnsjava/tree/v3.6.3 (BSD-3-Clause; packaged license).
