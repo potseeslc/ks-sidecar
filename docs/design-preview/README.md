@@ -1,0 +1,11 @@
+# Sidecar interaction study
+
+Open `index.html` directly, or serve this directory on localhost. No dependencies, network requests, device access or credentials. All state is synthetic; the river illustration is original placeholder artwork.
+
+This is a design proposal, not the deployed LVGL renderer. At desktop widths the screen is 480 × 480 CSS pixels; narrow windows scale it down. The navigation outside the bezel is a preview tool, not part of the firmware interface.
+
+Included: tap-to-open clock; six targets on a three-by-three grid with a spanning Lights tile; light brightness/presets and Back navigation; edge-to-edge music with independent circular playback button; temporary voice overlay that restores the underlying screen. Xbox and room information are illustrative only.
+
+Manual browser verification: clock opens controls; Lights opens submenu; Cozy changes brightness to 25%; music Pause becomes Play; closing voice overlay restores music; tapping artwork opens controls with light state preserved. Visually checked controls and brightness submenu. No firmware or device configuration was modified.
+
+References: https://jtenniswood.github.io/espcontrol/screens/4848s040 and https://jtenniswood.github.io/espcontrol/features/media-cover-art for interaction patterns; https://github.com/firsttris/esphome-room-panel for dark tile/state hierarchy. Implementation and demo illustration are original; no upstream assets or source copied.
