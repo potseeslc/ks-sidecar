@@ -374,7 +374,12 @@ native reboot/persistence tests; physical reboot acceptance is still outstanding
 A host may include `diagnostics` in its hello capabilities. Only that connection
 then receives a `diagnostics` object on heartbeat replies. Existing hosts receive
 the original heartbeat envelope with no added fields. No anonymous diagnostics
-endpoint is introduced. The plugin UI/collector is not implemented yet.
+endpoint is introduced. Plugin alpha.16 requests diagnostics and shows internal
+free/minimum/largest memory, PSRAM free, connection count and maximum loop gap
+in its existing status view. It labels samples stale on disconnect or after 15
+seconds without a new sample, and clears prior samples on a new handshake.
+Only the latest sample is retained; time-series collection and soak reporting are
+not implemented. The diagnostic firmware/plugin pair is not installed yet.
 
 The object contains boot-local integer counters: `uptime_ms`, `internal_free`,
 `internal_min`, `internal_largest`, `psram_free`, `psram_largest`,
