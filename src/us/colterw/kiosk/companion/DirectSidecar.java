@@ -65,7 +65,15 @@ final class DirectSidecar implements Closeable {
         this.address=address;this.pin=pin;this.credential=credential;this.factory=factory;this.clock=clock;
     }
     DirectSidecar(String address,String pin,String credential,SidecarMenu menu){this(address,pin,credential);this.menu=menu;}
-    synchronized String status(){return status;}
+    private Map<String,Long> diagnostics=Collections.emptyMap();
+    private long diagnosticsAt;
+    synchronized String status(){
+        if(diagnostics.isEmpty())return status;
+        if(!ready||clock.getAsLong()-diagnosticsAt>15000)return status+"; diagnostics stale";
+        return status+"; internal "+diagnostics.get("internal_free")/1024+" KiB free (min "+diagnostics.get("internal_min")/1024+
+          ", largest "+diagnostics.get("internal_largest")/1024+"); PSRAM "+diagnostics.get("psram_free")/1024+
+          " KiB free; connections "+diagnostics.get("connections")+"; loop gap max "+diagnostics.get("max_loop_gap_ms")+" ms";
+    }
     synchronized boolean ready(){return ready;}
     void tick(String turn,long turnStartedAt,Map<String,Object> view){tick(turn,turnStartedAt,view,Collections.emptyList());}
     void tick(String turn,long turnStartedAt,Map<String,Object> view,List<Map<String,Object>> states){tick(turn,turnStartedAt,view,states,null);}
@@ -186,11 +194,14 @@ final class DirectSidecar implements Closeable {
                     artSupported=musicSupported&&reply.capabilities.contains("art_rgb565");
                     ackSupported=reply.capabilities.contains("config_ack");
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
-                    ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
+                    diagnostics=Collections.emptyMap();ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
                 }else if("config_ack".equals(reply.type)){
                     if(!ackSupported||!configSent||configAcked||reply.revision!=1)throw new IOException("Unexpected configuration acknowledgement");
                     configAcked=true;status="Paired panel connected (voice and room display)";
                 }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");
+                if(!reply.diagnostics.isEmpty()){
+                    diagnostics=reply.diagnostics;diagnosticsAt=clock.getAsLong();
+                }
                 replySequence=reply.sequence;lastReply=clock.getAsLong();
             }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),"Panel protocol unavailable");}
         }

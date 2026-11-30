@@ -15,6 +15,16 @@ final class SidecarTransportTest {
     }
     static void run()throws Exception {
         String session="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        String metrics="\"diagnostics\":{\"uptime_ms\":1234,\"internal_free\":70000,\"internal_min\":60000,\"internal_largest\":32000,\"psram_free\":6000000,\"psram_largest\":5000000,\"max_loop_gap_ms\":20,\"connections\":1,\"rejected_frames\":0}";
+        String diagnostic="{\"type\":\"heartbeat\",\"session\":\""+session+"\",\"sequence\":1,"+metrics+"}";
+        check(SidecarWire.reply(diagnostic).diagnostics.get("internal_free")==70000);
+        for(String invalid:Arrays.asList(diagnostic.replace("70000","-1"),diagnostic.replace("70000","1.5"),
+            diagnostic.replace("internal_free","unexpected"),diagnostic.replace("heartbeat","hello"),
+            diagnostic.replace("\"rejected_frames\":0","\"connections\":0"),
+            diagnostic.replace(",\"rejected_frames\":0",""))){
+            try{SidecarWire.reply(invalid);throw new AssertionError("Invalid diagnostic accepted");}
+            catch(java.io.IOException expected){}
+        }
         String intent="{\"type\":\"intent\",\"session\":\""+session+"\",\"sequence\":1,\"revision\":1,\"tile\":\"p0t0\",\"action\":\"on\"}";
         check(SidecarIntent.parse(intent).action.equals("on"));
         check(SidecarIntent.parse(intent.replace("\"on\"","\"brightness\",\"value\":30")).value==30);
@@ -68,8 +78,10 @@ final class SidecarTransportTest {
         clock.set(1100);direct.tick("new",1100,view);check(first.sent.size()==2&&first.sent.get(1).contains("\"type\":\"voice\""));
         direct.tick("new",1100,view);check(first.sent.size()==2); // coalesced unchanged text
         clock.set(4100);direct.tick("new",1100,view);check(first.sent.get(2).contains("heartbeat"));
-        first.listener.message("{\"type\":\"heartbeat\",\"session\":\""+realSession+"\",\"sequence\":1}");
+        first.listener.message(diagnostic.replace(session,realSession));
+        check(direct.status().contains("68 KiB free")&&!direct.status().contains("stale"));
         clock.set(14100);direct.tick("new",1100,view);check(first.closed&&!direct.ready());
+        check(direct.status().contains("diagnostics stale"));
         first.listener.message(hello.replace(session,realSession));check(!direct.ready()); // late generation
         direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==1);
         List<Fake> clockConnections=new ArrayList<>();clock.set(1000);

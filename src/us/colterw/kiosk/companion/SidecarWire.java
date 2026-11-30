@@ -12,6 +12,7 @@ final class SidecarWire {
     static final class Reply {
         String type,session;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
         final Set<String> capabilities=new HashSet<>();
+        Map<String,Long> diagnostics=Collections.emptyMap();
     }
     static String string(JsonReader r,int limit)throws IOException {
         if(r.peek()!=JsonToken.STRING)throw new IOException("Expected string");
@@ -39,6 +40,7 @@ final class SidecarWire {
                 case "width":result.width=integer(r);break;
                 case "height":result.height=integer(r);break;
                 case "revision":result.revision=integer(r);break;
+                case "diagnostics":result.diagnostics=diagnostics(r);break;
                 case "capabilities":
                     r.beginArray();
                     while(r.hasNext())if(result.capabilities.size()>=16||!result.capabilities.add(string(r,32)))throw new IOException("Capabilities limit");
@@ -48,13 +50,25 @@ final class SidecarWire {
         }
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(result.type==null||result.session==null||!result.session.matches("[a-f0-9]{32}")||result.sequence<0)throw new IOException("Missing envelope");
+        if(!result.diagnostics.isEmpty()&&!"heartbeat".equals(result.type))throw new IOException("Diagnostics outside heartbeat");
         return result;
+    }
+    static Map<String,Long> diagnostics(JsonReader r)throws IOException {
+        Set<String> expected=new HashSet<>(Arrays.asList("uptime_ms","internal_free","internal_min","internal_largest","psram_free","psram_largest","max_loop_gap_ms","connections","rejected_frames"));
+        Map<String,Long> values=new LinkedHashMap<>();r.beginObject();
+        while(r.hasNext()){
+            String name=r.nextName();
+            if(!expected.remove(name))throw new IOException("Unknown or repeated diagnostic");
+            values.put(name,integer(r));
+        }
+        r.endObject();if(!expected.isEmpty())throw new IOException("Incomplete diagnostics");
+        return Collections.unmodifiableMap(values);
     }
     static String envelope(String type,String session,long sequence)throws IOException {
         if(!session.matches("[a-f0-9]{32}")||sequence<0||sequence>MAX_SEQUENCE)throw new IOException("Invalid envelope");
         return "{\"type\":\""+type+"\",\"session\":\""+session+"\",\"sequence\":"+sequence;
     }
-    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\"]}";}
+    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\",\"diagnostics\"]}";}
     static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
     static String result(String session,long sequence,long intentSequence,String status)throws IOException {
         if(intentSequence<0||intentSequence>MAX_SEQUENCE||!Arrays.asList("accepted","failed","unavailable").contains(status))throw new IOException("Invalid result");
