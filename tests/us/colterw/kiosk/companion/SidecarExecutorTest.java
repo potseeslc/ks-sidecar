@@ -54,6 +54,22 @@ final class SidecarExecutorTest {
         PluginTest.check(Boolean.TRUE.equals(paused.get("active"))&&Boolean.FALSE.equals(paused.get("playing"))&&"Paused song".equals(paused.get("title")),"paused view keeps title and resume control");
         PluginTest.check(Boolean.TRUE.equals(paused.get("can_play"))&&Boolean.FALSE.equals(paused.get("can_volume")),"unsupported controls disabled");
 
+        projection.apply(PluginTest.m("a",PluginTest.m("media_player.selected",PluginTest.m("s","playing","a",PluginTest.m(
+            "supported_features",16385,"media_content_id","library://track/1","media_title","Test song","entity_picture","/cover.jpg")))));
+        projection.apply(PluginTest.m("c",PluginTest.m("media_player.selected",PluginTest.m("+",PluginTest.m("s","idle")))));
+        Map<String,Object> loadedIdle=projection.music("media_player.selected");
+        PluginTest.check(Boolean.TRUE.equals(loadedIdle.get("active"))&&Boolean.FALSE.equals(loadedIdle.get("playing"))
+            &&"Test song".equals(loadedIdle.get("title")),"idle with a resumable loaded track keeps artwork eligible and shows Play");
+        for(String state:Arrays.asList("off","unavailable","unknown")){
+            projection.apply(PluginTest.m("c",PluginTest.m("media_player.selected",PluginTest.m("+",PluginTest.m("s",state)))));
+            PluginTest.check(Boolean.FALSE.equals(projection.music("media_player.selected").get("active")),"inactive player cannot keep stale cover");
+        }
+        projection.apply(PluginTest.m("c",PluginTest.m("media_player.selected",PluginTest.m("+",PluginTest.m("s","idle"),"-",PluginTest.m("a",Arrays.asList("media_content_id"))))));
+        PluginTest.check(Boolean.FALSE.equals(projection.music("media_player.selected").get("active")),"idle without a loaded track clears cover");
+        projection.apply(PluginTest.m("a",PluginTest.m("media_player.selected",PluginTest.m("s","idle","a",PluginTest.m(
+            "supported_features",0,"media_content_id","library://track/1","media_title","Test song")))));
+        PluginTest.check(Boolean.FALSE.equals(projection.music("media_player.selected").get("active")),"idle without resume support stays inactive");
+
         SidecarIntent dim=SidecarIntent.parse("{\"type\":\"intent\",\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":3,\"revision\":1,\"tile\":\"p0t0\",\"action\":\"brightness\",\"value\":35}");
         executor.begin(dim,menu,valid::get,results::add);
         executor.event("ks.ha.subscription."+host.key,PluginTest.m("type","event","event",PluginTest.m("a",PluginTest.m("light.test",PluginTest.m("s","on","a",PluginTest.m("supported_color_modes",Arrays.asList("onoff")))))));

@@ -9,7 +9,7 @@ final class SidecarStates {
     private final Map<String,Map<String,Object>> states=new HashMap<>();
     private static final Set<String> ATTRS=new HashSet<>(Arrays.asList(
         "supported_color_modes","unit_of_measurement","brightness","supported_features","media_title","media_artist",
-        "entity_picture","media_album_name","volume_level","media_duration","media_position"));
+        "media_content_id","entity_picture","media_album_name","volume_level","media_duration","media_position"));
     SidecarStates(SidecarMenu menu){this(menu,"");}
     SidecarStates(SidecarMenu menu,String player){
         allowed=new HashSet<>(menu.bindings().values());
@@ -22,9 +22,15 @@ final class SidecarStates {
     synchronized Map<String,Object> music(String player){
         Map<String,Object> state=get(player),result=new LinkedHashMap<>();
         boolean playing="playing".equals(state.get("state"));
-        boolean active=playing||"paused".equals(state.get("state"));
-        boolean available=!state.isEmpty()&&!"unavailable".equals(state.get("state"))&&!"unknown".equals(state.get("state"));
+        // Some HA players report idle when their transport is paused. A retained
+        // track with resume support still has media to display; off/unavailable
+        // and an empty idle player must not retain artwork.
         long features=state.get("supported_features") instanceof Number?((Number)state.get("supported_features")).longValue():0;
+        boolean loadedIdle="idle".equals(state.get("state"))&&(features&16384)!=0
+            &&!SidecarWire.clean(state.get("media_content_id"),256).isEmpty()
+            &&!SidecarWire.clean(state.get("media_title"),128).isEmpty();
+        boolean active=playing||"paused".equals(state.get("state"))||loadedIdle;
+        boolean available=!state.isEmpty()&&!"unavailable".equals(state.get("state"))&&!"unknown".equals(state.get("state"));
         result.put("playing",playing);result.put("active",active);result.put("available",available);
         result.put("can_play",available&&(features&16384)!=0);result.put("can_pause",available&&(features&1)!=0);
         result.put("can_previous",available&&(features&16)!=0);result.put("can_next",available&&(features&32)!=0);

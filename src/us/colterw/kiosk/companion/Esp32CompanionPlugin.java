@@ -171,9 +171,9 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                 if(direct!=null){
                     actions.tick();
                     Map<String,Object> music=tileStates.music(musicPlayer);
-                    boolean playing=Boolean.TRUE.equals(music.get("active"));
+                    boolean hasMedia=Boolean.TRUE.equals(music.get("active"));
                     ArtworkWorker.Image image=artwork.update(artworkBase,
-                        playing?Conversation.text(tileStates.get(musicPlayer).get("entity_picture"),2048):"",
+                        hasMedia?Conversation.text(tileStates.get(musicPlayer).get("entity_picture"),2048):"",
                         musicPlayer,music.get("title")+"\n"+music.get("artist"));
                     direct.music(music,image);
                     direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
