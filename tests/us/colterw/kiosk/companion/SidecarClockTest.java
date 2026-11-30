@@ -13,6 +13,6 @@ final class SidecarClockTest {
         for(Map<String,Object> invalid:Arrays.asList(PluginTest.m("timeZone","Not/AZone"),PluginTest.m("screenBrightness",0),PluginTest.m("screenBrightness",Double.NaN),PluginTest.m("screenBrightness",2.5),PluginTest.m("nightStart","24:00"),PluginTest.m("nightEnd","06:00junk"))){
             try{new SidecarClock(invalid);throw new AssertionError("invalid clock accepted");}catch(IllegalArgumentException expected){}
         }
-        PluginTest.check(SidecarWire.clock("test",1,winter).contains("\"utc_offset\":-25200"),"signed offset wire encoding");
+        PluginTest.check(SidecarWire.clock("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",1,winter).contains("\"utc_offset\":-25200"),"signed offset wire encoding");
     }
 }
