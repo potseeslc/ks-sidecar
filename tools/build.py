@@ -52,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='kiosk-plugin-') as temp:
     for folder in (sdk_classes, classes, dex):
         folder.mkdir()
     dependency_classes = temp / 'dependency-classes'
-    dependency_resources = unpack_classes(dependency_jars, dependency_classes)
+    unpack_classes(dependency_jars, dependency_classes)
     # The overlay classes use Android views, so the SDK compiles against the platform too.
     subprocess.run([java_tool('javac'), '--release', '8', '-cp', str(platform), '-d', str(sdk_classes), *map(str, sorted((ROOT / 'sdk/src').rglob('*.java')))], check=True)
     sdk_jar = out / 'kiosk-plugin-sdk-1.jar'
@@ -66,10 +66,12 @@ with tempfile.TemporaryDirectory(prefix='kiosk-plugin-') as temp:
         info.external_attr = 0o644 << 16
         archive.writestr(info, data)
     with zipfile.ZipFile(jar, 'w', zipfile.ZIP_DEFLATED) as archive:
-        for name, data in sorted(dependency_resources.items()):
-            add(archive, name, data)
         for file in sorted(dex.glob('*.dex')):
             add(archive, file.name, file.read_bytes())
+    with zipfile.ZipFile(jar) as archive:
+        names = archive.namelist()
+        if not names or any(not name.startswith('classes') or not name.endswith('.dex') or '/' in name for name in names):
+            raise SystemExit('Kiosk requires a DEX-only plugin.jar')
     package = out / f"{manifest['id']}-{manifest['version']}.zip"
     expanded = len(manifest_bytes) + jar.stat().st_size + (plugin / 'LICENSE').stat().st_size + sum(file.stat().st_size for _, file in assets)
     if expanded > MAX_PACKAGE_BYTES:
