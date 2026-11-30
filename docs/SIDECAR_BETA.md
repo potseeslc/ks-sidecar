@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.15** and firmware with the **typography fallback update**.
+The tester now runs plugin **0.2.0-alpha.16** and firmware source **b034c97** (including the typography fix and diagnostics).
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -22,12 +22,12 @@ The tester now runs plugin **0.2.0-alpha.15** and firmware with the **typography
 | Typography | Curly apostrophes/quotes, common dashes, ellipses and nonbreaking spaces render through a presentation-only fallback to bundled glyphs. Other Unicode is preserved but full font coverage is not claimed; physical confirmation pending. |
 | Recovery | Previous application read validated internally and by a separate device digest; rollback image retained privately. Interrupted-update recovery remains untested. |
 | Distribution | Standalone browser setup guide and wrong-board/bundle guards tested; clean first-install acceptance, signed OTA and release packaging remain unfinished. |
-| Pilot | Memory measurements, loss/restart scenarios and 48-hour mixed-use soak remain required. |
+| Pilot | Live initial metrics received: 176 KiB internal free, 175 KiB internal low-water mark, 136 KiB largest internal block, 6265 KiB PSRAM free, maximum loop gap 136 ms. These are startup samples, not a soak or load test; loss/restart scenarios and 48-hour mixed-use soak remain required. |
 
 Latest firmware SHA-256:
-`222ca846990d64ec13ce74139fee3def5730eb73af1c25d1c8183d84f9965d79`.
+`6f45baf64b73f59a56b00e12ccaeaa2b1a6dec7de369d766a9d2d4416879de6c`.
 Plugin ZIP SHA-256:
-`05f6663da003c08c02e34334b30b8f8f728e08df74f96ce3adc7c6ba8b41aa40`.
+`3281acfdc8c4497464ccac7167ae933e16ae63109d20732e72bd7f821d55dfc1`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 

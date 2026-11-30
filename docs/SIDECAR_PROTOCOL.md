@@ -379,7 +379,8 @@ free/minimum/largest memory, PSRAM free, connection count and maximum loop gap
 in its existing status view. It labels samples stale on disconnect or after 15
 seconds without a new sample, and clears prior samples on a new handshake.
 Only the latest sample is retained; time-series collection and soak reporting are
-not implemented. The diagnostic firmware/plugin pair is not installed yet.
+not implemented. The diagnostic firmware/plugin pair is installed on the tester
+and the first live samples have been received; sustained stability is unverified.
 
 The object contains boot-local integer counters: `uptime_ms`, `internal_free`,
 `internal_min`, `internal_largest`, `psram_free`, `psram_largest`,
