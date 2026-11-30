@@ -265,3 +265,20 @@ not yet validate the plugin's release-download/settings path, actual power loss,
 idle-transfer timeout, or controlled boot-health rollback. After the tests,
 internal free memory was174KiB, minimum147KiB, largest block128KiB; max observed
 loop gap279ms. This is a short test, not a soak result.
+
+## Correct-key wireless receiver update
+
+The pinned test client transferred the complete correctly signed application,
+received `verified`, requested reboot and received `rebooting`. The normal plugin
+then reconnected and restored the layout. Seven samples over about90seconds stayed
+connected; free internal memory settled at174KiB, minimum162KiB, largest128KiB,
+PSRAM6261KiB and max loop gap140ms.
+
+A fresh authenticated heartbeat reported the expected ELF digest and `valid`.
+An independent ROM read then verified both selection CRCs: app0 sequence5 VALID
+and app1 sequence4 VALID. This proves the wireless transfer, slot switch and
+postboot health confirmation. Both slots now contain valid signed development
+firmware, restoring an on-device rollback candidate. Certificate/pairing remained
+unchanged. This test used the private protocol harness, **not the plugin settings
+release-download workflow**. Controlled failed-health rollback and the remaining
+beta gates are still open.
