@@ -1,0 +1,59 @@
+# Firmware update design — implementation in progress
+
+Use Espressif's RSA-3072/PSS application signature format and verification, not a
+new signature scheme. Updates travel through the paired, pinned TLS connection.
+An authenticated host may request an update, but authentication alone must never
+make an unsigned or incorrectly signed image installable.
+
+## Verified stack constraints
+
+The pinned build is ESPHome 2026.11.1 with ESP-IDF 5.5.6. Current deployed firmware
+has neither signed application verification nor bootloader rollback enabled.
+Its partition table already has two application slots, each 0x6f0000 bytes.
+Application-only USB updates do not replace the bootloader.
+
+IDF supports signed application verification without hardware Secure Boot. In
+that mode, its update verifier trusts the first signature block of the running
+application. The initial application must therefore be signed too. An unsigned
+image compiled to require signatures can abort at startup. No hardware Secure
+Boot, flash encryption, eFuse anti-rollback or irreversible fuse changes are part
+of this development plan.
+
+Rollback requires a rollback-capable bootloader and application confirmation.
+The current ESPHome HAL immediately confirms the image unless USE_OTA_ROLLBACK
+is set. Its supported rollback setting also requires OTA and safe_mode; bypassing
+that validation with one SDK flag would give misleading protection. The updater
+must verify this complete configuration and its health-confirmation behavior.
+
+## Implementation sequence
+
+1. Sign and verify application artifacts using espsecure, keeping private signing
+   keys outside the repository. `tools/sign_firmware.py` is this first step.
+2. Add an isolated recovery-capable firmware profile and a custom OTA platform
+   using the maintained ESPHome/IDF application-update backend. No generic LAN
+   upload server, bootloader OTA or partition-table OTA is exposed.
+3. Accept only one bounded update over the current authenticated session. Bind
+   image size, board/protocol compatibility, digest and transfer offsets to that
+   session; reject replay, concurrent updates and overlong/stalled transfers.
+4. Write only the inactive application partition. Verify signature and image
+   integrity before selecting it for boot. Abort on connection loss or failure;
+   never overwrite the running slot, Wi-Fi, pairing or cached settings.
+5. Bootstrap the tester's signed application and compatible bootloader through
+   a documented USB migration, preserving settings and the verified rollback
+   image. Do not deploy an unsigned signing-required build.
+6. Test invalid signatures, incorrect keys, truncation, disconnect/power loss,
+   failed first boot, healthy confirmation, settings preservation and USB recovery.
+7. Add plugin update discovery, explicit installation action, progress and result
+   reporting. Publish only compatible, signed, checksum/provenance-bearing bundles.
+
+A publisher key and its backup/rotation policy must be established before public
+release. Test keys are disposable and never become release trust anchors. A
+signed binary alone does not prove transport, rollback or release readiness.
+
+## Sources
+
+- [IDF 5.5: signed verification without hardware Secure Boot](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32s3/security/secure-boot-v2.html#signed-app-verification-without-hardware-secure-boot)
+- [IDF 5.5: OTA and rollback](https://docs.espressif.com/projects/esp-idf/en/v5.5/esp32s3/api-reference/system/ota.html)
+- Pinned ESPHome source: `components/esp32/hal.cpp`, `components/esp32/__init__.py`,
+  `components/safe_mode/safe_mode.cpp`, and `components/ota/ota_backend_esp_idf.*`.
+- Local resolved sdkconfig and `firmware/partitions.csv` confirm the current build.

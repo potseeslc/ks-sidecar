@@ -90,6 +90,8 @@ jobs:
         run: esphome config firmware/guition-480.yaml
       - name: Compile standalone board foundation
         run: esphome compile firmware/guition-480.yaml
+      - name: Test application signing with disposable keys
+        run: python3 tools/test_sign_firmware.py firmware/.esphome/build/espcontrol-4848s040/build/firmware.ota.bin
       - name: Test real JSON dispatcher with firmware cJSON
         run: python3 tools/test_firmware_runtime.py
       - name: Verify TLS server support in resolved firmware
