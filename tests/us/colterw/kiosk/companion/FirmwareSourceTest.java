@@ -5,7 +5,7 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicLong;
 final class FirmwareSourceTest {
-    static final class Reply extends HttpURLConnection {
+    static class Reply extends HttpURLConnection {
         final byte[] body;boolean disconnected;
         Reply(URI uri,byte[] body)throws Exception{super(uri.toURL());this.body=body;}
         public void disconnect(){disconnected=true;}
