@@ -235,7 +235,7 @@ void SidecarDisplay::home_tap_(lv_event_t *event){
     }
     return;
   }
-  if(target==self->home_buttons_[6]){self->policy_.open_music();return;}
+  if(target==self->home_buttons_[6]){self->policy_.open_music(now_ms());return;}
   if(target==self->home_buttons_[7]){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
   if(target==self->home_buttons_[8]){lv_obj_clear_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);return;}
   if(self->pages_.empty()||!self->connected_||!self->pending_tile_.empty())return;
@@ -365,7 +365,7 @@ void SidecarDisplay::render_level_(){
 bool SidecarDisplay::set_music(const std::string &title,const std::string &artist,bool playing){
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
   if(title!=music_title_||artist!=music_artist_){music_title_=title;music_artist_=artist;track_until_=now_ms()+3000;}
-  policy_.music(playing);set_display_text(track_,title.c_str());set_display_text(artist_,artist.c_str());return true;
+  set_display_text(track_,title.c_str());set_display_text(artist_,artist.c_str());return true;
 }
 const sidecar::Tile *SidecarDisplay::detail_tile_() const {
   for(const auto &page:pages_)for(const auto &tile:page.tiles)if(tile.id==detail_id_)return &tile;
@@ -413,7 +413,7 @@ void SidecarDisplay::detail_event_(lv_event_t *event){
   self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();
 }
 void SidecarDisplay::set_media_controls(const sidecar::MediaControls &controls){
-  media_controls_=controls;policy_.music(controls.active);if(root_)render_media_();
+  media_controls_=controls;policy_.music(controls.active,controls.playing,now_ms());if(root_)render_media_();
 }
 void SidecarDisplay::render_media_(){
   if(!media_play_)return;
@@ -436,7 +436,7 @@ void SidecarDisplay::media_tap_(lv_event_t *event){
   else if(target==self->media_play_)action=self->media_controls_.playing?"pause":"play";
   else if(target==self->media_volume_){action="volume";value=lv_slider_get_value(self->media_volume_)/100.0;}
   if(!self->media_controls_.allows(action,value))return;
-  if(target==self->media_play_)self->policy_.open_music();
+  if(target==self->media_play_)self->policy_.open_music(now_ms());
   else self->show_menu();
   self->pending_tile_=self->tap_tile_="music";self->tap_action_=action;self->tap_value_=value;
   self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_media_();self->render_page_();
