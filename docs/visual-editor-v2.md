@@ -1,53 +1,79 @@
 # Visual editor and layout version 2
 
-This is an implementation checkpoint, not a deployed device feature.
+The editor is served by the Kiosk Satellite plugin on the Dot, at
+`http://<dot-ip>:2325/`. Enable **Visual editor** in plugin settings and copy the
+address into a browser on the same LAN. Sign in with that Dot's existing Kiosk
+Remote Admin password. The editor's session stays in browser memory only.
 
-## User experience
+## Configure a screen
 
-The plugin will display a copyable local editor address. The editor follows
-[ESPControl](https://github.com/jtenniswood/espcontrol)'s preview-and-settings pattern.
-Each page has either six (2×3) or nine (3×3) user-owned positions. No position is
-reserved. Select a tile type, choose its entity and options, then save; drag or
-use Move to swap positions. Subpage tiles replace arrow-based navigation.
-Screensavers are optional: None, Clock, Music artwork, or Clock / music artwork.
-None leaves controls visible. Music remains accessible through a media tile.
+1. Sign in to load the saved layout. On first use, existing room bindings are
+   migrated into an editable draft without changing the screen.
+2. Choose six (2×3) or nine (3×3) positions per page. Click a tile to edit it.
+   Choose its type, entity, label and colors, then **Save tile**. Drag to swap
+   positions, or use **Move** and click a destination.
+3. Add pages and use **Subpage** tiles for navigation. All positions are
+   user-owned. Include a return link in submenus. Up to three pages are supported.
+4. Choose an optional screensaver: None, Clock, Music artwork, or Clock / music
+   artwork. None keeps controls visible. The idle timeout is 10–3600 seconds.
+5. **Apply to screen** saves the layout on the Dot and waits for the panel's
+   acknowledgment. A timeout says it was saved but not confirmed; it does not
+   claim success. Use Export/Import for a portable layout backup.
 
-## Implemented in this checkpoint
+Every layout change uses the existing paired connection; it does not require
+another firmware flash. Wi-Fi and pairing are separate from layout storage.
 
-- Standalone dark visual editor with all 28 primary ESPControl catalog entries.
-- Editable positions, page management, grid selection, submenu links, import/export.
-- Versioned document validation, bounded fields/options, safe grid reduction.
-- Legacy migration that preserves entity order and reachability of all three pages.
-- Device capability checker that rejects unsupported versions and tile types.
-- Browser verification of tile editing/moving, guarded grid reduction and None mode.
+## Supported controls in this beta
 
-Run `python3 -m http.server 18768 --bind 127.0.0.1 --directory editor` from the
-repository, then open http://127.0.0.1:18768/. Run tests with
-`node --test tests/editor/*.test.mjs`.
+- Lights: on/off and brightness detail controls when supported by the entity.
+- Switches: light/switch entities, explicit on/off actions.
+- Actions: scenes and scripts.
+- Sensors, presence and door/window status.
+- Media: full-screen artwork or playback controls for the plugin's selected
+  music player; read-only status for other players, such as a console.
+- Subpage navigation, six/nine-position grids and tile colors.
 
-## Remaining implementation
+The complete ESPControl catalog remains visible, but unsupported types are
+unavailable after connecting. Advanced type-specific options and custom icons
+are not supported yet; icons use Auto. This is not full ESPControl feature parity.
+Camera, climate, covers, locks, timers, arbitrary webhooks and internal relay
+controls have no implemented renderer/action contract in this beta.
 
-1. Host the editor on the Dot with authenticated, bounded layout APIs and the
-   copyable address in plugin settings. Never expose HA credentials to the editor.
-2. Add a real HA entity/icon picker and type-specific preview widgets. Current
-   preview symbols are placeholders; the catalog does not imply runtime parity.
-3. Negotiate layout version 2 and tile capabilities. Validate on the host and ESP32
-   independently, apply atomically, and retain the last working layout on failure.
-4. Expand panel storage/rendering to nine configurable positions, typed detail
-   controls, submenu navigation and optional screensaver policy.
-5. Implement and test every advertised tile's state and action behavior. Keep
-   service dispatch explicitly allowlisted. Do not enable a tile merely because
-   its catalog entry exists.
-6. Verify real hardware, reboot persistence, pause/art retention, voice overlay
-   priority and unchanged Wi-Fi before enabling Apply or publishing a release.
+## Compatibility and safety
 
-The preview's Apply button is intentionally disabled. No new editor code is in
-an installable plugin or panel firmware yet. Imported configuration is a draft;
-export it to retain it. The three-page limit remains the current panel limit.
+The host validates the versioned document and only sends display data, never HA
+entity credentials, to the panel. Firmware advertises `layout_v2`; the editor
+won't apply to older firmware. Both sides validate bounds. The panel persists the
+validated layout before acknowledgment and uses a separate NVS record from legacy
+menus, Wi-Fi and pairing. Old menus remain readable during migration.
+
+The editor exposes only static assets, login, layout and entity-picker endpoints.
+It binds port 2325, accepts private/loopback clients, checks numeric local Host and
+same-origin writes, and verifies bearer sessions through Kiosk Remote Admin.
+It has bounded requests, timeouts and a fixed worker pool. No arbitrary command
+proxy or HA token is exposed. Like Kiosk's LAN HTTP admin endpoint, this endpoint
+is intended for a trusted LAN; do not publish it to the internet. Disable the
+editor setting to close its listener.
+
+A per-configuration random revision prevents stale editor tabs from overwriting
+newer layouts, including after plugin restarts. Saved plugin settings retain
+unrelated values and secrets.
+
+## Development and validation
+
+Run a disconnected draft preview with:
+`python3 -m http.server 18768 --bind 127.0.0.1 --directory editor`.
+
+Tests include Java host schema/action validation, JavaScript grid/migration
+validation, firmware menu persistence and display policy, and raw JSON dispatch
+of three full nine-tile pages. CI builds the Android plugin and ESP32 firmware.
+Physical touch/layout appearance still needs hardware verification when changing
+renderers; a protocol acknowledgment is not a visual test.
 
 ## Licensing
 
-`editor/catalog.json` derives from ESPControl at
-`dd159ce2df6b88bea33a3e7919df206762442ae6`. The editor directory includes its
-PolyForm Noncommercial license and required notice; see `editor/NOTICE`.
-Do not describe the combined deliverable as wholly Apache-2.0.
+The editor follows [ESPControl](https://github.com/jtenniswood/espcontrol)'s
+preview-and-settings pattern. `editor/catalog.json` derives from revision
+`dd159ce2df6b88bea33a3e7919df206762442ae6`. The editor directory and firmware
+include PolyForm Noncommercial licensing and required notices. The Android Java
+plugin remains Apache-2.0; its combined package declares both licenses.
