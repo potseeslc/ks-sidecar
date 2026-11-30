@@ -3,7 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 namespace esphome::ota {
-class OTAComponent {public:virtual ~OTAComponent()=default;};
+class OTAComponent {public:virtual ~OTAComponent()=default;template<class F> void set_timeout(unsigned,F fn){fn();}};
 constexpr int OTA_RESPONSE_OK=0;
 inline int begins=0,writes=0,ends=0,selected=0,aborts=0;
 inline bool valid_signature=true;

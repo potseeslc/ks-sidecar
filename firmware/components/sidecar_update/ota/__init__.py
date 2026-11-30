@@ -14,6 +14,8 @@ async def to_code(config):
     obj = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(obj, config)
     await ota_to_code(obj, config)
+    runtime = await cg.get_variable(config['runtime'])
+    cg.add(runtime.set_update_sink(obj))
 
     health = cg.new_Pvariable(config['health_id'])
     await cg.register_component(health, config)

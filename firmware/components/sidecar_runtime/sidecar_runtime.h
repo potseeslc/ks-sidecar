@@ -7,6 +7,8 @@
 #include "artwork_transfer.h"
 #include "clock_policy.h"
 #include "stored_menu.h"
+#include "update_transfer.h"
+#include <memory>
 #include "esphome/core/preferences.h"
 namespace esphome::sidecar_runtime {
 class SidecarRuntime : public Component {
@@ -17,13 +19,16 @@ class SidecarRuntime : public Component {
   bool forget_menu();
   std::string clock_text(uint64_t fallback) const;
   unsigned backlight_percent(uint64_t fallback) const;
+  void set_update_sink(sidecar::UpdateSink *sink){update_sink_=sink;update_=std::make_unique<sidecar::UpdateTransfer>(*sink);}
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
   void set_display(sidecar_display::SidecarDisplay *display){display_=display;}
   void loop() override;
-  std::string status_text() const {return !ready_?"Waiting for your Kiosk Satellite":menu_.pages().empty()?"Connected · no room pages":"Connected · tap Room controls";}
+  std::string status_text() const {return update_&&update_->committed()?"Update verified - restart pending":update_&&update_->active()?"Receiving firmware update":!ready_?"Waiting for your Kiosk Satellite":menu_.pages().empty()?"Connected · no room pages":"Connected · tap Room controls";}
  protected:
   sidecar_server::SidecarServer *server_{nullptr};
   sidecar_display::SidecarDisplay *display_{nullptr};
+  sidecar::UpdateSink *update_sink_{nullptr};
+  std::unique_ptr<sidecar::UpdateTransfer> update_;
   sidecar::EnvelopeGuard guard_;
   sidecar::ClockPolicy clock_;
   struct StoredClock {uint32_t version{1};sidecar::ClockConfig config;};

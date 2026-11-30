@@ -15,6 +15,7 @@ class UpdateSink {
   virtual bool write(const uint8_t *data, size_t size) = 0;
   virtual bool finish(const std::string &sha256) = 0;
   virtual void abort() = 0;
+  virtual void reboot() {}
 };
 class UpdateTransfer {
  public:

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 #include "native_update.h"
 #include <cstring>
+#include "esphome/core/application.h"
 #if !defined(CONFIG_SECURE_SIGNED_APPS_NO_SECURE_BOOT) || !defined(CONFIG_SECURE_SIGNED_ON_UPDATE_NO_SECURE_BOOT)
 #error "Sidecar updates require native signed application verification"
 #endif
@@ -36,6 +37,9 @@ bool NativeUpdate::finish(const std::string &expected){
   // IDF validates the signature before the backend selects the inactive slot.
   if(backend_->end()!=ota::OTA_RESPONSE_OK){abort();return false;}
   committed_=true;backend_.reset();return true;
+}
+void NativeUpdate::reboot(){
+  if(committed_&&!reboot_scheduled_){reboot_scheduled_=true;set_timeout(500,[]{App.safe_reboot();});}
 }
 void NativeUpdate::abort(){
   if(backend_){backend_->abort();backend_.reset();}

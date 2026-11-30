@@ -131,3 +131,16 @@ Boundary tests cover continuous health, stale/unconfigured runtime, interruption
 long scheduling gap, backwards clock, deadline precedence and terminal decisions.
 The isolated profile compiled with this component; real pending boot confirmation
 and rollback remain untested. No signed profile has been installed.
+
+## Authenticated receiver checkpoint
+
+The development OTA component now attaches its sink to SidecarRuntime. Only that
+profile advertises `signed_ota`; it routes bounded `update_*` messages after the
+normal authenticated hello and layout setup. Partial work aborts on connection
+loss, bad frames or deadlines; ordinary controls are suspended during the upload.
+The native adapter schedules a single safe reboot only after verified commit and
+an explicit reboot request. See the protocol document for wire fields.
+
+This replaces the earlier no-handler checkpoint, but does not make the firmware
+ready to install: the host upload implementation, signed initial application and
+rollback-capable USB migration bundle, plus real update/failure tests are pending.

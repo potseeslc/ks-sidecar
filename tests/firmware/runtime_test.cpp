@@ -9,7 +9,42 @@ struct Fixture {
   void hello(){send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1})");}
 };
 std::string message(const std::string &fields){return "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":1,"+fields+"}";}
+struct UpdateBackend:sidecar::UpdateSink {
+ size_t bytes=0;unsigned aborts=0,finishes=0,reboots=0;
+ bool begin(size_t)override{bytes=0;return true;}
+ bool write(const uint8_t *,size_t n)override{bytes+=n;return true;}
+ bool finish(const std::string &)override{++finishes;return true;}
+ void abort()override{++aborts;}
+ void reboot()override{++reboots;}
+};
+std::string update_message(unsigned sequence,const std::string &fields){
+ return "{\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":"+std::to_string(sequence)+","+fields+"}";
+}
+void update_test(){
+ const std::string config=R"("type":"config","revision":1,"pages":[])";
+ const std::string begin=R"("type":"update_begin","board":"guition-esp32-s3-4848s040","protocol":1,"size":102400,"sha256":")"+std::string(64,'b')+"\"";
+ {Fixture unavailable;unavailable.hello();unavailable.send(update_message(1,begin));assert(unavailable.server.rejected);}
+ {UpdateBackend sink;Fixture f;f.runtime.set_update_sink(&sink);f.hello();
+  assert(f.server.replies.front().find("signed_ota")!=std::string::npos);
+  f.send(update_message(1,config));f.send(update_message(2,begin));assert(!f.display.connected);
+  unsigned seq=3;
+  for(size_t offset=0;offset<102400;offset+=4096){
+   f.send(update_message(seq++,"\"type\":\"update_chunk\",\"offset\":"+std::to_string(offset)+",\"data\":\""+std::string(8192,'0')+"\""));
+   assert(!f.server.rejected);
+  }
+  assert(sink.bytes==102400);f.send(update_message(seq++,R"("type":"update_finish")"));
+  assert(sink.finishes==1&&f.server.replies.back().find("verified")!=std::string::npos);
+  f.send(update_message(seq++,R"("type":"update_reboot")"));assert(sink.reboots==1&&!f.server.rejected);
+ }
+ {UpdateBackend sink;Fixture f;f.runtime.set_update_sink(&sink);f.hello();f.send(update_message(1,config));f.send(update_message(2,begin));
+  f.server.generation=0;f.runtime.loop();assert(sink.aborts==1&&sink.finishes==0);}
+ {UpdateBackend sink;Fixture f;f.runtime.set_update_sink(&sink);f.hello();f.send(update_message(1,config));f.send(update_message(2,begin));
+  f.send(update_message(3,R"("type":"update_chunk","offset":0,"data":"zz")"));assert(f.server.rejected&&sink.aborts==1&&sink.bytes==0);}
+ {UpdateBackend sink;Fixture f;f.runtime.set_update_sink(&sink);f.hello();f.send(update_message(1,config));f.send(update_message(2,begin));
+  f.send(update_message(3,R"("type":"update_cancel")"));assert(sink.aborts==1&&!f.server.rejected&&f.display.connected);}
+}
 int main(){
+  update_test();
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);

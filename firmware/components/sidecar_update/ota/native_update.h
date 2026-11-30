@@ -12,10 +12,11 @@ class NativeUpdate : public ota::OTAComponent, public sidecar::UpdateSink {
   bool write(const uint8_t *data,size_t size) override;
   bool finish(const std::string &sha256) override;
   void abort() override;
+  void reboot() override;
  protected:
   std::unique_ptr<ota::IDFOTABackend> backend_;
   mbedtls_sha256_context hash_;
   size_t expected_{0},written_{0};
-  bool committed_{false};
+  bool committed_{false},reboot_scheduled_{false};
 };
 }

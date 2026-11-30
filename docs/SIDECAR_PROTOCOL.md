@@ -395,3 +395,42 @@ CPU execution time. Counters reset on reboot and are not persisted to flash.
 A fresh sample is taken on each requested heartbeat. Samples contain no entity
 names, credentials, conversation text, or artwork. They support measurements;
 they do not prove memory stability, responsiveness, or successful soak testing.
+
+### Development: authenticated application upload
+
+Only a firmware built with the native signed-update component advertises
+`signed_ota` in hello. Normal/tester firmware has no sink and rejects update frames.
+All frames use the existing pinned, authenticated connection, session, increasing
+sequence and JSON bounds. A valid room configuration must precede update begin.
+
+- `update_begin`: `board` exactly `guition-esp32-s3-4848s040`, `protocol:1`,
+  `size` (signed image bytes, 4096-aligned, 100000..0x6f0000), `sha256` (64 lowercase
+  hex characters). One transfer; a concurrent begin is refused.
+- `update_chunk`: `offset` matching bytes already accepted and `data` containing
+  one 4096-byte chunk as 8192 lowercase hex characters. Host must wait for each
+  acknowledgement before sending another chunk. No resume/replay across sessions.
+- `update_finish`: requires every byte received. Native digest and signature checks
+  precede boot selection. A failed verification is not a successful update.
+- `update_cancel`: aborts incomplete work; cannot undo a committed boot selection.
+- `update_reboot`: only after verified commit, schedules one delayed safe reboot
+  after the reply is queued. If the acknowledgement is lost, reconnect and inspect
+  the device; never blindly retry the entire image.
+
+Replies use `type:update_status`, the session and reply sequence, plus
+`request_sequence`, `status` (`accepted`, `failed`, `verified`, `rebooting`) and
+`received` bytes. During active/committed transfers, normal voice, music, layout
+and state frames must stop; only update traffic and heartbeats are allowed.
+Control tiles are disabled and any pending touch is cleared. Cancellation needs a
+fresh state snapshot to repopulate tiles. After verification the controls stay
+disabled until reboot. The clock/status screen reports the transfer state.
+
+Invalid envelope/data, disconnect or expired transfer closes/aborts the unfinished
+transfer. Already committed boot selection remains committed. Reconnecting never
+replays bytes. The backend only targets application slots; this channel does not
+write Wi-Fi, pairing, bootloader or partition-table storage.
+
+Real-dispatcher tests use a fake flash sink to verify routing, full chunk sequence,
+commit/reboot requests, cancellation, malformed hex and disconnect cleanup. Native
+adapter tests separately cover hash/signature ordering. Both firmware profiles
+compile. The host upload worker/UI and signed bootstrap are not installed or
+complete, and no real OTA operation has been performed.

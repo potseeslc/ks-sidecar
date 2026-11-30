@@ -1,5 +1,6 @@
 #include "firmware/components/sidecar_update/ota/native_update.h"
 #include <cassert>
+#include "esphome/core/application.h"
 #include <vector>
 #include <cstring>
 using esphome::sidecar_update::NativeUpdate;
@@ -21,7 +22,8 @@ int main(){
  {backend::reset();backend::valid_signature=false;NativeUpdate u;assert(u.begin(bytes.size()));write(u,bytes);
   assert(!u.finish(hash));assert(backend::ends==1&&backend::selected==0);}
  {backend::reset();NativeUpdate u;assert(u.begin(bytes.size()));write(u,bytes);
-  assert(u.finish(hash));assert(backend::ends==1&&backend::selected==1);assert(!u.begin(bytes.size()));}
+  assert(u.finish(hash));assert(backend::ends==1&&backend::selected==1);assert(!u.begin(bytes.size()));
+  u.reboot();u.reboot();assert(esphome::reboots==1);}
  {backend::reset();NativeUpdate u;assert(u.begin(bytes.size()));assert(u.write(bytes.data(),4096));
   assert(!u.finish(hash));assert(backend::ends==0&&backend::selected==0);}
  {backend::reset();NativeUpdate u;assert(u.begin(bytes.size()));auto wrong=bytes;wrong[99]='x';

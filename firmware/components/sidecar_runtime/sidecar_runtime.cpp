@@ -62,11 +62,15 @@ void SidecarRuntime::loop(){
   last_loop_ms_=tick;
   if(restore_menu_&&display_->set_pages(cached_pages_)){restore_menu_=false;display_->set_connected(false);}
   const auto active=server_->active_connection();
-  if(active!=generation_){layout_applied_=false;if(active)++connections_;diagnostics_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
+  if(active!=generation_){if(update_)update_->disconnected();layout_applied_=false;if(active)++connections_;diagnostics_requested_=false;generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
+  if(update_&&update_->active()){
+    update_->tick(tick);
+    if(!update_->active()){server_->reject_connection(active);ready_=false;display_->set_connected(false);return;}
+  }
   if(!active)return;
   std::string tile,action;std::optional<double> value;
-  if(ready_&&display_->take_tap(tile,action,value)){
+  if(ready_&&!(update_&&(update_->active()||update_->committed()))&&display_->take_tap(tile,action,value)){
     bool allowed=tile=="music"&&display_->allow_media_action(action,value);
     for(const auto &page:menu_.pages())for(const auto &item:page.tiles)if(item.id==tile&&item.available){
       allowed=(item.kind=="toggle"&&((!value&&(action=="on"||action=="off"))||(action=="brightness"&&item.can_brightness&&value&&std::isfinite(*value)&&*value>=0&&*value<=100)))||(item.kind=="action"&&action=="activate");
@@ -84,11 +88,12 @@ void SidecarRuntime::loop(){
   const bool accepted=dispatch_(message);
   if(accepted)last_valid_frame_ms_=now_ms();
   if(!accepted){
+    if(update_)update_->disconnected();
     ++rejected_frames_;
     server_->reject_connection(incoming);ready_=false;guard_.reset();display_->set_connected(false);clear_artwork_();
   }
   // A simultaneous network close invalidates even a successfully parsed frame.
-  if(!server_->current_connection(incoming)){ready_=false;display_->set_connected(false);clear_artwork_();}
+  if(!server_->current_connection(incoming)){if(update_)update_->disconnected();ready_=false;display_->set_connected(false);clear_artwork_();}
 }
 bool SidecarRuntime::reply_(const std::string &type,const std::string &session,const std::string &extra){
   if(reply_sequence_>9007199254740991ULL)return false;
@@ -121,11 +126,43 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     if(!artwork_pixels_&&display_->artwork_available())
       artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(sidecar::ArtworkTransfer::BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
+    const std::string update_cap=update_?",\"signed_ota\"":"";
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+"]"))return false;
-    session_=session;ready_=true;display_->set_connected(true);return true;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+update_cap+"]"))return false;
+    session_=session;ready_=true;display_->set_connected(!(update_&&update_->committed()));return true;
   }
   if(!guard_.accept(session,sequence))return false;
+  if(type.rfind("update_",0)==0){
+    if(!update_||!ready_)return false;
+    bool ok=false;
+    if(type=="update_begin"){
+      std::string board,digest;double protocol,size;
+      if(!layout_applied_||!text(root.get(),"board",64,board)||!text(root.get(),"sha256",64,digest)||
+         !number(root.get(),"protocol",protocol)||protocol!=1||!number(root.get(),"size",size)||size>sidecar::UpdateTransfer::MAX_IMAGE)return false;
+      ok=update_->begin(session,board,1,static_cast<size_t>(size),digest,now_ms());
+      if(ok){display_->set_connected(false);clear_artwork_();pending_sequence_=9007199254740992ULL;}
+    }else if(type=="update_chunk"){
+      double offset;std::string hex;
+      if(!number(root.get(),"offset",offset)||offset>sidecar::UpdateTransfer::MAX_IMAGE||
+         !text(root.get(),"data",8192,hex)||hex.empty()||hex.size()>8192||hex.size()%2)return false;
+      auto bytes=std::make_unique<uint8_t[]>(hex.size()/2);
+      const auto nibble=[](char c){return c>='0'&&c<='9'?c-'0':c>='a'&&c<='f'?c-'a'+10:-1;};
+      for(size_t i=0;i<hex.size();i+=2){const int a=nibble(hex[i]),b=nibble(hex[i+1]);if(a<0||b<0)return false;bytes[i/2]=static_cast<uint8_t>((a<<4)|b);}
+      ok=update_->append(session,static_cast<size_t>(offset),bytes.get(),hex.size()/2,now_ms());
+    }else if(type=="update_finish")ok=update_->finish(session,now_ms());
+    else if(type=="update_cancel"){if(update_->committed())return false;update_->cancel();ok=true;}
+    else if(type=="update_reboot"){
+      if(!update_->committed())return false;
+      const bool sent=reply_("update_status",session,",\"request_sequence\":"+std::to_string(static_cast<uint64_t>(sequence))+",\"status\":\"rebooting\",\"received\":0");
+      if(sent)update_sink_->reboot();
+      return sent;
+    }else return false;
+    if(!update_->active()&&!update_->committed())display_->set_connected(true);
+    return reply_("update_status",session,",\"request_sequence\":"+std::to_string(static_cast<uint64_t>(sequence))+",\"status\":\""+
+      (ok?(update_->committed()?"verified":"accepted"):"failed")+"\",\"received\":"+std::to_string(update_->received()));
+  }
+  // During an upload only update frames and heartbeats may mutate the session.
+  if(update_&&(update_->active()||update_->committed())&&type!="heartbeat")return false;
   if(type=="clock"){
     double epoch,day,night,start,end;bool format24,enabled;
     const auto *offset=field(root.get(),"utc_offset");
