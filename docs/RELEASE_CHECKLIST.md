@@ -25,7 +25,7 @@ Verified on `2a1286e` (alpha.23), CI run `46349053019`:
 
 - [x] Direct TLS pairing and authenticated connection on the tester.
 - [x] User confirmed room tiles, question/answer and Lights off/on with matching state.
-- [x] Plugin updates preserved saved settings and reconnected; latest alpha.23.
+- [x] Plugin updates preserved saved settings and reconnected; latest alpha.24.
 - [x] Signed firmware update preserved Wi-Fi, TLS identity and pairing.
 - [x] Legacy/new protocol negotiation verified in both directions.
 - [x] Wrong-key firmware rejection, disconnected/stalled transfer recovery and
@@ -43,7 +43,8 @@ Verified on `2a1286e` (alpha.23), CI run `46349053019`:
   physical pairing using only the published instructions.
 - [ ] Verify the plugin's real release-download/review/install/health workflow.
 - [ ] Power interruption during update and documented USB recovery on the tester.
-- [ ] Host/panel boot in either order, actual network loss and HA/music outages.
+- [x] Host-only reboot and panel-only reset reconnect while the other device stays powered.
+- [ ] Simultaneous cold-start, actual network loss and HA/music outages.
 - [ ] 48-hour mixed-use pilot with measured memory/reconnect behavior and no stuck
   overlays, unwanted action replay or watchdog resets.
 

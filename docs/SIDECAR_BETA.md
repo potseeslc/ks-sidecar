@@ -51,6 +51,21 @@ also reported an apostrophe displayed as a square. Common quote fallback tests
 pass, but the exact word and display location are still needed to reproduce it;
 this report is unresolved, not evidence of a typography fix.
 
+## Host reboot acceptance — 2026-11-29
+
+Rebooted only the USB-identified Game Room tester Dot with alpha.24 installed,
+leaving the panel powered. Android's kernel boot ID changed, boot completion was
+reported, and Kiosk Satellite started without a manual launch. The observer first
+reported the paired panel healthy 25.7 seconds after polling began (not total
+reboot latency). Protocol 1.1, running/enabled plugin and unchanged saved values
+were confirmed against the private pre-reboot backup. Panel connection count
+advanced to six; diagnostic memory remained 174 KiB internal free, 162 KiB minimum,
+128 KiB largest block and 6261 KiB PSRAM free. No firmware or bedroom change.
+
+Together with the earlier panel-only reset check, this verifies each device can
+reboot while the other stays powered. It does not establish simultaneous cold-start,
+actual network-loss behavior or the 48-hour pilot.
+
 ## Tester reconnect checks — 2026-11-29
 
 On alpha.16 with b034c97 firmware, three deliberate plugin disable/enable cycles
