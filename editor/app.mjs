@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
-import {validate,resize,move,deploymentIssues} from './layout.mjs';
+import {validate,resize,move,migrate,deploymentIssues} from './layout.mjs';
 const $=id=>document.getElementById(id);
 const catalog=(await (await fetch('catalog.json')).json()).types;
 let doc={version:2,home:'room',pages:[{id:'room',title:'Room',grid:9,tiles:Array(9).fill(null)}],screensaver:{mode:'none',timeoutSeconds:60}};
+let token="",revision=0,capabilities=null,deviceReady=false;
 let current=0,selected=-1,moving=-1,dragging=-1,dirty=false;
 const clone=x=>JSON.parse(JSON.stringify(x));
 const page=()=>doc.pages[current];
 const type=id=>catalog.find(x=>x.id===id);
 const symbols={default_switch:'⏻',light_brightness:'☼',sensor:'23°',climate:'♨',media:'♫',subpage:'▣',calendar:'12:34',presence:'◉',door_window:'◫',weather:'☀',timer:'◷',screensaver:'◴',slider:'☷',action:'▶'};
 function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
-function changed(){dirty=true;notice('Unsaved layout draft · Export to keep a copy. Device deployment is not enabled in this preview.');}
+function changed(){dirty=true;notice(token?'Unsaved changes · Apply to update your screen.':'Unsaved draft · Connect to your Dot to apply.');}
 function option(parent,value,label){const e=document.createElement('option');e.value=value;e.textContent=label;parent.append(e);}
 for(const t of catalog)option($('type'),t.id,t.label);
 function render(){
+ $('apply').disabled=!token||!deviceReady;
  $('pages').replaceChildren();doc.pages.forEach((p,i)=>option($('pages'),i,p.title+(p.id===doc.home?' · Home':'')));$('pages').value=current;
  $('grid').value=page().grid;$('page-title').value=page().title;$('addpage').disabled=doc.pages.length>=3;$('deletepage').disabled=doc.pages.length<=1;
  $('saver').value=doc.screensaver.mode;$('timeout').value=doc.screensaver.timeoutSeconds;$('timeout').disabled=doc.screensaver.mode==='none';
@@ -41,6 +43,8 @@ function fields(t={}){
  $('target-wrap').hidden=c.id!=='subpage';$('target').replaceChildren();for(const p of doc.pages)if(p.id!==page().id)option($('target'),p.id,p.title);if(t.page)$('target').value=t.page;
  $('type-help').textContent=c.id==='internal'?'Internal relay controls require compatible hardware.':c.id==='subpage'?'Open another page of controls.':'Choose the display and behavior for this tile.';
  $('options').replaceChildren();
+ $('icon').disabled=!!token;
+ if(token){$('icon').value='Auto';return;}
  for(const o of c.options){
   // Display declared options without fabricating unsupported control behavior.
   const l=document.createElement('label');l.textContent=o.label || o.name;let e;
@@ -71,3 +75,26 @@ $('export').onclick=()=>{try{const clean=validate(doc,catalog);const blob=new Bl
 $('import').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>32768)throw Error('Layout file is too large.');const next=validate(JSON.parse(await f.text()),catalog);if(dirty&&!confirm('Replace your unsaved draft?'))return;doc=next;current=doc.pages.findIndex(p=>p.id===doc.home);selected=-1;dirty=false;render();notice('Layout imported into the editor draft.');}catch(e){notice(e.message,true);}finally{$('file').value='';}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 render();
+
+async function api(path,method='GET',data){
+ const headers={};if(token)headers.Authorization='Bearer '+token;if(data)headers['Content-Type']='application/json';
+ const response=await fetch('/api/'+path,{method,headers,body:data?JSON.stringify(data):undefined});
+ const result=await response.json();if(!response.ok||result.error)throw Error(result.error || 'Connection failed');return result;
+}
+function connected(result){
+ revision=result.revision;capabilities=result.capabilities;deviceReady=result.ready;
+ for(const o of $('type').options)o.disabled=!capabilities.tileTypes.includes(o.value);
+}
+$('login').onsubmit=async e=>{e.preventDefault();try{
+ const login=await api('login','POST',{password:$('password').value});$('password').value='';token=login.token;if(!token)throw Error('Sign in failed');
+ const result=await api('layout');connected(result);
+ doc=validate(result.layout || migrate(result.legacyPages,result.musicPlayer),catalog);current=doc.pages.findIndex(p=>p.id===doc.home);selected=-1;dirty=false;
+ $('login').hidden=true;render();notice(deviceReady?'Connected · Edit a tile, then Apply to update your screen.':'Connected to Dot · Waiting for updated panel firmware.');
+ try{const list=await api('entities');const items=Array.isArray(list)?list:(list.entities || list.items || []);$('entities').replaceChildren();for(const item of items){const id=item.entity_id || item.id || item.value;if(typeof id==='string')option($('entities'),id,item.name || item.friendly_name || id);}}catch(error){notice('Connected. Entity picker unavailable; enter an entity ID.');}
+ }catch(error){token='';notice(error.message,true);render();}};
+$('apply').onclick=async()=>{try{
+ const clean=validate(doc,catalog);const issues=deploymentIssues(clean,capabilities);if(issues.length)throw Error(issues.join(' '));
+ $('apply').disabled=true;const result=await api('layout','PUT',{revision,layout:clean});connected(result);dirty=false;notice('Saved to Dot · Waiting for the panel to confirm the layout.');
+ for(let n=0;n<15;n++){await new Promise(resolve=>setTimeout(resolve,1000));const state=await api('layout');if(state.revision!==revision)throw Error('Another session changed the layout. Reload before editing.');connected(state);if(deviceReady){notice('Applied · Panel confirmed the saved layout.');render();return;}}
+ notice('Saved to Dot, but the panel has not confirmed yet. Check its connection.',true);render();
+ }catch(error){notice(error.message,true);render();}};

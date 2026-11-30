@@ -12,9 +12,10 @@ void SidecarRuntime::setup(){
   clock_preference_=global_preferences->make_preference<StoredClock>(0x4b534332UL,true);
   StoredClock saved;
   if(clock_preference_.load(&saved)&&saved.version==1)clock_.configure(saved.config);
-  menu_preference_=global_preferences->make_preference<sidecar::StoredMenu>(0x4b534333UL,true);
+  menu_preference_=global_preferences->make_preference<sidecar::StoredMenu>(0x4b534334UL,true);
   auto layout=std::make_unique<sidecar::StoredMenu>();
   if(menu_preference_.load(layout.get()))layout->decode(cached_pages_);
+  else {auto old=std::make_unique<sidecar::LegacyStoredMenu>();auto pref=global_preferences->make_preference<sidecar::LegacyStoredMenu>(0x4b534333UL,true);if(pref.load(old.get()))old->decode(cached_pages_);}
 }
 bool SidecarRuntime::save_menu_(const std::vector<sidecar::Page> &pages){
   auto next=std::make_unique<sidecar::StoredMenu>();
@@ -132,7 +133,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string update_cap=update_?",\"signed_ota\"":"";
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,version+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+update_cap+"]"))return false;
+    if(!reply_("hello",session,version+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\""+art_cap+update_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(!(update_&&update_->committed()));return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -214,16 +215,18 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     std::vector<sidecar::Page> parsed;
     for(const auto *page=pages->child;page;page=page->next){
       sidecar::Page entry;const auto *tiles=field(page,"tiles");
-      if(!cJSON_IsObject(page)||!text(page,"id",8,entry.id)||!text(page,"title",32,entry.title)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>6)return false;
+      if(!cJSON_IsObject(page)||!text(page,"id",8,entry.id)||!text(page,"title",32,entry.title)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>9)return false;
+      if(field(page,"grid")){double grid,saver,timeout;if(!number(page,"grid",grid)||!number(page,"saver",saver)||!number(page,"timeout",timeout)||grid>9||saver>3||timeout>3600)return false;entry.grid=grid;entry.saver=saver;entry.timeout=timeout;}
       for(const auto *tile=tiles->child;tile;tile=tile->next){
         sidecar::Tile item;
         if(!cJSON_IsObject(tile)||!text(tile,"id",8,item.id)||!text(tile,"label",32,item.label)||!text(tile,"kind",16,item.kind))return false;
+        if(field(page,"grid")){double color,active;if(!text(tile,"target",2,item.target)||!text(tile,"icon",80,item.icon)||!number(tile,"color",color)||!number(tile,"active_color",active)||color>0xFFFFFF||active>0xFFFFFF)return false;item.color=color;item.active_color=active;}
         entry.tiles.push_back(std::move(item));
       }
       parsed.push_back(std::move(entry));
     }
-    if(!menu_.replace(static_cast<uint64_t>(revision),parsed))return false;
-    if(!save_menu_(menu_.pages()))return false;
+    sidecar::MenuModel candidate=menu_;if(!candidate.replace(static_cast<uint64_t>(revision),parsed))return false;
+    if(!save_menu_(candidate.pages()))return false;menu_=std::move(candidate);
     cached_pages_=menu_.pages();
     if(!display_->set_pages(menu_.pages()))return false;
     layout_applied_=!config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));
@@ -231,7 +234,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   }
   if(type=="state"){
     double revision;const auto *tiles=field(root.get(),"tiles");
-    if(!number(root.get(),"revision",revision)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>18)return false;
+    if(!number(root.get(),"revision",revision)||!cJSON_IsArray(tiles)||cJSON_GetArraySize(tiles)>27)return false;
     std::vector<sidecar::TileState> parsed;
     for(const auto *tile=tiles->child;tile;tile=tile->next){
       sidecar::TileState item;

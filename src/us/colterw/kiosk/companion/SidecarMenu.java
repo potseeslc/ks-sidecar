@@ -8,8 +8,11 @@ public final class SidecarMenu {
     public static final int MAX_PAGES=3, MAX_TILES=6;
     private final List<Map<String,Object>> pages;
     private final Map<String,String> entities;
+    private final boolean custom;
+    SidecarMenu(List<Map<String,Object>> p,Map<String,String> e,boolean custom){pages=Collections.unmodifiableList(p);entities=Collections.unmodifiableMap(e);this.custom=custom;}
+    boolean custom(){return custom;}
     private SidecarMenu(List<Map<String,Object>> p, Map<String,String> e) {
-        pages=Collections.unmodifiableList(p); entities=Collections.unmodifiableMap(e);
+        custom=false;pages=Collections.unmodifiableList(p); entities=Collections.unmodifiableMap(e);
     }
     public static SidecarMenu parse(Object input) {
         List<Map<String,Object>> pages=new ArrayList<>();Map<String,String> bindings=new LinkedHashMap<>();

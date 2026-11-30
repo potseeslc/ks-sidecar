@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.25",
+  "version": "0.2.0-alpha.26",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
   "entryClass": "us.colterw.kiosk.companion.Esp32CompanionPlugin",
   "description": "Experimental ESP32 companion screen for Kiosk Satellite. Sidecar foundations with the existing ESPControl voice transport retained during development.",
   "author": "ESP32 Companion contributors",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 AND PolyForm-Noncommercial-1.0.0",
   "headless": true,
   "capabilities": [
     "host.read",
@@ -17,6 +17,30 @@
     "ha"
   ],
   "settings": [
+    {
+      "key": "editorEnabled",
+      "type": "boolean",
+      "title": "Enable visual editor",
+      "default": false,
+      "group": "Visual editor",
+      "description": "Local editor on this Dot at port 2325. Uses your existing Kiosk Remote Admin password. LAN access only."
+    },
+    {
+      "key": "editorAddress",
+      "type": "string",
+      "title": "Visual editor address (copy into browser)",
+      "default": "",
+      "group": "Visual editor",
+      "description": "Use http:// followed by this Dot\u2019s IP address and :2325/ . This field is a bookmark only; it does not change the listener."
+    },
+    {
+      "key": "layoutJson",
+      "type": "string",
+      "title": "Saved visual layout",
+      "default": "",
+      "group": "Visual editor",
+      "description": "Managed by the visual editor. Export a backup before changing. Clear to return to legacy pages."
+    },
     {
       "key": "directMode",
       "type": "boolean",

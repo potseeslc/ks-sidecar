@@ -44,4 +44,11 @@ int main(){
   paused.voice("answer",false);assert(paused.view(1060002)==View::CLOCK);
   paused.interact(1060003);assert(paused.view(1060004)==View::MENU);
   assert(paused.view(1090003)==View::CLOCK);
+  ViewPolicy optional;optional.connected(true);optional.configure(0,10);
+  optional.music(true,true,0);assert(optional.view(999999)==View::MENU);
+  optional.open_music(1000000);assert(optional.view(1000001)==View::MUSIC);
+  assert(optional.view(1010000)==View::MENU);
+  optional.configure(1,10);optional.interact(1020000);
+  assert(optional.view(1029999)==View::MENU);assert(optional.view(1030000)==View::CLOCK);
+  optional.voice("question",true);assert(optional.view(1040000)==View::VOICE);
 }

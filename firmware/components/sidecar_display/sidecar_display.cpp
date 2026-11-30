@@ -186,7 +186,7 @@ void SidecarDisplay::tap_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
   if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty()||!self->detail_id_.empty())return;
   const auto &tiles=self->pages_[self->page_index_].tiles;
-  for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]){
+  for(size_t i=0;i<tiles.size()&&i<self->buttons_.size();i++)if(lv_event_get_target(event)==self->buttons_[i]){
     const auto &tile=tiles[i];
     if(!tile.available||(tile.kind!="toggle"&&tile.kind!="action"))return;
     if(tile.can_brightness){self->detail_id_=tile.id;self->render_detail_();self->show_menu();return;}
@@ -235,23 +235,39 @@ void SidecarDisplay::home_tap_(lv_event_t *event){
     }
     return;
   }
-  if(target==self->home_buttons_[6]){self->policy_.open_music(now_ms());return;}
-  if(target==self->home_buttons_[7]){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
-  if(target==self->home_buttons_[8]){lv_obj_clear_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);return;}
+  const bool custom=!self->pages_.empty()&&self->pages_[self->page_index_].grid!=0;
+  if(!custom&&target==self->home_buttons_[6]){self->policy_.open_music(now_ms());return;}
+  if(!custom&&target==self->home_buttons_[7]){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
+  if(!custom&&target==self->home_buttons_[8]){lv_obj_clear_flag(self->rooms_,LV_OBJ_FLAG_HIDDEN);return;}
   if(self->pages_.empty()||!self->connected_||!self->pending_tile_.empty())return;
   const auto &tiles=self->pages_[self->page_index_].tiles;
   for(size_t i=0;i<tiles.size();i++)if(target==self->home_buttons_[i]){
-    if(tiles[i].kind=="toggle"||tiles[i].kind=="action")lv_obj_send_event(self->buttons_[i],LV_EVENT_CLICKED,nullptr);
+    const auto &tile=tiles[i];
+    if(tile.kind=="subpage"){self->page_index_=tile.target[1]-'0';self->open_home();return;}
+    if(tile.kind=="media"){self->policy_.open_music(now_ms());return;}
+    if(tile.kind=="playback"){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
+    if(tile.available&&(tile.kind=="toggle"||tile.kind=="action")){
+      if(tile.can_brightness){self->detail_id_=tile.id;self->render_detail_();return;}
+      self->pending_tile_=self->tap_tile_=tile.id;self->tap_action_=tile.kind=="action"?"activate":tile.active?"off":"on";
+      self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();
+    }
     return;
   }
 }
 void SidecarDisplay::render_home_(){
   if(!dashboard_)return;
   const char *symbols[]={"\U000F0335","\U000F050F","\U000F058E","\U000F0D91","\U000F042B","\U000F05B9"};
-  for(size_t i=0;i<6;i++){
+  const bool custom=!pages_.empty()&&pages_[page_index_].grid!=0;
+  const unsigned columns=custom&&pages_[page_index_].grid==6?2:3;
+  for(size_t i=0;i<9;i++){
+    const unsigned width=columns==2?230:150;
+    lv_obj_set_pos(home_buttons_[i],5+(i%columns)*(width+10),4+(i/columns)*161);lv_obj_set_size(home_buttons_[i],width,151);
+    lv_obj_set_width(home_labels_[i],width-28);lv_obj_set_width(home_icons_[i],width-28);lv_obj_set_width(home_values_[i],width-28);
+    if(!custom&&i>=6)continue;
     if(pages_.empty()||i>=pages_[page_index_].tiles.size()){lv_obj_add_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
     lv_obj_clear_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);
     const auto &tile=pages_[page_index_].tiles[i];
+    if(tile.kind=="empty"){lv_obj_add_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);continue;}
     set_display_text(home_labels_[i],tile.label.c_str());
     lv_obj_align(home_labels_[i],LV_ALIGN_BOTTOM_LEFT,14,-14);
     // Icons selected from the configured card's role/label, never fake controls.
@@ -269,16 +285,18 @@ void SidecarDisplay::render_home_(){
       set_display_text(home_values_[i],unit.c_str());
     }else{lv_label_set_text(home_icons_[i],symbol);set_display_text(home_values_[i],"");}
     // Sensor cards are quieter. Active controls retain white text, as upstream.
-    uint32_t background=tile.available&&tile.active?0xFF8C00:tile.kind=="status"?0x212121:0x313131;
+    uint32_t background=custom?(tile.available&&tile.active?tile.active_color:tile.color):(tile.available&&tile.active?0xFF8C00:tile.kind=="status"?0x212121:0x313131);
     lv_obj_set_style_bg_color(home_buttons_[i],lv_color_hex(background),0);
     lv_obj_set_style_text_color(home_buttons_[i],lv_color_hex(tile.available?0xFFFFFF:0x707070),0);
     if(!tile.available){set_display_text(home_values_[i],"Unavailable");}
+    if(tile.kind=="subpage"||tile.kind=="media"||tile.kind=="playback")set_display_text(home_values_[i],"");
     if(tile.id==pending_tile_)set_display_text(home_values_[i],"Sending...");
     else if(tile.id==feedback_tile_)set_display_text(home_values_[i],feedback_.c_str());
   }
   const char *names[]={"Music","Playback","Settings"};
   const char *icons[]={"\U000F075A","\U000F024B","\U000F0493"};
-  for(size_t i=6;i<9;i++){
+  if(!custom)for(size_t i=6;i<9;i++){
+    lv_obj_clear_flag(home_buttons_[i],LV_OBJ_FLAG_HIDDEN);
     set_display_text(home_labels_[i],names[i-6]);lv_obj_align(home_labels_[i],LV_ALIGN_BOTTOM_LEFT,14,-14);
     lv_label_set_text(home_icons_[i],icons[i-6]);set_display_text(home_values_[i],"");
   }
@@ -312,7 +330,9 @@ bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
   if(!root_)return false;
   sidecar::MenuModel check;if(!check.replace(1,pages))return false;
   pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
-  detail_id_.clear();pages_=check.pages();page_index_=0;render_page_();
+  detail_id_.clear();pages_=check.pages();page_index_=0;
+  if(!pages_.empty())policy_.configure(pages_[0].saver,pages_[0].timeout,pages_[0].grid!=0);
+  render_page_();
   if(!pages_.empty())open_home();
   return true;
 }
@@ -392,7 +412,7 @@ void SidecarDisplay::long_press_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
   if(!self->connected_||!self->pending_tile_.empty()||self->pages_.empty())return;
   const auto &tiles=self->pages_[self->page_index_].tiles;
-  for(size_t i=0;i<tiles.size();i++)if(lv_event_get_target(event)==self->buttons_[i]&&tiles[i].available&&tiles[i].can_brightness){
+  for(size_t i=0;i<tiles.size()&&i<self->buttons_.size();i++)if(lv_event_get_target(event)==self->buttons_[i]&&tiles[i].available&&tiles[i].can_brightness){
     self->detail_id_=tiles[i].id;self->render_detail_();self->show_menu();return;
   }
 }

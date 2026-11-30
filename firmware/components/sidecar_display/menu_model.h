@@ -6,8 +6,8 @@
 #include <vector>
 #include <set>
 namespace sidecar {
-struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false,can_brightness=false;double brightness=0;};
-struct Page {std::string id,title;std::vector<Tile> tiles;};
+struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false,can_brightness=false;double brightness=0;std::string target,icon;uint32_t color=0x313131,active_color=0xFF8C00;};
+struct Page {std::string id,title;std::vector<Tile> tiles;unsigned grid=0,saver=3,timeout=60;};
 struct TileState {std::string id,value;bool available=false,active=false,can_brightness=false;double brightness=0;};
 class MenuModel {
  public:
@@ -16,11 +16,13 @@ class MenuModel {
     if(revision==0||revision<=revision_||revision>9007199254740991ULL||pages.size()>3)return false;
     for(size_t p=0;p<pages.size();p++){
       const auto &page=pages[p];
-      if(page.id!="p"+std::to_string(p)||page.title.empty()||page.title.size()>128||page.tiles.size()>6)return false;
+      if(page.id!="p"+std::to_string(p)||page.title.empty()||page.title.size()>128||page.tiles.size()>(page.grid? page.grid:6)|| (page.grid!=0&&(page.grid!=6&&page.grid!=9))||(page.grid&&page.tiles.size()!=page.grid)||page.saver>3||page.timeout<10||page.timeout>3600)return false;
       for(size_t t=0;t<page.tiles.size();t++){
         const auto &tile=page.tiles[t];
         if(tile.id!=page.id+"t"+std::to_string(t)||tile.label.empty()||tile.label.size()>128)return false;
-        if(tile.kind!="toggle"&&tile.kind!="action"&&tile.kind!="media"&&tile.kind!="status")return false;
+        if(tile.kind!="toggle"&&tile.kind!="action"&&tile.kind!="media"&&tile.kind!="status"&&tile.kind!="empty"&&tile.kind!="subpage"&&tile.kind!="playback"&&tile.kind!="clock")return false;
+        if(tile.color>0xFFFFFF||tile.active_color>0xFFFFFF||tile.icon.size()>80||tile.target.size()>2)return false;
+        if(tile.kind=="subpage"&&(tile.target.size()!=2||tile.target[0]!='p'||tile.target[1]<'0'||size_t(tile.target[1]-'0')>=pages.size()||tile.target==page.id))return false;
       }
     }
     pages_=pages;revision_=revision;

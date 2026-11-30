@@ -39,6 +39,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     }
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
+    private boolean layoutV2;
+    synchronized boolean layoutV2Ready(){return ready&&configAcked&&layoutV2;}
     private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported,clockSupported;
     private FirmwareUpload upload;
     private long uploadGeneration;
@@ -238,6 +240,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
                     clockSupported=reply.capabilities.contains("clock");
                     artSupported=musicSupported&&reply.capabilities.contains("art_rgb565");
                     ackSupported=reply.capabilities.contains("config_ack");
+                    layoutV2=reply.capabilities.contains("layout_v2");
+                    if(menu.custom()&&!layoutV2)throw new IncompatiblePanel();
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
                     diagnostics=Collections.emptyMap();ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
                 }else if("update_status".equals(reply.type)){

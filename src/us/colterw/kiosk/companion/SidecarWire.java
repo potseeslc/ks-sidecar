@@ -107,11 +107,15 @@ final class SidecarWire {
         w.beginObject().name("type").value("config").name("session").value(session).name("sequence").value(sequence)
           .name("revision").value(1).name("pages").beginArray();
         for(Map<String,Object> page:menu.pages()){
-            w.beginObject().name("id").value((String)page.get("id")).name("title").value(clean(page.get("title"),32)).name("tiles").beginArray();
+            w.beginObject().name("id").value((String)page.get("id")).name("title").value(clean(page.get("title"),32));
+            if(menu.custom())for(String key:Arrays.asList("grid","saver","timeout"))w.name(key).value((Number)page.get(key));
+            w.name("tiles").beginArray();
             for(Object raw:(List<?>)page.get("tiles")){
                 Map<?,?> tile=(Map<?,?>)raw;
                 w.beginObject().name("id").value((String)tile.get("id")).name("label").value(clean(tile.get("label"),32))
-                  .name("kind").value((String)tile.get("kind")).endObject();
+                  .name("kind").value((String)tile.get("kind"));
+                if(menu.custom()){w.name("target").value((String)tile.get("target")).name("icon").value((String)tile.get("icon"));for(String key:Arrays.asList("color","active_color"))w.name(key).value((Number)tile.get(key));}
+                w.endObject();
             }
             w.endArray().endObject();
         }
@@ -119,7 +123,7 @@ final class SidecarWire {
         if(encoded.getBytes(StandardCharsets.UTF_8).length>16384)throw new IOException("Config limit");return encoded;
     }
     static String states(String session,long sequence,List<Map<String,Object>> states)throws IOException {
-        if(states.size()>18)throw new IOException("State limit");
+        if(states.size()>27)throw new IOException("State limit");
         StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
         w.beginObject().name("type").value("state").name("session").value(session).name("sequence").value(sequence)
           .name("revision").value(1).name("tiles").beginArray();

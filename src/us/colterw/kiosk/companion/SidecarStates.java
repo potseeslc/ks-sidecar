@@ -107,6 +107,10 @@ final class SidecarStates {
             Object rawBrightness=state.get("brightness");
             tile.put("brightness",rawBrightness instanceof Number?Math.round(Math.max(0,Math.min(255,((Number)rawBrightness).doubleValue()))*100/255):0);result.add(Collections.unmodifiableMap(tile));
         }
+        for(Map<String,Object> page:menu.pages())for(Object raw:(List<?>)page.get("tiles")){
+            Map<?,?> t=(Map<?,?>)raw;if(menu.bindings().containsKey(t.get("id")))continue;
+            Map<String,Object> state=new LinkedHashMap<>();state.put("id",t.get("id"));state.put("value","");state.put("available",true);state.put("active",false);result.add(state);
+        }
         return Collections.unmodifiableList(result);
     }
     synchronized int size(){return states.size();}

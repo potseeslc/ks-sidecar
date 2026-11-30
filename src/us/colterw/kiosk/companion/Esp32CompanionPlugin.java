@@ -9,6 +9,8 @@ import java.util.concurrent.*;
 /** Headless SDK bridge. The ESP32, not this plugin, renders the interface. */
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
+    private EditorServer editor;
+    private long editorRevision=1;
     private PairingSetup pairing;
     private DiscoverySetup discovery;
     private PagePresetSetup presets;
@@ -54,16 +56,49 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private void applyPreset(List<Object> pages){
         Map<String,Object> next=new HashMap<>(currentSettings);next.put("pages",pages);configure(next);
     }
+    private void configureEditor(){
+        boolean enabled=Boolean.TRUE.equals(currentSettings.get("editorEnabled"));
+        if(!enabled&&editor!=null){editor.close();editor=null;}
+        if(enabled&&editor==null)try{editor=new EditorServer(host,new EditorServer.Backend(){
+            public Object read(){return editorRead();}
+            public Object apply(Map<String,Object> request){return editorApply(request);}
+            public Object entities()throws Exception{return editorEntities();}
+        });}catch(java.io.IOException failed){host.status("Editor port 2325 unavailable",true);}
+    }
+    private synchronized Map<String,Object> editorRead(){
+        Map<String,Object> result=new LinkedHashMap<>();String layout=(String)currentSettings.getOrDefault("layoutJson","");
+        result.put("layout",layout.isEmpty()?null:EditorLayout.JSON.fromJson(layout,Object.class));
+        result.put("legacyPages",currentSettings.getOrDefault("pages",Collections.emptyList()));result.put("musicPlayer",musicPlayer);
+        result.put("revision",editorRevision);result.put("ready",direct!=null&&direct.layoutV2Ready());
+        result.put("capabilities",new LinkedHashMap<String,Object>(){{put("layoutVersion",2);put("tileTypes",EditorLayout.TYPES);}});
+        return result;
+    }
+    private synchronized Object editorApply(Map<String,Object> request){
+        if(!running||direct==null||!direct.layoutV2Ready()||!canApplyPreset())throw new IllegalArgumentException("Connect updated panel firmware before applying");
+        if(EditorLayout.integer(request.get("revision"),1,Integer.MAX_VALUE)!=editorRevision)throw new IllegalArgumentException("Layout changed in another session; sign in again to reload");
+        String encoded=EditorLayout.JSON.toJson(request.get("layout"));EditorLayout.menu(encoded,musicPlayer);
+        Map<String,Object> patch=Collections.singletonMap("layoutJson",encoded);host.updateSettings(patch);
+        Map<String,Object> next=new HashMap<>(currentSettings);next.putAll(patch);configure(next);
+        return editorRead();
+    }
+    private Object editorEntities()throws Exception{
+        CompletableFuture<Object> result=new CompletableFuture<>();
+        host.executeCommand("haListEntities",new LinkedHashMap<String,Object>(){{put("domains",Arrays.asList("light","switch","scene","script","sensor","binary_sensor","media_player"));}},(ok,data,error)->{
+            if(ok)result.complete(data);else result.completeExceptionally(new IllegalStateException("HA entity list unavailable"));
+        });return result.get(8,TimeUnit.SECONDS);
+    }
     static String service(Object value, String suffix) {
         String s = Conversation.text(value, 255);
         return s.matches("[a-z][a-z0-9_]*" + suffix) ? s : "";
     }
     @Override public synchronized void configure(Map<String, Object> settings) {
         SidecarClock nextClock=new SidecarClock(settings);
-        SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
         String nextPlayer=Conversation.text(settings.get("musicPlayer"),255);
+        String layout=settings.get("layoutJson") instanceof String?(String)settings.get("layoutJson"):"";
+        SidecarMenu nextMenu=layout.isEmpty()?SidecarMenu.parse(settings.get("pages")):EditorLayout.menu(layout,nextPlayer);
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
-        currentSettings=new HashMap<>(settings);
+        currentSettings=new HashMap<>(settings);editorRevision++;
+        configureEditor();
         presets.configure(settings);
         // Destination changes never replay the previous room's conversation.
         epoch++; inFlight = false;
@@ -229,6 +264,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(editor!=null){editor.close();editor=null;}
             if(presets!=null){presets.close();presets=null;}
             currentSettings=Collections.emptyMap();
             if(discovery!=null){discovery.close();discovery=null;}
