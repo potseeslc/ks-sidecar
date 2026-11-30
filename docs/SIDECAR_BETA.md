@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.16** and firmware source **b034c97** (including the typography fix and diagnostics).
+The tester now runs plugin **0.2.0-alpha.17** and signed development firmware source **f8f6e7d**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -224,3 +224,22 @@ Voice serialization also enforces the 20 KiB limit after JSON escaping. In the
 unusual case that escaping expands an answer past that limit, the answer is
 shortened at a Unicode codepoint boundary. This avoids repeatedly retrying a frame
 that can never fit; commands and speaker labels retain their normal bounds.
+
+## Signed bootstrap hardware checkpoint
+
+The tester received the signed candidate in inactive app1, then a verified rollback
+bootloader and a single NEW selection record. NVS, partition table, app0 and its
+selection record were preserved. The first attempt returned to app0 with app1
+ABORTED after an additional reset visible in the serial capture; opening the
+monitor may have caused it. This demonstrates fallback, but is not a controlled
+health-deadline or power-loss test.
+
+On the second activation, no serial monitor was opened during the health window.
+Seven network samples over roughly 90 seconds remained connected. A subsequent
+ROM read verified both selection CRCs and app1 sequence4 VALID, while recovery
+app0 sequence3 remained VALID. Wi-Fi, certificate and pairing survived. Alpha17
+was then installed with its artifact checksum verified and reconnected without
+errors. Private development signing material was used; this is not a public
+release or a finalized publisher-key policy. OTA transfer/signature-rejection,
+controlled failed-health rollback, interrupted transfer/power loss and clean
+first-install acceptance are still pending.
