@@ -57,3 +57,22 @@ signed binary alone does not prove transport, rollback or release readiness.
 - Pinned ESPHome source: `components/esp32/hal.cpp`, `components/esp32/__init__.py`,
   `components/safe_mode/safe_mode.cpp`, and `components/ota/ota_backend_esp_idf.*`.
 - Local resolved sdkconfig and `firmware/partitions.csv` confirm the current build.
+
+## Transfer-policy implementation checkpoint
+
+`sidecar_runtime/update_transfer.h` now bounds one application upload to the exact
+board and protocol, a 32-hex-character authenticated session, a 64-hex-character
+SHA256, and an application-slot-sized, 4096-byte-aligned signed image. It accepts
+sequential 4096-byte chunks only, aborts on malformed offsets/lengths, backend
+failure, disconnect, 15 seconds without progress, or a ten-minute total deadline.
+A completed commit cannot be reused for another update before reboot. It stores
+only counters and identifiers, not a full firmware image.
+
+The `UpdateSink` adapter contract requires the inactive application partition,
+streaming digest comparison, native signature validation, and boot selection only
+after successful verification. The policy deliberately does not substitute a hash
+for a signature. Its native tests use a fake sink to cover sequencing and failure
+paths; they are not evidence of working flash verification or power-loss recovery.
+The native adapter, authenticated upload messages, recovery build profile, host
+progress UI and real update tests remain unfinished. This header is not wired to
+the running firmware and adds no upload endpoint.

@@ -48,6 +48,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+      - name: Test firmware transfer failure policy
+        run: |
+          c++ -std=c++20 -Wall -Wextra -Werror tests/firmware/update_transfer_test.cpp -o /tmp/sidecar-update-test
+          /tmp/sidecar-update-test
       - name: Test pairing policy
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/pairing_gate_test.cpp -o /tmp/sidecar-pairing-test
