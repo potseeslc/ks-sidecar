@@ -2,6 +2,8 @@
 import hashlib
 from pathlib import Path
 import urllib.request
+import urllib.error
+import time
 import zipfile
 
 DEPENDENCIES = (
@@ -12,6 +14,20 @@ DEPENDENCIES = (
 )
 SPI = 'META-INF/services/org.slf4j.spi.SLF4JServiceProvider'
 
+def download(path):
+    """Retry transient repository failures only; checksum validation stays mandatory."""
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen('https://repo.maven.apache.org/maven2/' + path, timeout=30) as response:
+                return response.read(2 * 1024 * 1024 + 1)
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == 2:
+                raise
+            hint = error.headers.get('Retry-After', '') if error.headers else ''
+            delay = min(30, max(2 ** (attempt + 1), int(hint))) if hint.isdigit() else 2 ** (attempt + 1)
+            error.close()
+            time.sleep(delay)
+
 def dependencies(cache: Path):
     cache.mkdir(parents=True, exist_ok=True)
     result = []
@@ -20,8 +36,7 @@ def dependencies(cache: Path):
         if destination.exists():
             data = destination.read_bytes()
         else:
-            with urllib.request.urlopen('https://repo.maven.apache.org/maven2/' + path, timeout=30) as response:
-                data = response.read(2 * 1024 * 1024 + 1)
+            data = download(path)
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError('Dependency checksum mismatch: ' + destination.name)
         if not destination.exists():

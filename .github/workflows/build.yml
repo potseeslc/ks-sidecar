@@ -17,6 +17,12 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android build tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: actions/cache@v4
+        with:
+          path: dist/dependencies
+          key: sidecar-maven-${{ hashFiles('tools/plugin_dependencies.py') }}
+      - name: Test dependency retry and integrity
+        run: python3 -m unittest discover -s tools -p 'test_dependencies.py'
       - name: Build installable plugin
         run: python3 tools/build.py --android-platform 35
       - name: Test forwarding and lifecycle
