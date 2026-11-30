@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.23** (2a1286e) and signed development firmware source **2368ec9**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.24** (ba2e0ad) and signed development firmware source **2368ec9**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -27,13 +27,29 @@ The tester now runs plugin **0.2.0-alpha.23** (2a1286e) and signed development f
 Installed signed development application SHA-256:
 `56394481f95d418d32608637394fba07f1e2910e6edee1ea0f7e8be9a2563bea`.
 Plugin ZIP SHA-256:
-`4109ba0bfc675140616c7a0a6b22e566485a40babbb65bc8a674b0865d4b0546`.
+`f2ca1d71e410c9ea783826b9485c912d49d7b438d51af69cc690efcaa9a57a2e`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
 See [development USB updates](DEVELOPMENT_USB_UPDATE.md) and the latest sections
 of [the protocol notes](SIDECAR_PROTOCOL.md) for the tested update route and current
 contract. Do not follow the historical bridge setup as standalone installation.
+
+## Alpha.24 tester installation — 2026-11-29
+
+[CI run 46350333193](https://github.com/potseeslc/ks-sidecar/actions/runs/46350333193)
+passed plugin, firmware foundation and signed-update-development jobs. The verified
+plugin ZIP was installed after an owner-only backup of plugin state. A subsequent
+API read reported alpha.24 running, no status error, and the paired panel connected
+at protocol 1.1. All saved plugin values matched the pre-install backup exactly.
+No firmware was flashed and the bedroom was not changed.
+
+This adds bounded support for selected-player Music Assistant imageproxy artwork.
+The tester's music-player selection remains empty; actual artwork fetch, rendering
+and playback controls still require acceptance with a selected source. The user
+also reported an apostrophe displayed as a square. Common quote fallback tests
+pass, but the exact word and display location are still needed to reproduce it;
+this report is unresolved, not evidence of a typography fix.
 
 ## Tester reconnect checks — 2026-11-29
 
