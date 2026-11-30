@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.21** (8104322) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.22** (2368ec9) and signed development firmware source **2368ec9**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -18,16 +18,16 @@ The tester now runs plugin **0.2.0-alpha.21** (8104322) and signed development f
 | Cached pages after reboot | Fixed-size display-only cache, corrupt-record rejection and no-repeat-write tests pass; installed, physical offline reboot check pending. |
 | Dimmable-light detail | Capability-gated slider and power control compiled and installed; actual dimmable-light acceptance pending. |
 | Music artwork and controls | Bounded artwork transfer, aspect-preserving decode and fresh capability gates tested; installed, selected-player and hardware playback acceptance pending. |
-| Update preservation | Latest application-only USB write passed device hash verification. Wi-Fi automatically reconnected; certificate fingerprint unchanged; host reports layout applied. |
+| Update preservation | Latest signed application update passed signature and healthy-boot verification. Wi-Fi automatically reconnected; certificate fingerprint unchanged; host reports layout applied. |
 | Typography | Curly apostrophes/quotes, common dashes, ellipses and nonbreaking spaces render through a presentation-only fallback to bundled glyphs. Other Unicode is preserved but full font coverage is not claimed; physical confirmation pending. |
 | Recovery | Signed update, wrong-key rejection, disconnected/stalled-transfer abort and failed-health rollback verified on the tester. Actual power-loss recovery and plugin settings/download path remain untested. |
-| Distribution | Standalone browser setup guide and wrong-board/bundle guards tested; clean first-install acceptance, signed OTA and release packaging remain unfinished. |
+| Distribution | Standalone browser setup guide and wrong-board/bundle guards tested; clean first-install acceptance, release-download UI acceptance and release packaging remain unfinished. |
 | Pilot | Live initial metrics received: 176 KiB internal free, 175 KiB internal low-water mark, 136 KiB largest internal block, 6265 KiB PSRAM free, maximum loop gap 136 ms. These are startup samples, not a soak or load test; loss/restart scenarios and 48-hour mixed-use soak remain required. |
 
 Installed signed development application SHA-256:
-`d4adf015cfbe7c4ff3f244cf681bcc1371eecba7e01d83fb9855c21a5736485f`.
+`56394481f95d418d32608637394fba07f1e2910e6edee1ea0f7e8be9a2563bea`.
 Plugin ZIP SHA-256:
-`8f2269bf281d26a6f43e55273b12802a3c722b078479216784102c6690249d59`.
+`1f6a00ee01945ba80e071e2890e0345cae78033a557993e5379fd7f6cb6accf5`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 

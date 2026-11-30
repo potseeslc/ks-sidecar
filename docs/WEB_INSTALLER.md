@@ -129,3 +129,42 @@ Room pages afterward. Media status does not change the separate Now playing sour
 Preset creation never changes device states. Any settings change, cancellation,
 expired confirmation or active firmware update prevents a pending preset from
 being applied. The preset builder does not guess a room or choose entities for you.
+
+
+## Signed first-install bundle preparation (development)
+
+The ordinary `build_site.py` path still refuses signed-development outputs.
+`tools/build_signed_factory.py` is a separate offline packager; it does not yet
+connect a signed bundle to the web page and does not flash anything:
+
+```sh
+python tools/build_signed_factory.py \
+  --build /path/to/signed-development/build \
+  --signed /path/to/guition-480.signed.bin \
+  --public-key /path/to/publisher-public.pem \
+  --output /path/to/new-staging-directory
+```
+
+Run it in the pinned ESPHome/esptool environment after `sign_firmware.py` has
+produced the application and adjacent JSON metadata. It verifies the application
+signature against the supplied public key, compares the signed application prefix
+to this build's unsigned application, validates the exact partition map and
+rollback configuration, and rejects hardware Secure Boot/encryption provisioning.
+It accepts only erased initial OTA data, never copied device selection records.
+It assembles only bootloader, partition table, erased OTA data and signed app0;
+the NVS region must remain erased bytes. Existing output directories are refused.
+
+The output contains a merged first-install image, signed application and metadata,
+public verification key, and `BUILD.json` digests. This bundle requires a full
+first-install erase; it must never be used as a settings-preserving update. The
+public key is supplied by the publisher: passing verification does not establish
+who that publisher is, approve a development key for release, or prove the build
+contains no compiled-in secrets. Review the source/build provenance separately.
+No signing private key, saved Wi-Fi or pairing partition is copied by the packager.
+
+The current tester application was packaged locally and its signature verified;
+partition corruption, saved OTA records, missing rollback and hardware-security
+configuration rejection tests pass. A fresh browser installation of this bundle,
+Wi-Fi onboarding, and first pairing remain untested. The development key and this
+local bundle have not been published. Dependency notices and approved publisher
+key policy are still required before distribution.
