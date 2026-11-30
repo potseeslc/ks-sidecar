@@ -8,7 +8,7 @@ The existing ESPControl conversation transport remains functional as a fallback.
 
 Development pair: one Guition 480×480 panel and one tester Echo Dot running
 Kiosk Satellite 2026.11.37. The production bedroom installation remains untouched.
-The tester now runs plugin **0.2.0-alpha.18** (a5411ce) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
+The tester now runs plugin **0.2.0-alpha.19** (e13147a) and signed development firmware source **0fd2d8e**, with a rollback-capable bootloader. Typography and diagnostics remain included.
 
 | Capability | Evidence / remaining acceptance |
 | --- | --- |
@@ -27,7 +27,7 @@ The tester now runs plugin **0.2.0-alpha.18** (a5411ce) and signed development f
 Installed signed development application SHA-256:
 `d4adf015cfbe7c4ff3f244cf681bcc1371eecba7e01d83fb9855c21a5736485f`.
 Plugin ZIP SHA-256:
-`03a2a17c05c09e942a98b119797e3e7988578adc945c6d2c653428916c9737f5`.
+`1b8a3e455b528414dc098ae0975b78a2cece22ceeee4a6973d54f56138c9f1d5`.
 Local firmware compilation, typography fallback tests and runtime dispatcher tests passed. These checks do
 not establish physical display quality, long-term stability or release readiness.
 
@@ -335,3 +335,19 @@ or new-user pairing acceptance.
 A canceled picker-refresh run left the previous choice revision unchanged. After
 cleanup, another picker refresh found the panel successfully. Neither test wrote
 pairing settings or issued household controls.
+
+
+## Settings organization checkpoint
+
+Alpha.19 from e13147a passed its plugin build/behavior job and was installed on
+the tester. Kiosk accepted the grouped schema and visibility conditions. Every
+previously saved setting compared equal before/after installation; the paired
+panel reconnected without errors. Pairing details are hidden behind an Advanced
+toggle and legacy action fields are conditional on legacy mode. Normal page
+editing retains the searchable Home Assistant entity picker. Visual layout on
+the rendered settings page and automatic room presets are not yet accepted.
+
+Discovery cancellation has been tested, but complete library-thread shutdown
+before plugin stop returns remains an open release check. The JmDNS library has
+its own cleanup waits; the settings timeout does not prove a hard resource-cleanup
+bound. Do not infer release readiness from successful address discovery.
