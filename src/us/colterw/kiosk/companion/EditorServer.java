@@ -43,7 +43,16 @@ final class EditorServer implements AutoCloseable {
      Map<String,Object> check=EditorLayout.object(EditorLayout.JSON.fromJson(admin("commands/getPluginState",token,"{}".getBytes(StandardCharsets.UTF_8)),Object.class));if(!Boolean.TRUE.equals(check.get("ok")))throw new SecurityException("Session expired");
      Object result;
      if(method.equals("GET")&&path.equals("/api/layout"))result=backend.read();
-     else if(method.equals("GET")&&path.equals("/api/entities"))result=backend.entities();
+     else if(method.equals("GET")&&path.equals("/api/entities")){
+      Map<String,Object> listed=EditorLayout.object(EditorLayout.JSON.fromJson(admin("commands/haListEntities",token,"{}".getBytes(StandardCharsets.UTF_8)),Object.class));
+      if(!Boolean.TRUE.equals(listed.get("ok")))throw new IOException("Entity list unavailable");
+      List<Map<String,Object>> choices=new ArrayList<>();Object data=listed.get("data");
+      if(data instanceof List)for(Object item:(List<?>)data){
+       if(!(item instanceof Map))continue;Map<?,?> row=(Map<?,?>)item;String id=String.valueOf(row.get("entity_id"));
+       if(!id.matches("(light|switch|scene|script|sensor|binary_sensor|media_player)\\.[a-z0-9_]+"))continue;
+       Map<String,Object> choice=new LinkedHashMap<>();choice.put("entity_id",id);Object name=row.get("name");choice.put("name",name instanceof String?name:id);choices.add(choice);
+      }result=choices;
+     }
      else if(method.equals("PUT")&&path.equals("/api/layout")){
       if(!("http://"+hostHeader).equals(origin)||!headers.getOrDefault("content-type","").startsWith("application/json"))throw new SecurityException("Origin and JSON required");
       result=backend.apply(EditorLayout.object(EditorLayout.JSON.fromJson(new String(body,StandardCharsets.UTF_8),Object.class)));
