@@ -39,10 +39,12 @@ final class DirectSidecar implements Closeable {
     }
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
-    private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported;
+    private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported,clockSupported;
     private ArtworkWorker.Image image;
     private ArtworkFrames artwork;
-    private long lastArt,artStarted,configAt;
+    private long lastArt,artStarted,configAt,lastClock;
+    private SidecarClock clockSettings=new SidecarClock(Collections.emptyMap());
+    synchronized void clockSettings(SidecarClock settings){clockSettings=settings;lastClock=0;}
     private Map<String,Object> music=Collections.emptyMap();
     private String lastMusic="";
     synchronized void music(Map<String,Object> snapshot){music(snapshot,null);}
@@ -78,7 +80,7 @@ final class DirectSidecar implements Closeable {
             if(connection==null&&now>=retryAt){
                 final long g=++generation;attempt=g;
                 session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
-                opened=ready=false;configSent=configAcked=ackSupported=false;menuSupported=levelSupported=musicSupported=artSupported=false;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
+                opened=ready=false;configSent=configAcked=ackSupported=false;menuSupported=levelSupported=musicSupported=artSupported=clockSupported=false;lastClock=0;artwork=image==null?null:image.frames();lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
                 connection=factory.create(new PanelConnection.Listener(){
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
@@ -138,6 +140,9 @@ final class DirectSidecar implements Closeable {
                                !"hidden".equals(view.get("phase"))&&now-lastLevel>=125){
                                 if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
                                 if(connection.send(SidecarWire.level(session,sequence,turn,level))){sequence++;lastLevel=now;}
+                            }else if(!voicePending&&!statePending&&!musicPending&&!artPending&&clockSupported&&(lastClock==0||now-lastClock>=30000)){
+                                if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                                if(connection.send(SidecarWire.clock(session,sequence,clockSettings.snapshot(System.currentTimeMillis())))){sequence++;lastClock=now;}
                             }
                         }
                     }
@@ -177,6 +182,7 @@ final class DirectSidecar implements Closeable {
                     if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
                     levelSupported=reply.capabilities.contains("levels");
                     musicSupported=reply.capabilities.contains("music_text");
+                    clockSupported=reply.capabilities.contains("clock");
                     artSupported=musicSupported&&reply.capabilities.contains("art_rgb565");
                     ackSupported=reply.capabilities.contains("config_ack");
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");

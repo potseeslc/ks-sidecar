@@ -329,3 +329,27 @@ now opens the brightness slider and an explicit Turn on / Turn off button. A lon
 press also opens that view. Switch-only and non-dimmable light tiles retain direct
 on/off taps. This preserves the tested Game Room switch behavior while matching
 the planned dimmer interaction. Physical touch acceptance remains outstanding.
+
+### Clock and display policy (alpha.15, not yet hardware accepted)
+
+A panel advertising `clock` accepts a sequenced `clock` message with Unix
+`epoch` seconds (2020–2100), signed `utc_offset` seconds (±14 hours), boolean
+`format_24h` and `night_enabled`, integer `brightness` and `night_brightness`
+(1–100), and `night_start`/`night_end` minutes since midnight (0–1439).
+The host sends the current time after connection and every 30 seconds, below
+voice, state, artwork and level traffic. Unsupported panels receive no clock
+messages. The setting defaults are host time zone, 12-hour display, 100%
+brightness, and disabled night scheduling; the optional schedule defaults to
+22:00–06:00 at 10%. Equal start/end disables the night interval.
+
+The panel keeps a monotonic clock through host disconnects. Only changed
+validated display settings are persisted, not each time packet. After reboot,
+NTP supplies UTC and saved settings supply the display offset and brightness.
+Until a valid time is available the display reads `--:--` and uses daytime
+brightness. An offline panel retains its last UTC offset: a daylight-saving
+transition requires the host to reconnect for the corrected offset.
+
+Native tests cover overnight and daytime intervals, midnight/noon formatting,
+invalid settings, disconnect continuation and preference reuse. Java tests
+cover IANA validation, daylight-saving offsets and voice-before-clock traffic.
+This is source/build validation; no physical clock/night acceptance is claimed.

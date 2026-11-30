@@ -72,6 +72,17 @@ final class SidecarTransportTest {
         clock.set(14100);direct.tick("new",1100,view);check(first.closed&&!direct.ready());
         first.listener.message(hello.replace(session,realSession));check(!direct.ready()); // late generation
         direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==1);
+        List<Fake> clockConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar clockDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);clockConnections.add(f);return f;},clock::get);
+        clockDirect.clockSettings(new SidecarClock(PluginTest.m("timeZone","America/Denver")));
+        clockDirect.tick("",0,view);Fake clockPanel=clockConnections.get(0);check(clockPanel.connected.await(2,TimeUnit.SECONDS));
+        clockDirect.tick("",0,view);String clockSession=SidecarWire.reply(clockPanel.sent.get(0)).session;
+        clockPanel.listener.message(hello.replace(session,clockSession).replace("[\"voice\"]","[\"voice\",\"clock\"]"));
+        clock.set(1100);clockDirect.tick("clock-turn",1100,view);
+        check(clockPanel.sent.get(1).contains("\"type\":\"voice\"")); // voice before initial clock
+        clockDirect.tick("clock-turn",1100,view);check(clockPanel.sent.get(2).contains("\"type\":\"clock\""));
+        clockDirect.tick("clock-turn",1100,view);check(clockPanel.sent.size()==3); // no per-tick clock traffic
+        clockDirect.close();
         List<Fake> roomConnections=new ArrayList<>();clock.set(1000);
         DirectSidecar roomDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);roomConnections.add(f);return f;},clock::get);
         roomDirect.tick("",0,view);Fake room=roomConnections.get(0);check(room.connected.await(2,TimeUnit.SECONDS));

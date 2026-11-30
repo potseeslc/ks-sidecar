@@ -110,6 +110,16 @@ final class SidecarWire {
         if(!Double.isFinite(volume)||volume<0||volume>1)volume=0;
         w.name("volume").value(volume).endObject();w.close();return out.toString();
     }
+    static String clock(String session,long sequence,Map<String,Object> clock)throws IOException {
+        envelope("clock",session,sequence);
+        StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
+        w.beginObject().name("type").value("clock").name("session").value(session).name("sequence").value(sequence);
+        for(String key:Arrays.asList("epoch","utc_offset","brightness","night_brightness","night_start","night_end"))
+            w.name(key).value((Number)clock.get(key));
+        w.name("format_24h").value(Boolean.TRUE.equals(clock.get("format_24h")));
+        w.name("night_enabled").value(Boolean.TRUE.equals(clock.get("night_enabled")));
+        w.endObject();w.close();return out.toString();
+    }
     static String level(String session,long sequence,String turn,double level)throws IOException {
         if(!Double.isFinite(level)||level<0||level>1||turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid level");
         envelope("level",session,sequence);

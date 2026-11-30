@@ -8,6 +8,13 @@
 #include "mbedtls/sha256.h"
 namespace esphome::sidecar_runtime {
 static uint64_t now_ms(){return static_cast<uint64_t>(esp_timer_get_time()/1000);}
+void SidecarRuntime::setup(){
+  clock_preference_=global_preferences->make_preference<StoredClock>(0x4b534332UL,true);
+  StoredClock saved;
+  if(clock_preference_.load(&saved)&&saved.version==1)clock_.configure(saved.config);
+}
+std::string SidecarRuntime::clock_text(uint64_t fallback)const{return clock_.text(fallback,now_ms());}
+unsigned SidecarRuntime::backlight_percent(uint64_t fallback)const{return clock_.brightness(fallback,now_ms());}
 SidecarRuntime::~SidecarRuntime(){if(artwork_pixels_)heap_caps_free(artwork_pixels_);}
 void SidecarRuntime::clear_artwork_(){artwork_.reset();expected_art_.clear();if(display_)display_->clear_artwork();}
 static const cJSON *field(const cJSON *object,const char *name){return cJSON_GetObjectItemCaseSensitive(object,name);}
@@ -93,10 +100,23 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(sidecar::ArtworkTransfer::BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\""+art_cap+"]"))return false;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
+  if(type=="clock"){
+    double epoch,day,night,start,end;bool format24,enabled;
+    const auto *offset=field(root.get(),"utc_offset");
+    if(!number(root.get(),"epoch",epoch)||!sidecar::ClockPolicy::valid_epoch(static_cast<uint64_t>(epoch))||
+       !cJSON_IsNumber(offset)||!std::isfinite(offset->valuedouble)||offset->valuedouble!=std::floor(offset->valuedouble)||offset->valuedouble < -50400||offset->valuedouble>50400||
+       !number(root.get(),"brightness",day)||day<1||day>100||!number(root.get(),"night_brightness",night)||night<1||night>100||
+       !number(root.get(),"night_start",start)||start>=1440||!number(root.get(),"night_end",end)||end>=1440||
+       !boolean(root.get(),"format_24h",format24)||!boolean(root.get(),"night_enabled",enabled))return false;
+    StoredClock saved;saved.config.offset=static_cast<int32_t>(offset->valuedouble);saved.config.format24=format24;
+    saved.config.dayBrightness=day;saved.config.nightBrightness=night;saved.config.nightEnabled=enabled;saved.config.start=start;saved.config.end=end;
+    if(!(clock_.config()==saved.config)&&(!clock_preference_.save(&saved)||!global_preferences->sync()))return false;
+    return clock_.update(static_cast<uint64_t>(epoch),saved.config,now_ms());
+  }
   if(type=="heartbeat")return reply_("heartbeat",session);
   if(type=="result"){
     double intent;std::string status;

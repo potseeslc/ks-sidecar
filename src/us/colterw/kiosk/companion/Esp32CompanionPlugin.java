@@ -48,6 +48,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         return s.matches("[a-z][a-z0-9_]*" + suffix) ? s : "";
     }
     @Override public synchronized void configure(Map<String, Object> settings) {
+        SidecarClock nextClock=new SidecarClock(settings);
         SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
         String nextPlayer=Conversation.text(settings.get("musicPlayer"),255);
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
@@ -84,6 +85,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64),menu);}
             catch(IllegalArgumentException invalid){directStatus="Pair the panel and save settings to connect";}
         }
+        if(direct!=null)direct.clockSettings(nextClock);
         if(direct!=null&&!musicPlayer.isEmpty()){
             final long generation=epoch;
             host.executeCommand("getDashboardState",EMPTY,(ok,data,error)->{

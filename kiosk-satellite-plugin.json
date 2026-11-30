@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.14",
+  "version": "0.2.0-alpha.15",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -124,6 +124,62 @@
       "title": "Panel pairing credential",
       "default": "",
       "description": "Stored by guided pairing. Do not copy or share."
+    },
+    {
+      "key": "timeZone",
+      "type": "string",
+      "title": "Time zone",
+      "default": "",
+      "description": "IANA name, such as America/Denver. Empty uses the Kiosk host time zone.",
+      "group": "Clock and display"
+    },
+    {
+      "key": "clock24h",
+      "type": "boolean",
+      "title": "24-hour clock",
+      "default": false,
+      "group": "Clock and display"
+    },
+    {
+      "key": "screenBrightness",
+      "type": "number",
+      "title": "Screen brightness",
+      "default": 100,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightEnabled",
+      "type": "boolean",
+      "title": "Night brightness schedule",
+      "default": false,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightBrightness",
+      "type": "number",
+      "title": "Night brightness",
+      "default": 10,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightStart",
+      "type": "string",
+      "title": "Night begins (HH:mm)",
+      "default": "22:00",
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightEnd",
+      "type": "string",
+      "title": "Night ends (HH:mm)",
+      "default": "06:00",
+      "group": "Clock and display"
     }
   ],
   "commands": [

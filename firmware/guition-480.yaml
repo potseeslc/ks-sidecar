@@ -59,14 +59,6 @@ time:
   - platform: sntp
     id: clock_time
     timezone: UTC
-    on_time:
-      - seconds: 0
-        then:
-          - lvgl.label.update:
-              id: clock_label
-              text: !lambda |-
-                auto t = id(clock_time).now();
-                return t.is_valid() ? t.strftime("%H:%M") : "--:--";
 output:
   - platform: ledc
     pin: GPIO38
@@ -252,6 +244,23 @@ lvgl:
                   text: Keep host
                   align: CENTER
 interval:
+  - interval: 1s
+    then:
+      - lvgl.label.update:
+          id: clock_label
+          text: !lambda |-
+            auto t = id(clock_time).utcnow();
+            return id(panel_runtime).clock_text(t.is_valid() ? t.timestamp : 0);
+      - lambda: |-
+          auto t = id(clock_time).utcnow();
+          auto percent = id(panel_runtime).backlight_percent(t.is_valid() ? t.timestamp : 0);
+          static unsigned previous = 0;
+          if (percent != previous) {
+            previous = percent;
+            auto call = id(backlight).turn_on();
+            call.set_brightness(percent / 100.0f);
+            call.perform();
+          }
   - interval: 500ms
     then:
       - lvgl.label.update:

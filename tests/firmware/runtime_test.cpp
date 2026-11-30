@@ -4,7 +4,7 @@
 using namespace esphome;
 struct Fixture {
   sidecar_server::SidecarServer server;sidecar_display::SidecarDisplay display;sidecar_runtime::SidecarRuntime runtime;
-  Fixture(){runtime.set_server(&server);runtime.set_display(&display);}
+  Fixture(){runtime.set_server(&server);runtime.set_display(&display);runtime.setup();}
   void send(const std::string &s){server.frames.push_back(s);runtime.loop();}
   void hello(){send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1})");}
 };
@@ -13,7 +13,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"art_rgb565\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -126,4 +126,15 @@ int main(){
   Fixture duplicateCaps;
   duplicateCaps.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["config_ack","config_ack"]})");
   assert(duplicateCaps.server.rejected);
+
+  Fixture clock;
+  clock.hello();
+  const auto clockBody=R"("type":"clock","epoch":1796054400,"utc_offset":-25200,"format_24h":true,"brightness":70,"night_brightness":8,"night_enabled":true,"night_start":1320,"night_end":360)";
+  auto beforeWrites=preference_writes;
+  clock.send(envelope(1,clockBody));assert(!clock.server.rejected&&preference_writes==beforeWrites+1);
+  clock.send(envelope(2,clockBody));assert(!clock.server.rejected&&preference_writes==beforeWrites+1);
+  assert(clock.runtime.clock_text(0)=="09:00");assert(clock.runtime.backlight_percent(0)==70);
+  clock.server.generation=0;clock.runtime.loop();sidecar_test_time_us+=60000000;
+  assert(clock.runtime.clock_text(0)=="09:01"); // retained monotonic time while disconnected
+  Fixture rebooted;assert(rebooted.runtime.clock_text(1796054400)=="09:00"); // saved offset/format, NTP fallback
 }

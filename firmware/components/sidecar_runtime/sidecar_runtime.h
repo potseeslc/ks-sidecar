@@ -5,10 +5,15 @@
 #include "esphome/components/sidecar_display/sidecar_display.h"
 #include "message_guard.h"
 #include "artwork_transfer.h"
+#include "clock_policy.h"
+#include "esphome/core/preferences.h"
 namespace esphome::sidecar_runtime {
 class SidecarRuntime : public Component {
  public:
   ~SidecarRuntime();
+  void setup() override;
+  std::string clock_text(uint64_t fallback) const;
+  unsigned backlight_percent(uint64_t fallback) const;
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
   void set_display(sidecar_display::SidecarDisplay *display){display_=display;}
   void loop() override;
@@ -17,6 +22,9 @@ class SidecarRuntime : public Component {
   sidecar_server::SidecarServer *server_{nullptr};
   sidecar_display::SidecarDisplay *display_{nullptr};
   sidecar::EnvelopeGuard guard_;
+  sidecar::ClockPolicy clock_;
+  struct StoredClock {uint32_t version{1};sidecar::ClockConfig config;};
+  ESPPreferenceObject clock_preference_;
   sidecar::MenuModel menu_;
   uint64_t generation_{0},reply_sequence_{0};
   bool ready_{false},config_ack_requested_{false};

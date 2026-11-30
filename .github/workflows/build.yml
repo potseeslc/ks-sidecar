@@ -50,6 +50,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/pairing_gate_test.cpp -o /tmp/sidecar-pairing-test
           /tmp/sidecar-pairing-test
+      - name: Test clock and night boundaries
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/clock_policy_test.cpp -o /tmp/sidecar-clock-test
+          /tmp/sidecar-clock-test
       - name: Test display priority
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/view_policy_test.cpp -o /tmp/sidecar-view-test
