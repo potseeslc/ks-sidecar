@@ -23,6 +23,7 @@ public final class PluginTest {
     public static void main(String[] args) throws Exception {
         SidecarClockTest.run();
         SidecarTransportTest.run();
+        FirmwareUploadTest.run();
         SidecarExecutorTest.run();
         ArtworkSourceTest.run();
         ArtworkRasterTest.run();

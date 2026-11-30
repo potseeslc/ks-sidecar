@@ -1,0 +1,29 @@
+package us.colterw.kiosk.companion;
+import java.io.IOException;
+final class FirmwareUploadTest {
+    static void check(boolean value){if(!value)throw new AssertionError("Upload invariant");}
+    static byte[] image(){byte[] b=new byte[102400];b[0]=(byte)0xe9;b[12]=9;b[b.length-4096]=(byte)0xe7;return b;}
+    static FirmwareUpload upload()throws IOException{byte[] b=image();return new FirmwareUpload(b,FirmwareUpload.sha256(b));}
+    static void run()throws Exception {
+        String session="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        FirmwareUpload u=upload();long seq=1,now=1;
+        check(u.frame(session,seq,now).contains("update_begin"));u.sent(seq,now);
+        check(u.frame(session,seq+1,now)==null);u.acknowledged(seq++,"accepted",0);
+        for(int offset=0;offset<102400;offset+=4096){
+            String frame=u.frame(session,seq,++now);check(frame.contains("\"offset\":"+offset)&&frame.length()<10000);
+            u.sent(seq,now);u.acknowledged(seq++,"accepted",offset+4096);
+        }
+        check(u.phase()==FirmwareUpload.Phase.FINISH);
+        check(u.frame(session,seq,++now).contains("update_finish"));u.sent(seq,now);u.acknowledged(seq++,"verified",102400);
+        check(u.frame(session,seq,++now).contains("update_reboot"));u.sent(seq,now);u.acknowledged(seq,"rebooting",0);
+        check(!u.active()&&u.status().contains("boot verification pending"));u.disconnected();check(u.phase()==FirmwareUpload.Phase.AWAITING_BOOT);
+        u=upload();u.sent(1,0);u.tick(9999);check(u.active());u.tick(10000);check(!u.active());check(u.frame(session,2,10001)==null);
+        u=upload();u.sent(1,0);u.disconnected();check(!u.active());
+        u=upload();u.sent(1,0);try{u.acknowledged(2,"accepted",0);throw new AssertionError();}catch(IOException expected){}check(!u.active());
+        u=upload();u.sent(1,0);try{u.acknowledged(1,"accepted",4096);throw new AssertionError();}catch(IOException expected){}check(!u.active());
+        u=upload();u.sent(1,0);try{u.acknowledged(1,"failed",0);throw new AssertionError();}catch(IOException expected){}check(!u.active());
+        byte[] b=image();u=new FirmwareUpload(b,FirmwareUpload.sha256(b));b[0]=0;check(u.frame(session,1,0).contains("update_begin"));
+        try{new FirmwareUpload(image(),new String(new char[64]).replace('\0','0'));throw new AssertionError();}catch(IOException expected){}
+        b=image();b[b.length-4096]=0;try{new FirmwareUpload(b,FirmwareUpload.sha256(b));throw new AssertionError();}catch(IOException expected){}
+    }
+}
