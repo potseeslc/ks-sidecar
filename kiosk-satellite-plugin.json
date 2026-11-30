@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.16",
+  "version": "0.2.0-alpha.17",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -22,7 +22,7 @@
       "type": "boolean",
       "title": "Standalone Sidecar connection (development)",
       "default": false,
-      "description": "Use paired TLS transport for voice and room display. Touch actions and artwork are unfinished. Disable dry run after pairing and save settings to connect."
+      "description": "Use the paired standalone TLS connection for voice, room controls, music and clock. Disable dry run after pairing and save settings to connect."
     },
     {
       "key": "viewService",
@@ -62,7 +62,7 @@
       "type": "entity",
       "title": "Now playing media player",
       "default": "",
-      "description": "Choose the room\u2019s Home Assistant media player. Its playing track takes over the idle screen; voice and touch controls retain priority. Artwork is still in development."
+      "description": "Choose the room\u2019s Home Assistant media player. Track information and artwork take over the idle screen; voice and touch retain priority."
     },
     {
       "key": "pages",
@@ -74,7 +74,7 @@
       "row": {
         "title": "title"
       },
-      "description": "Up to three pages of six friendly tiles, managed here and sent to a paired standalone Sidecar. Touch actions are still in development.",
+      "description": "Up to three pages of six friendly tiles, managed here and sent to the paired standalone Sidecar.",
       "fields": [
         {
           "key": "title",
