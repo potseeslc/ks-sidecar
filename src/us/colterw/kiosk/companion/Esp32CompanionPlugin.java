@@ -10,7 +10,7 @@ import java.util.concurrent.*;
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private EditorServer editor;
-    private long editorRevision=1;
+    private String editorRevision=UUID.randomUUID().toString();
     private PairingSetup pairing;
     private DiscoverySetup discovery;
     private PagePresetSetup presets;
@@ -75,7 +75,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     private synchronized Object editorApply(Map<String,Object> request){
         if(!running||direct==null||!direct.layoutV2Ready()||!canApplyPreset())throw new IllegalArgumentException("Connect updated panel firmware before applying");
-        if(EditorLayout.integer(request.get("revision"),1,Integer.MAX_VALUE)!=editorRevision)throw new IllegalArgumentException("Layout changed in another session; sign in again to reload");
+        if(!editorRevision.equals(request.get("revision")))throw new IllegalArgumentException("Layout changed in another session; sign in again to reload");
         String encoded=EditorLayout.JSON.toJson(request.get("layout"));EditorLayout.menu(encoded,musicPlayer);
         Map<String,Object> patch=Collections.singletonMap("layoutJson",encoded);host.updateSettings(patch);
         Map<String,Object> next=new HashMap<>(currentSettings);next.putAll(patch);configure(next);
@@ -97,7 +97,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         String layout=settings.get("layoutJson") instanceof String?(String)settings.get("layoutJson"):"";
         SidecarMenu nextMenu=layout.isEmpty()?SidecarMenu.parse(settings.get("pages")):EditorLayout.menu(layout,nextPlayer);
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
-        currentSettings=new HashMap<>(settings);editorRevision++;
+        currentSettings=new HashMap<>(settings);editorRevision=UUID.randomUUID().toString();
         configureEditor();
         presets.configure(settings);
         // Destination changes never replay the previous room's conversation.

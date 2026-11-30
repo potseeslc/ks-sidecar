@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KS Sidecar · Screen editor</title><link rel="stylesheet" href="style.css"></head><body>
 <header><div><strong>KS SIDECAR</strong><span>Screen editor</span></div><nav><button id="import">Import layout</button><button id="export">Export layout</button><button id="apply" disabled>Apply to screen</button></nav></header>
-<div id="notice" role="status">Layout draft · device connection is not enabled in this preview.</div>
+<div id="notice" role="status">Connect to your Dot to load its screen layout.</div>
 <form id="login"><label>Kiosk Remote Admin password<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">Connect to Dot</button></form><main><section class="workspace"><div class="toolbar"><label>Page<select id="pages"></select></label><button id="addpage">+ Page</button><label>Grid<select id="grid"><option value="6">6 tiles · 2 × 3</option><option value="9">9 tiles · 3 × 3</option></select></label></div>
 <div class="bezel"><div id="screen" aria-label="Screen layout"></div></div><p class="hint">Click a tile to edit. Drag to swap positions, or select Move and choose a destination.</p>
 <div class="page-settings"><label>Page name<input id="page-title" maxlength="32"></label><button id="home">Set as home</button><button id="deletepage">Delete page</button></div>
