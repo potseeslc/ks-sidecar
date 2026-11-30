@@ -195,3 +195,17 @@ the target decays to zero over 500 ms; a short local interpolation smooths the
 four-color bar. This is an activity indicator based on Kiosk's level events, not an
 audio waveform. Native tests cover nonfinite/out-of-range rejection, rate boundary,
 decay and reset; physical animation acceptance is still pending.
+
+### Targeted action execution checkpoint
+
+The direct plugin path now claims one authenticated pending intent, then opens a
+short-lived `subscribe_entities` subscription for only its configured entity.
+Only the initial full snapshot can authorize the call; subscription diffs and
+missing/unknown/unavailable state cannot. The subscription is removed before
+submission. The action allowlist resolves the entity and service on the host.
+A five-second connection-bound lease is checked again immediately before
+submission. Configuration change, stop, disconnect or expiry invalidates it.
+There are no service retries. `accepted` means HA accepted the service call, not
+that the physical device reached the requested state; ordinary state snapshots
+remain authoritative. Firmware touch emission/results are still being wired and
+this checkpoint is not physical control acceptance.

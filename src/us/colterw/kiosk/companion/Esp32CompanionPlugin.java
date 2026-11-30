@@ -11,6 +11,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
     private DirectSidecar direct;
+    private SidecarExecutor actions;
     private boolean directMode;
     private String directStatus="";
     private String panelAddress="";
@@ -32,7 +33,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private static long now() { return System.nanoTime()/1000000; }
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
-        host = h; pairing=new PairingSetup(h); running = true; configure(settings);
+        host = h; actions=new SidecarExecutor(h); pairing=new PairingSetup(h); running = true; configure(settings);
         for (String e : Arrays.asList("voice.state", "voice.overlay", "voice.text", "voice.level")) host.subscribe(e);
         // Start hidden; don't replay a conversation that began before the plugin started.
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -48,6 +49,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
         // Destination changes never replay the previous room's conversation.
         epoch++; inFlight = false;
+        if(actions!=null)actions.cancel();
         if(probe!=null)probe.close();
         panelAddress=Conversation.text(settings.get("panelAddress"),64);
         pairing.configure(panelAddress);
@@ -83,6 +85,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
+        if(actions!=null&&actions.event(event,payload))return;
         if(event.startsWith("settings.")){pairing.event(event,payload);return;}
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
             tileStates.envelope(payload);
@@ -132,7 +135,11 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             }
             if(directMode){
                 if(direct!=null){
+                    actions.tick();
                     direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
+                    final DirectSidecar source=direct;
+                    final DirectSidecar.PendingIntent tap=source.pollIntent();
+                    if(tap!=null)actions.begin(tap.intent,menu,()->source.currentIntent(tap),result->source.completeIntent(tap,result));
                     String status=direct.status();
                     if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}
@@ -181,6 +188,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(actions!=null)actions.cancel();
             if(direct!=null){direct.close();direct=null;}
             if(probe!=null)probe.close();
             pending=probeThread;

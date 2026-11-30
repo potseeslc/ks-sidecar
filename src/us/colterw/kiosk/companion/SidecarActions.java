@@ -23,7 +23,7 @@ final class SidecarActions {
         lastSequence=sequence;
         String entity=menu.entityFor(tile);
         if(entity==null)throw new IllegalArgumentException("Unknown tile");
-        if(dryRun||state==null||state.equals("unknown")||state.equals("unavailable"))
+        if(dryRun||state==null||state.isEmpty()||state.equals("unknown")||state.equals("unavailable"))
             throw new IllegalStateException("Control unavailable");
         if(action==null)throw new IllegalArgumentException("Missing action");
         String domain=entity.substring(0,entity.indexOf('.')),service=null;
