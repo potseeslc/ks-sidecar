@@ -50,6 +50,10 @@ jobs:
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/pairing_gate_test.cpp -o /tmp/sidecar-pairing-test
           /tmp/sidecar-pairing-test
+      - name: Test persistent menu bounds
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/stored_menu_test.cpp -o /tmp/sidecar-stored-menu-test
+          /tmp/sidecar-stored-menu-test
       - name: Test clock and night boundaries
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/clock_policy_test.cpp -o /tmp/sidecar-clock-test

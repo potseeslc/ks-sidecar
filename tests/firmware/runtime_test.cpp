@@ -127,6 +127,19 @@ int main(){
   duplicateCaps.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["config_ack","config_ack"]})");
   assert(duplicateCaps.server.rejected);
 
+  // Cached layout survives reboot; live states and action authority do not.
+  Fixture savedMenu;savedMenu.hello();
+  const auto menuBody=R"("type":"config","revision":1,"pages":[{"id":"p0","title":"Saved room","tiles":[{"id":"p0t0","label":"Lamp","kind":"toggle"}]}])";
+  savedMenu.send(envelope(1,menuBody));assert(!savedMenu.server.rejected);
+  const auto layoutWrites=preference_writes;
+  Fixture restoredMenu;restoredMenu.server.generation=0;restoredMenu.runtime.loop();
+  assert(restoredMenu.display.menu.pages().size()==1);
+  assert(restoredMenu.display.menu.pages()[0].title=="Saved room");
+  assert(!restoredMenu.display.connected&&!restoredMenu.display.menu.pages()[0].tiles[0].available);
+  restoredMenu.server.generation=1;restoredMenu.hello();restoredMenu.send(envelope(1,menuBody));
+  assert(preference_writes==layoutWrites); // identical reconnect config does not wear flash
+  assert(restoredMenu.runtime.forget_menu());
+  Fixture forgotten;forgotten.runtime.loop();assert(forgotten.display.menu.pages().empty());
   Fixture clock;
   clock.hello();
   const auto clockBody=R"("type":"clock","epoch":1796054400,"utc_offset":-25200,"format_24h":true,"brightness":70,"night_brightness":8,"night_enabled":true,"night_start":1320,"night_end":360)";

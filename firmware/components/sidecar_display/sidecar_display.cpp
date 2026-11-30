@@ -162,7 +162,8 @@ void SidecarDisplay::render_page_(){
   render_detail_();
 }
 bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
-  if(!root_||!connected_)return false;
+  // Cached labels may be restored offline; states and touch actions remain gated.
+  if(!root_)return false;
   sidecar::MenuModel check;if(!check.replace(1,pages))return false;
   pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
   detail_id_.clear();pages_=check.pages();page_index_=0;render_page_();

@@ -353,3 +353,18 @@ Native tests cover overnight and daytime intervals, midnight/noon formatting,
 invalid settings, disconnect continuation and preference reuse. Java tests
 cover IANA validation, daylight-saving offsets and voice-before-clock traffic.
 This is source/build validation; no physical clock/night acceptance is claimed.
+
+### Cached layout across reboot (development)
+
+The panel saves a validated layout as a versioned, fixed-size record under 3 KiB.
+Only page titles, tile labels and allowed tile kinds are saved. Positional IDs are
+reconstructed; device values, availability, entity IDs, pending commands and
+conversation text are not persisted. An unchanged layout does not trigger another
+flash write on reconnect. A configuration acknowledgement follows successful
+persistence and display application.
+
+Boot restores the cached pages with unavailable states and disabled actions.
+A fresh host configuration and state snapshot are required for control. Unknown
+record versions, malformed counts, labels or kinds are ignored. The local Forget
+host action clears the cached layout before removing pairing. This is covered by
+native reboot/persistence tests; physical reboot acceptance is still outstanding.

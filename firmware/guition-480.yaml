@@ -225,7 +225,8 @@ lvgl:
             width: 204
             height: 60
             on_click:
-              - lambda: id(panel_server).forget_pairing();
+              - lambda: |-
+                  if (id(panel_runtime).forget_menu()) id(panel_server).forget_pairing();
               - lambda: id(panel_server).open_pairing();
               - lvgl.page.show: pairing_page
             widgets:

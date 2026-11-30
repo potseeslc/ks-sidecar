@@ -12,6 +12,20 @@ void SidecarRuntime::setup(){
   clock_preference_=global_preferences->make_preference<StoredClock>(0x4b534332UL,true);
   StoredClock saved;
   if(clock_preference_.load(&saved)&&saved.version==1)clock_.configure(saved.config);
+  menu_preference_=global_preferences->make_preference<sidecar::StoredMenu>(0x4b534333UL,true);
+  auto layout=std::make_unique<sidecar::StoredMenu>();
+  if(menu_preference_.load(layout.get()))layout->decode(cached_pages_);
+}
+bool SidecarRuntime::save_menu_(const std::vector<sidecar::Page> &pages){
+  auto next=std::make_unique<sidecar::StoredMenu>();
+  if(!next->encode(pages))return false;
+  auto previous=std::make_unique<sidecar::StoredMenu>();
+  if(menu_preference_.load(previous.get())&&next->same(*previous))return true;
+  return menu_preference_.save(next.get())&&global_preferences->sync();
+}
+bool SidecarRuntime::forget_menu(){
+  if(!save_menu_({}))return false;
+  cached_pages_.clear();menu_.reset();display_->set_pages({});return true;
 }
 std::string SidecarRuntime::clock_text(uint64_t fallback)const{return clock_.text(fallback,now_ms());}
 unsigned SidecarRuntime::backlight_percent(uint64_t fallback)const{return clock_.brightness(fallback,now_ms());}
@@ -43,6 +57,7 @@ static bool unique_keys(const cJSON *object){
   return true;
 }
 void SidecarRuntime::loop(){
+  if(restore_menu_&&display_->set_pages(cached_pages_)){restore_menu_=false;display_->set_connected(false);}
   const auto active=server_->active_connection();
   if(active!=generation_){generation_=active;ready_=false;config_ack_requested_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
@@ -141,6 +156,8 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       parsed.push_back(std::move(entry));
     }
     if(!menu_.replace(static_cast<uint64_t>(revision),parsed))return false;
+    if(!save_menu_(menu_.pages()))return false;
+    cached_pages_=menu_.pages();
     if(!display_->set_pages(menu_.pages()))return false;
     return !config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));
   }

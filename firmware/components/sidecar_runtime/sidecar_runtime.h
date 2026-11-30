@@ -6,12 +6,14 @@
 #include "message_guard.h"
 #include "artwork_transfer.h"
 #include "clock_policy.h"
+#include "stored_menu.h"
 #include "esphome/core/preferences.h"
 namespace esphome::sidecar_runtime {
 class SidecarRuntime : public Component {
  public:
   ~SidecarRuntime();
   void setup() override;
+  bool forget_menu();
   std::string clock_text(uint64_t fallback) const;
   unsigned backlight_percent(uint64_t fallback) const;
   void set_server(sidecar_server::SidecarServer *server){server_=server;}
@@ -26,6 +28,10 @@ class SidecarRuntime : public Component {
   struct StoredClock {uint32_t version{1};sidecar::ClockConfig config;};
   ESPPreferenceObject clock_preference_;
   sidecar::MenuModel menu_;
+  ESPPreferenceObject menu_preference_;
+  std::vector<sidecar::Page> cached_pages_;
+  bool restore_menu_{true};
+  bool save_menu_(const std::vector<sidecar::Page> &pages);
   uint64_t generation_{0},reply_sequence_{0};
   bool ready_{false},config_ack_requested_{false};
   std::string session_,expected_art_;
