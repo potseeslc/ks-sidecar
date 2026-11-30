@@ -9,7 +9,7 @@ final class SidecarStates {
     private final Map<String,Map<String,Object>> states=new HashMap<>();
     private static final Set<String> ATTRS=new HashSet<>(Arrays.asList(
         "unit_of_measurement","brightness","supported_features","media_title","media_artist",
-        "media_album_name","volume_level","media_duration","media_position"));
+        "entity_picture","media_album_name","volume_level","media_duration","media_position"));
     SidecarStates(SidecarMenu menu){this(menu,"");}
     SidecarStates(SidecarMenu menu,String player){
         allowed=new HashSet<>(menu.bindings().values());
@@ -55,7 +55,7 @@ final class SidecarStates {
         for(String key:ATTRS)if(attrs.containsKey(key)) {
             Object v=attrs.get(key);
             if(v instanceof Number && Double.isFinite(((Number)v).doubleValue()))state.put(key,v);
-            else if(v instanceof String)state.put(key,Conversation.text(v,256));
+            else if(v instanceof String)state.put(key,Conversation.text(v,key.equals("entity_picture")?2048:256));
             else state.remove(key);
         }
     }

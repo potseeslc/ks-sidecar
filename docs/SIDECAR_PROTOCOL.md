@@ -236,3 +236,19 @@ or stale-id chunks, and expires after15seconds. Its completion flag does NOT
 verify content integrity: the runtime must verify the full SHA256 before handing
 a completed image to LVGL. Disconnect and track changes must clear the staging
 transfer. Renderer/connection integration and PSRAM allocation remain pending.
+
+### Host artwork sender checkpoint
+
+The host now loads the selected player's bounded HA proxy image on a dedicated
+single worker. It keeps one active download and one latest request; track changes
+clear the old cover immediately and invalidate stale completions. Failures retain
+the placeholder, with at most three attempts separated by 30 seconds. Stop clears
+the result and prevents subsequent publication. Source URLs remain on Android.
+
+`music.art_id` identifies the expected RGB565 image (empty means placeholder).
+Only panels advertising `art_rgb565` receive image frames. Chunks are paced at
+250 ms with voice text, states, action results and heartbeats ahead of them;
+level frames can run between image chunks. Incomplete transfers restart after
+10 seconds, before the receiver's 15-second assembly expiry. Reconnect starts a
+fresh transfer. The panel runtime and LVGL image ownership are **not yet wired**;
+this checkpoint is host-side implementation, not artwork hardware acceptance.

@@ -99,7 +99,8 @@ final class SidecarWire {
         StringWriter out=new StringWriter();JsonWriter w=new JsonWriter(out);
         w.beginObject().name("type").value("music").name("session").value(session).name("sequence").value(sequence)
           .name("title").value(clean(music.get("title"),128)).name("artist").value(clean(music.get("artist"),128))
-          .name("playing").value(Boolean.TRUE.equals(music.get("playing"))).endObject();w.close();return out.toString();
+          .name("playing").value(Boolean.TRUE.equals(music.get("playing")))
+          .name("art_id").value(clean(music.get("art_id"),64)).endObject();w.close();return out.toString();
     }
     static String level(String session,long sequence,String turn,double level)throws IOException {
         if(!Double.isFinite(level)||level<0||level>1||turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid level");

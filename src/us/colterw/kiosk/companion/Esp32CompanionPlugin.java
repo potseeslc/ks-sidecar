@@ -11,6 +11,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
     private DirectSidecar direct;
+    private ArtworkWorker artwork;
+    private String artworkBase="";
     private SidecarExecutor actions;
     private boolean directMode;
     private String directStatus="";
@@ -33,7 +35,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private static long now() { return System.nanoTime()/1000000; }
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
-        host = h; actions=new SidecarExecutor(h); pairing=new PairingSetup(h); running = true; configure(settings);
+        host = h; artwork=new ArtworkWorker((base,picture,player)->ArtworkDecoder.decode(ArtworkSource.fetch(base,picture,player))); actions=new SidecarExecutor(h); pairing=new PairingSetup(h); running = true; configure(settings);
         for (String e : Arrays.asList("voice.state", "voice.overlay", "voice.text", "voice.level")) host.subscribe(e);
         // Start hidden; don't replay a conversation that began before the plugin started.
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -51,6 +53,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
         // Destination changes never replay the previous room's conversation.
         epoch++; inFlight = false;
+        artworkBase="";
+        if(artwork!=null)artwork.update("","","","");
         if(actions!=null)actions.cancel();
         if(probe!=null)probe.close();
         panelAddress=Conversation.text(settings.get("panelAddress"),64);
@@ -79,6 +83,15 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if(directMode&&!dryRun){
             try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64),menu);}
             catch(IllegalArgumentException invalid){directStatus="Pair the panel and save settings to connect";}
+        }
+        if(direct!=null&&!musicPlayer.isEmpty()){
+            final long generation=epoch;
+            host.executeCommand("getDashboardState",EMPTY,(ok,data,error)->{
+                synchronized(Esp32CompanionPlugin.this){
+                    if(running&&generation==epoch&&ok&&data instanceof Map)
+                        artworkBase=Conversation.text(((Map<?,?>)data).get("homeAssistantUrl"),2048);
+                }
+            });
         }
         levels = !Boolean.FALSE.equals(settings.get("levels"));
         conversation.clear(now()); previewUntil = 0; retryAfter = 0;
@@ -138,7 +151,12 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             if(directMode){
                 if(direct!=null){
                     actions.tick();
-                    direct.music(tileStates.music(musicPlayer));
+                    Map<String,Object> music=tileStates.music(musicPlayer);
+                    boolean playing=Boolean.TRUE.equals(music.get("playing"));
+                    ArtworkWorker.Image image=artwork.update(artworkBase,
+                        playing?Conversation.text(tileStates.get(musicPlayer).get("entity_picture"),2048):"",
+                        musicPlayer,music.get("title")+"\n"+music.get("artist"));
+                    direct.music(music,image);
                     direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
                     final DirectSidecar source=direct;
                     final DirectSidecar.PendingIntent tap=source.pollIntent();
@@ -191,6 +209,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(artwork!=null){artwork.close();artwork=null;}
             if(actions!=null)actions.cancel();
             if(direct!=null){direct.close();direct=null;}
             if(probe!=null)probe.close();

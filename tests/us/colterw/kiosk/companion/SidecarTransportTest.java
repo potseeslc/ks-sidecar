@@ -104,7 +104,7 @@ final class SidecarTransportTest {
         roomDirect.completeIntent(cancelled,"accepted");check(roomDirect.pollIntent()==null);
         List<Fake> musicConnections=new ArrayList<>();clock.set(1000);
         DirectSidecar musicDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);musicConnections.add(f);return f;},clock::get);
-        musicDirect.music(PluginTest.m("playing",true,"title","Morning","artist","Beck"));
+        musicDirect.music(PluginTest.m("playing",true,"title","Morning","artist","Beck"),new ArtworkWorker.Image(new byte[ArtworkRaster.BYTES]));
         musicDirect.tick("",0,view);Fake player=musicConnections.get(0);check(player.connected.await(2,TimeUnit.SECONDS));
         musicDirect.tick("",0,view);String playerSession=SidecarWire.reply(player.sent.get(0)).session;
         player.listener.message(hello.replace(session,playerSession).replace("[\"voice\"]","[\"voice\",\"music_text\"]"));
@@ -112,5 +112,22 @@ final class SidecarTransportTest {
         musicDirect.tick("",0,view);check(player.sent.size()==2); // unchanged track coalesced
         musicDirect.music(PluginTest.m("playing",false));musicDirect.tick("",0,view);
         check(player.sent.size()==3&&player.sent.get(2).contains("\"playing\":false"));musicDirect.close();
+        List<Fake> artConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar artDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);artConnections.add(f);return f;},clock::get);
+        artDirect.music(PluginTest.m("playing",true,"title","Cover"),new ArtworkWorker.Image(new byte[ArtworkRaster.BYTES]));
+        artDirect.tick("",0,view);Fake art=artConnections.get(0);check(art.connected.await(2,TimeUnit.SECONDS));
+        artDirect.tick("",0,view);String artSession=SidecarWire.reply(art.sent.get(0)).session;
+        art.listener.message(hello.replace(session,artSession).replace("[\"voice\"]","[\"voice\",\"music_text\",\"art_rgb565\",\"levels\"]"));
+        for(int i=0;i<60;i++){
+            clock.addAndGet(125);
+            artDirect.tick("art-turn",1125,view,Collections.emptyList(),0.5);
+        }
+        check(art.sent.stream().filter(x->x.contains("\"type\":\"art_begin\"")).count()==1);
+        check(art.sent.stream().filter(x->x.contains("\"type\":\"art_chunk\"")).count()==15);
+        check(art.sent.stream().filter(x->x.contains("\"type\":\"art_end\"")).count()==1);
+        check(art.sent.stream().filter(x->x.contains("\"type\":\"level\"")).count()>10);
+        check(art.sent.get(1).contains("\"type\":\"voice\""));
+        artDirect.close();
+
     }
 }
