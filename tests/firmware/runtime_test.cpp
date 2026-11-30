@@ -17,6 +17,14 @@ int main(){
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
+  assert(handshake.server.replies.back().find("diagnostics")==std::string::npos);
+  Fixture diagnostic;
+  diagnostic.send(R"({"type":"hello","session":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","sequence":0,"protocol":1,"capabilities":["diagnostics"]})");
+  diagnostic.send(message(R"("type":"heartbeat")"));
+  assert(diagnostic.server.replies.back().find("\"internal_free\":70000")!=std::string::npos);
+  assert(diagnostic.server.replies.back().find("\"psram_free\":6000000")!=std::string::npos);
+  assert(diagnostic.server.replies.back().find("\"connections\":1")!=std::string::npos);
+  assert(diagnostic.server.replies.back().size()<1024);
   Fixture blocked;blocked.server.writable=false;blocked.hello();
   assert(blocked.server.rejected&&!blocked.display.connected);
   Fixture good;good.hello();assert(good.display.connected);

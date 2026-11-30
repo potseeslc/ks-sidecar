@@ -368,3 +368,24 @@ A fresh host configuration and state snapshot are required for control. Unknown
 record versions, malformed counts, labels or kinds are ignored. The local Forget
 host action clears the cached layout before removing pairing. This is covered by
 native reboot/persistence tests; physical reboot acceptance is still outstanding.
+
+### Development: opt-in heartbeat diagnostics
+
+A host may include `diagnostics` in its hello capabilities. Only that connection
+then receives a `diagnostics` object on heartbeat replies. Existing hosts receive
+the original heartbeat envelope with no added fields. No anonymous diagnostics
+endpoint is introduced. The plugin UI/collector is not implemented yet.
+
+The object contains boot-local integer counters: `uptime_ms`, `internal_free`,
+`internal_min`, `internal_largest`, `psram_free`, `psram_largest`,
+`max_loop_gap_ms`, `connections`, and `rejected_frames`. Memory values are bytes;
+internal values use INTERNAL|8BIT capabilities and external values SPIRAM|8BIT.
+The minimum internal heap is the allocator's boot-lifetime low-water mark.
+Connections count active transport generations, not successful complete setups.
+Rejected frames count dispatcher failures; network-layer rejections are not
+included. Loop gap is time between runtime loop entries, not network latency or
+CPU execution time. Counters reset on reboot and are not persisted to flash.
+
+A fresh sample is taken on each requested heartbeat. Samples contain no entity
+names, credentials, conversation text, or artwork. They support measurements;
+they do not prove memory stability, responsiveness, or successful soak testing.

@@ -33,7 +33,8 @@ class SidecarRuntime : public Component {
   bool restore_menu_{true};
   bool save_menu_(const std::vector<sidecar::Page> &pages);
   uint64_t generation_{0},reply_sequence_{0};
-  bool ready_{false},config_ack_requested_{false};
+  bool ready_{false},config_ack_requested_{false},diagnostics_requested_{false};
+  uint64_t last_loop_ms_{0},max_loop_gap_ms_{0},connections_{0},rejected_frames_{0};
   std::string session_,expected_art_;
   sidecar::ArtworkTransfer artwork_;
   uint8_t *artwork_pixels_{nullptr};
