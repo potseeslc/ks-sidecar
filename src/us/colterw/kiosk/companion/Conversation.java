@@ -25,18 +25,28 @@ final class Conversation {
     void clear(long now) {
         phase = "hidden"; command = ""; answer = ""; level = 0; changedAt = now;
     }
+    private void begin(String nextPhase, long now) {
+        turnStartedAt=now;
+        turn=java.util.UUID.randomUUID().toString().replace("-", "");
+        command=""; answer=""; level=0; levelAt=0;
+        phase=nextPhase; changedAt=now;
+    }
     void event(String name, Map<String, Object> data, long now) {
         if (name.equals("ks.voice.overlay")) {
-            if ("hidden".equals(data.get("overlay"))) clear(now);
+            String overlay=text(data.get("overlay"),16);
+            if ("hidden".equals(overlay)) clear(now);
+            else if (phase.equals("hidden") && (overlay.equals("full") || overlay.equals("docked"))) {
+                // Previews and announcements can show while voice state is idle.
+                // Start empty; never restore the previous conversation's text.
+                begin("speaking",now);
+            }
         } else if (name.equals("ks.voice.state")) {
             String state = text(data.get("state"), 32);
             if (state.equals("listening")) {
                 // A new utterance must not show the previous speaker's answer.
-                turnStartedAt=now;
-                turn = java.util.UUID.randomUUID().toString().replace("-", "");
-                command = ""; answer = ""; phase = "listening";
-            } else if (state.equals("processing")) phase = "thinking";
-            else if (state.equals("responding")) phase = "speaking";
+                begin("listening",now);
+            } else if (!phase.equals("hidden") && state.equals("processing")) phase = "thinking";
+            else if (!phase.equals("hidden") && state.equals("responding")) phase = "speaking";
             // Idle can precede overlay dismissal; preserve the answer until dismissal.
             level = 0; changedAt = now;
         } else if (name.equals("ks.voice.text")) {
