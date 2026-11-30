@@ -67,7 +67,7 @@ export function migrate(pages = [], musicPlayer = "") {
       const domain = String(t.entity).split('.')[0];
       const type = ({light:'light_brightness',switch:'default_switch',scene:'action',script:'action',sensor:'sensor',binary_sensor:'presence',media_player:'media'})[domain];
       if (!type) fail('Unsupported legacy entity.');
-      return {type, label:t.label || 'Device', entity:t.entity, icon:'Auto'};
+      return {type, label:t.label || 'Device', entity:t.entity, icon:'Auto',...(type==='media'?{options:{media_mode:'now_playing'}}:{})};
     });
     while(tiles.length<6) tiles.push(null);
     // Migration retains existing navigation as ordinary, removable tiles.

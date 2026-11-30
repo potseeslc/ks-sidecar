@@ -13,6 +13,8 @@ final class EditorLayoutTest {
   for(String bad:Arrays.asList(json.replace("switch.lamp","lock.door"),json.replace("default_switch","webhook"),json.replace("123456","zzzzzz"),json.replace("\"grid\":9","\"grid\":6"))){try{EditorLayout.menu(bad,"");throw new AssertionError("invalid layout accepted");}catch(IllegalArgumentException expected){}}
   Map<String,Object> tile=(Map<String,Object>)tiles.get(8);tile.put("options",m("confirm","both"));
   try{EditorLayout.menu(EditorLayout.JSON.toJson(doc),"");throw new AssertionError("unsupported options accepted");}catch(IllegalArgumentException expected){}
+  SidecarIntent intent=SidecarIntent.parse("{\"type\":\"intent\",\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":2,\"revision\":1,\"tile\":\"p0t8\",\"action\":\"on\"}");
+  check(intent.tile.equals("p0t8"),"ninth slot action is accepted");
   System.out.println("Editor layout validation passed");
  }
 }

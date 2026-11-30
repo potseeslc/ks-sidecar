@@ -38,7 +38,7 @@ final class SidecarIntent {
         }
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(!"intent".equals(type)||out.session==null||!out.session.matches("[a-f0-9]{32}")||
-           out.sequence<0||out.revision<1||out.tile==null||!out.tile.matches("p[0-2]t[0-5]|music")||out.action==null)
+           out.sequence<0||out.revision<1||out.tile==null||!out.tile.matches("p[0-2]t[0-8]|music")||out.action==null)
             throw new IOException("Invalid intent envelope");
         switch(out.action) {
             case "brightness":range(out.value,100);break;

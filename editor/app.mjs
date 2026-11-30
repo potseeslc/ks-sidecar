@@ -47,10 +47,10 @@ function fields(t={}){
  if(token)$('icon').value='Auto';
  for(const source of c.options){
   if(token&&(c.id!=='media'||source.name!=='media_mode'))continue;
-  const o=token?{...source,values:['cover_art','control_modal'],defaultValue:'cover_art'}:source;
+  const o=token?{...source,values:['cover_art','control_modal','now_playing'],defaultValue:'cover_art'}:source;
   // Display declared options without fabricating unsupported control behavior.
   const l=document.createElement('label');l.textContent=o.label || o.name;let e;
-  if(o.kind==='choice'){e=document.createElement('select');for(const v of o.values || [])option(e,v,v || 'Default');e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
+  if(o.kind==='choice'){e=document.createElement('select');for(const v of o.values || [])option(e,v,token&&c.id==='media'?({'cover_art':'Album artwork','control_modal':'Playback controls','now_playing':'Status (read only)'}[v] || v):(v || 'Default'));e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
   else{e=document.createElement('input');e.type=o.kind==='flag'?'checkbox':o.kind==='number'?'number':'text';if(e.type==='checkbox')e.checked=!!t.options?.[o.name];else e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
   e.dataset.option=o.name;l.append(e);$('options').append(l);
  }
