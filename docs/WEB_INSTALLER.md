@@ -197,3 +197,17 @@ firmware with consistently rewritten source/file hashes, and saved OTA state.
 Rejected inputs must not create an output directory. These checks passed locally
 against the signed-development build and run after that profile compiles in CI.
 They use no household signing key and never contact hardware or publish artifacts.
+
+
+### Notice traceability
+
+`THIRD_PARTY_NOTICES.zip` includes `NOTICE_INDEX.json`. Each collected candidate
+lists its named build component, relative source path, SHA-256 and archive path.
+Identical notices may share one archive entry, but every source occurrence remains
+in the index. Absolute build-machine paths are not recorded. The index covers
+candidate notices from dependency trees, which can include unused subcomponents;
+it is not an inventory of linked code or approval of binary distribution.
+
+Local staging verified all 111 indexed source occurrences against their 78 unique
+notice files, including Montserrat's OFL and named LVGL, mDNS, cJSON and mbedTLS
+components. Explicit ESPControl/ESPHome notices are also retained in the archive.

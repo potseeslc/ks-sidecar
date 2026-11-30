@@ -6,6 +6,7 @@ No network requests, flashing, credentials or publishing. Output is disposable.
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import zipfile
@@ -80,11 +81,17 @@ def main():
     # Retain upstream license and notice files from the actual dependency trees.
     # Include the entire IDF notice tree because bundled subcomponents differ.
     roots = {'panel': ROOT/'panel', 'sidecar': ROOT/'firmware', 'esp-idf': Path(project['idf_path'])}
-    roots.update({f'component-{i}': Path(path) for i,path in enumerate(project['build_component_paths']) if path})
+    names=project.get('build_components',[])
+    for i,path in enumerate(project['build_component_paths']):
+        if not path: continue
+        name=names[i] if i<len(names) else Path(path).name
+        name=re.sub(r'[^A-Za-z0-9_.-]', '_', name)
+        roots[f'component-{i}-{name}']=Path(path)
     generated = ROOT/'firmware/.esphome'
     for name in ['packages','external_components','pio_components']:
         if (generated/name).exists(): roots['upstream-'+name] = generated/name
-    seen = set()
+    seen = {}
+    catalog = []
     with zipfile.ZipFile(firmware/'THIRD_PARTY_NOTICES.zip','w',zipfile.ZIP_DEFLATED) as z:
         z.write(ROOT/'panel/LICENSE','ESPControl/LICENSE')
         z.write(ROOT/'panel/NOTICE','ESPControl/NOTICE')
@@ -100,9 +107,14 @@ def main():
                 try: data.decode('utf-8')
                 except UnicodeDecodeError: continue
                 digest=hashlib.sha256(data).hexdigest()
+                relative=path.relative_to(root).as_posix()
+                archive=seen.get(digest,label+'/'+relative)
+                catalog.append({'component':label,'source_relative_path':relative,
+                                'sha256':digest,'archive_path':archive})
                 if digest in seen: continue
-                seen.add(digest)
-                z.writestr(label+'/'+path.relative_to(root).as_posix(),data)
+                seen[digest]=archive
+                z.writestr(archive,data)
+        z.writestr('NOTICE_INDEX.json',json.dumps({'schema':1,'scope':'License candidates from build dependency trees; not a linked-code inventory or legal approval','entries':catalog},indent=2)+'\n')
         z.writestr('SOURCES.txt', 'Panel source: https://github.com/potseeslc/ks-sidecar\nESPControl: https://github.com/jtenniswood/espcontrol/tree/v2.16.1\nESPHome: https://github.com/esphome/esphome/tree/2026.11.1\nESP-IDF: https://github.com/espressif/esp-idf\nSee component license files for additional attribution and terms.\n')
     manifest={'name':'KS Sidecar — Guition 4848S040','version':'standalone-development',
               'new_install_prompt_erase':True,
