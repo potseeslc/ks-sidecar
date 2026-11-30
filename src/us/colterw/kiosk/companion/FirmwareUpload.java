@@ -23,6 +23,10 @@ final class FirmwareUpload {
         // Shape check only. The panel's native trusted signature verification is authoritative.
         if((image[0]&255)!=0xe9||image[12]!=9||image[13]!=0||(image[image.length-4096]&255)!=0xe7)
             throw new IOException("Expected ESP32-S3 signed application, not factory bundle");
+        byte[] project="espcontrol-4848s040\0".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        if(image[32]!=0x32||image[33]!=0x54||(image[34]&255)!=0xcd||(image[35]&255)!=0xab)
+            throw new IOException("Application descriptor missing");
+        for(int i=0;i<project.length;i++)if(image[80+i]!=project[i])throw new IOException("Wrong application project");
     }
     static String sha256(byte[] bytes)throws IOException {
         try{return hex(MessageDigest.getInstance("SHA-256").digest(bytes),0,32);}
@@ -60,7 +64,8 @@ final class FirmwareUpload {
         if(!active()||pending>=0||sequence<0||sequence>SidecarWire.MAX_SEQUENCE)throw new IOException("Invalid upload send state");
         pending=sequence;sentAt=now;if(started<0)started=now;
     }
-    void acknowledged(long request,String status,long bytes)throws IOException {
+    void acknowledged(long request,String status,long bytes,long now)throws IOException {
+        tick(now);
         if(!active()||pending<0||request!=pending){fail("Unexpected acknowledgement");throw new IOException("Unexpected update acknowledgement");}
         String expected=phase==Phase.FINISH?"verified":phase==Phase.REBOOT?"rebooting":"accepted";
         long expectedBytes=phase==Phase.BEGIN||phase==Phase.REBOOT?0:phase==Phase.CHUNKS?Math.min(received+CHUNK,image.length):image.length;
