@@ -12,6 +12,16 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def standalone_build(build):
+    project = json.loads((build / 'project_description.json').read_text())
+    if project.get('target') != 'esp32s3' or project.get('project_name') != 'espcontrol-4848s040':
+        raise ValueError('Wrong panel build')
+    generated = (build.parent / 'src/main.cpp').read_text()
+    if 'sidecar_runtime::SidecarRuntime' not in generated or 'sidecar_server::SidecarServer' not in generated:
+        raise ValueError('Legacy ESPControl builds cannot be staged as standalone Sidecar')
+    return project
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--output', type=Path, required=True)
@@ -41,9 +51,10 @@ def main():
     if not args.esphome_license or not args.esphome_license.is_file():
         raise SystemExit('--esphome-license is required when distributing firmware')
     build = args.firmware_build.resolve()
-    project = json.loads((build / 'project_description.json').read_text())
-    if project['target'] != 'esp32s3' or project['project_name'] != 'espcontrol-4848s040':
-        raise SystemExit('Wrong panel build')
+    try:
+        project = standalone_build(build)
+    except (ValueError, OSError) as error:
+        raise SystemExit(str(error))
     firmware = out / 'firmware'
     firmware.mkdir()
     for name in ['firmware.factory.bin', 'firmware.ota.bin']:
@@ -53,9 +64,9 @@ def main():
         shutil.copyfile(source, firmware / name)
     # Retain upstream license and notice files from the actual dependency trees.
     # Include the entire IDF notice tree because bundled subcomponents differ.
-    roots = {'panel': ROOT/'panel', 'esp-idf': Path(project['idf_path'])}
+    roots = {'panel': ROOT/'panel', 'sidecar': ROOT/'firmware', 'esp-idf': Path(project['idf_path'])}
     roots.update({f'component-{i}': Path(path) for i,path in enumerate(project['build_component_paths']) if path})
-    generated = ROOT/'panel/.esphome'
+    generated = ROOT/'firmware/.esphome'
     for name in ['packages','external_components','pio_components']:
         if (generated/name).exists(): roots['upstream-'+name] = generated/name
     seen = set()
@@ -66,7 +77,7 @@ def main():
         for label,root in roots.items():
             for path in root.rglob('*'):
                 if not path.is_file() or path.is_symlink(): continue
-                if label == 'panel' and '.esphome' in path.parts: continue
+                if label in ('panel', 'sidecar') and '.esphome' in path.parts: continue
                 name = path.name.lower()
                 if not any(x in name for x in ['license','licence','copying','notice','copyright']) and name not in ['ofl.txt']: continue
                 if path.suffix in ['.pyc','.o','.obj','.bin','.png','.jpg','.a']: continue
@@ -78,7 +89,10 @@ def main():
                 seen.add(digest)
                 z.writestr(label+'/'+path.relative_to(root).as_posix(),data)
         z.writestr('SOURCES.txt', 'Panel source: https://github.com/potseeslc/ks-sidecar\nESPControl: https://github.com/jtenniswood/espcontrol/tree/v2.16.1\nESPHome: https://github.com/esphome/esphome/tree/2026.11.1\nESP-IDF: https://github.com/espressif/esp-idf\nSee component license files for additional attribution and terms.\n')
-    manifest={'name':'ESP32 Companion — Guition 4848S040','version':'v2.16.1-companion5 (experimental)','home_assistant_domain':'esphome','new_install_prompt_erase':True,'builds':[{'chipFamily':'ESP32-S3','parts':[{'path':'firmware.factory.bin','offset':0}]}]}
+    manifest={'name':'KS Sidecar — Guition 4848S040','version':'standalone-development',
+              'new_install_prompt_erase':True,
+              'ks_sidecar':{'kind':'standalone','board':'guition-esp32-s3-4848s040','protocol':1,'first_install_only':True},
+              'builds':[{'chipFamily':'ESP32-S3','parts':[{'path':'firmware.factory.bin','offset':0}]}]}
     (firmware/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     files=sorted(p for p in firmware.iterdir() if p.is_file())
     (firmware/'SHA256SUMS.txt').write_text(''.join(hashlib.sha256(p.read_bytes()).hexdigest()+'  '+p.name+'\n' for p in files))

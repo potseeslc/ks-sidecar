@@ -1,12 +1,13 @@
-# Companion screen web installer
+# KS Sidecar web installer
 
 `site/` is a static, responsive setup guide using ESP Web Tools 10.1.1. It explains
-both halves: ESPControl-derived firmware on a Guition ESP32-S3-4848S040, and the
+both halves: standalone Sidecar firmware on a Guition ESP32-S3-4848S040, and the
 Android plugin on Kiosk Satellite. It does not install Android on an ESP32.
 
 The page links to the upstream-recommended MakerWorld case/stand without copying
-model files. It includes a local-only action-name helper; no HA token, Wi-Fi
-password or local device access is requested by the website. ESP Web Tools loads
+model files. Pairing and page configuration happen in the Android plugin; the guide does not
+request a Home Assistant token or pairing credential. Wi-Fi provisioning uses
+Improv Serial through the installer’s USB connection. ESP Web Tools loads
 from unpkg only once the firmware is available and Web Serial is supported.
 
 ## Build a preview
@@ -23,14 +24,20 @@ To stage the real installer, first compile the panel with ESPHome 2026.11.1, the
 
 ```sh
 python3 tools/build_site.py --output /tmp/companion-installer \
-  --firmware-build panel/.esphome/build/espcontrol-4848s040/build \
+  --firmware-build firmware/.esphome/build/espcontrol-4848s040/build \
   --esphome-license /path/to/esphome-source/LICENSE \
-  --plugin-zip /path/to/esp32-companion-0.1.0-alpha.1.zip
+  --plugin-zip /path/to/esp32-companion-0.2.0-alpha.15.zip
 ```
 
 The optional plugin ZIP must have a matching `.zip.sha256` sidecar. The builder
 checks its checksum and plugin ID before making the direct download available.
 Without it, the guide explains how to obtain the CI artifact.
+
+The builder rejects generated source without the standalone runtime/server and
+marks its manifest as first-install-only for the exact board. The page rejects
+legacy, wrong-board or multi-part manifests before loading the installer. These
+checks prevent accidental mixing; they are not firmware signing or provenance
+verification. Signed distribution remains a separate release gate.
 
 The builder copies the merged factory image at offset zero, separate OTA image,
 manifest, checksums, upstream license/required notice and dependency notices from
@@ -46,8 +53,8 @@ and its manifest on the same origin. No service worker caches old firmware.
 - Check desktop and narrow layouts, keyboard navigation and unsupported browsers.
 - Confirm missing manifests fail closed; matching board checkbox gates the button.
 - Confirm manifest references the merged factory binary, not the OTA binary.
-- Use a spare supported panel for an actual fresh USB installation, Wi-Fi hotspot
-  provisioning, HA discovery/encryption and plugin pairing. An OTA test on an
+- Use a spare supported panel for an actual fresh USB installation, Improv Serial
+  Wi-Fi provisioning and direct plugin pairing. An application-only update on an
   already-provisioned panel does not verify first-time onboarding.
 - Publish a downloadable plugin build alongside the guide so installation does
   not depend on access to GitHub Actions artifacts.
@@ -57,7 +64,9 @@ and its manifest on the same origin. No service worker caches old firmware.
 Sources: https://esphome.github.io/esp-web-tools/ and
 https://jtenniswood.github.io/espcontrol/getting-started/install.
 
-## Physical test — 2026-11-29
+## Historical ESPControl prototype test — 2026-11-29
+
+This history does not validate the standalone installer described above.
 
 Companion4 factory image was flashed after a full USB erase; the setup hotspot
 and user Wi-Fi provisioning worked. This exposed a blank configuration page:
@@ -67,3 +76,17 @@ and normal browser UI were verified. Native JSON backup restore matched all
 settings, and the existing HA encryption key was reprovisioned through the API.
 Do not use a raw flash-partition restore as the documented setup/recovery flow.
 Browser serial flashing and completely new HA enrollment remain unverified.
+
+## Standalone guide verification — 2026-11-29
+
+The current guide was rendered and inspected at desktop and 390-pixel mobile
+widths. A headless-browser check found no page errors or horizontal overflow.
+Missing firmware, legacy manifests, a wrong board and an OTA-image manifest
+kept the installer hidden. A simulated compatible manifest still required the
+board/first-install checkbox; clearing it hid the installer again. The simulator
+replaced the USB component and did not flash hardware.
+
+A local bundle staged successfully from the standalone build with the plugin
+checksum checked and 78 distinct dependency notices collected. It has not been
+published. This validates staging and page behavior, not clean onboarding, USB
+flashing, dependency-license completeness, signed OTA or interrupted recovery.

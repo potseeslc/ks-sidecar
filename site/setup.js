@@ -11,8 +11,11 @@ async function loadInstaller() {
     const response = await fetch('firmware/manifest.json', {cache: 'no-store'});
     if (!response.ok) throw new Error('unpublished');
     const manifest = await response.json();
-    if (manifest.builds?.length !== 1 || manifest.builds[0].chipFamily !== 'ESP32-S3' ||
-        manifest.builds[0].parts?.[0]?.path !== 'firmware.factory.bin' || manifest.builds[0].parts[0].offset !== 0) throw new Error('manifest');
+    if (manifest.ks_sidecar?.kind !== 'standalone' ||
+        manifest.ks_sidecar?.board !== 'guition-esp32-s3-4848s040' ||
+        manifest.ks_sidecar?.protocol !== 1 || manifest.ks_sidecar?.first_install_only !== true ||
+        manifest.builds?.length !== 1 || manifest.builds[0].chipFamily !== 'ESP32-S3' ||
+        manifest.builds[0].parts?.length !== 1 || manifest.builds[0].parts?.[0]?.path !== 'firmware.factory.bin' || manifest.builds[0].parts[0].offset !== 0) throw new Error('manifest');
     firmwareReady = true;
     $('downloads').hidden = false;
     if (!window.isSecureContext) {
@@ -34,19 +37,6 @@ async function loadInstaller() {
       : 'The flashable firmware bundle has not been published here yet. You can follow the setup guide below or build from source.';
   }
 }
-$('action-id').addEventListener('input', () => {
-  const action = $('action-id').value.trim().replace(/^esphome\./, '');
-  const valid = /^[a-z0-9_]+_companion_view$/.test(action) && action.length <= 160;
-  $('pair-values').hidden = !valid;
-  $('pair-status').textContent = valid ? 'Copy these into ESP32 Companion on your Android kiosk.' : ($('action-id').value ? 'Paste an action ID ending in _companion_view, optionally beginning with esphome.' : '');
-  $('view-value').value = valid ? action : '';
-  $('level-value').value = valid ? action.replace(/_companion_view$/, '_companion_level') : '';
-});
-for (const button of document.querySelectorAll('[data-copy]')) button.addEventListener('click', async () => {
-  const input = $(button.dataset.copy);
-  try { await navigator.clipboard.writeText(input.value); $('pair-status').textContent = 'Copied.'; }
-  catch { input.focus(); input.select(); $('pair-status').textContent = 'Select and copy the highlighted action manually.'; }
-});
 loadInstaller();
 
 fetch('plugin/esp32-companion.zip', {method: 'HEAD'}).then(response => {
