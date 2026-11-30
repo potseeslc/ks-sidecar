@@ -1,0 +1,73 @@
+// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+import {validate,resize,move,deploymentIssues} from './layout.mjs';
+const $=id=>document.getElementById(id);
+const catalog=(await (await fetch('catalog.json')).json()).types;
+let doc={version:2,home:'room',pages:[{id:'room',title:'Room',grid:9,tiles:Array(9).fill(null)}],screensaver:{mode:'none',timeoutSeconds:60}};
+let current=0,selected=-1,moving=-1,dragging=-1,dirty=false;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const page=()=>doc.pages[current];
+const type=id=>catalog.find(x=>x.id===id);
+const symbols={default_switch:'⏻',light_brightness:'☼',sensor:'23°',climate:'♨',media:'♫',subpage:'▣',calendar:'12:34',presence:'◉',door_window:'◫',weather:'☀',timer:'◷',screensaver:'◴',slider:'☷',action:'▶'};
+function notice(message,error=false){$('notice').textContent=message;$('notice').classList.toggle('error',error);}
+function changed(){dirty=true;notice('Unsaved layout draft · Export to keep a copy. Device deployment is not enabled in this preview.');}
+function option(parent,value,label){const e=document.createElement('option');e.value=value;e.textContent=label;parent.append(e);}
+for(const t of catalog)option($('type'),t.id,t.label);
+function render(){
+ $('pages').replaceChildren();doc.pages.forEach((p,i)=>option($('pages'),i,p.title+(p.id===doc.home?' · Home':'')));$('pages').value=current;
+ $('grid').value=page().grid;$('page-title').value=page().title;$('addpage').disabled=doc.pages.length>=3;$('deletepage').disabled=doc.pages.length<=1;
+ $('saver').value=doc.screensaver.mode;$('timeout').value=doc.screensaver.timeoutSeconds;$('timeout').disabled=doc.screensaver.mode==='none';
+ const screen=$('screen');screen.classList.toggle('six',page().grid===6);screen.replaceChildren();
+ page().tiles.forEach((tile,i)=>{
+  const b=document.createElement('button');b.className='tile'+(!tile?' empty':'')+(selected===i?' selected':'');b.type='button';b.setAttribute('aria-label',`Position ${i+1}: ${tile?.label || 'Add tile'}`);b.draggable=!!tile;
+  if(tile){b.style.background=tile.color || (['sensor','presence','door_window'].includes(tile.type)?'#212121':'#313131');
+   const symbol=document.createElement('span');symbol.className='symbol';symbol.textContent=symbols[tile.type] || '◇';
+   const name=document.createElement('span');name.className='tile-label';name.textContent=tile.label;b.append(symbol,name);
+  }else b.textContent='+';
+  const slot=document.createElement('span');slot.className='slot';slot.textContent=i+1;b.append(slot);
+  b.onclick=()=>{if(moving>=0){doc.pages[current]=move(page(),moving,i);moving=-1;changed();select(i);}else select(i);};
+  b.ondragstart=e=>{dragging=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));};
+  b.ondragover=e=>{if(dragging>=0){e.preventDefault();b.classList.add('dragover');}};
+  b.ondragleave=()=>b.classList.remove('dragover');
+  b.ondrop=e=>{e.preventDefault();if(dragging>=0){doc.pages[current]=move(page(),dragging,i);dragging=-1;changed();select(i);}};
+  b.ondragend=()=>{dragging=-1;document.querySelectorAll('.dragover').forEach(x=>x.classList.remove('dragover'));};screen.append(b);
+ });
+ $('tile-form').hidden=selected<0;$('empty').hidden=selected>=0;$('position').textContent=selected<0?'':`POSITION ${selected+1}`;
+}
+function select(i){selected=i;const t=page().tiles[i] || {type:'default_switch',label:'',entity:'',icon:'Auto'};
+ $('type').value=t.type;$('label').value=t.label;$('entity').value=t.entity || '';$('icon').value=t.icon || 'Auto';$('color').value=t.color || '#313131';$('active-color').value=t.activeColor || '#ff8c00';
+ fields(t);render();}
+function fields(t={}){
+ const c=type($('type').value);$('entity-wrap').hidden=!c.domains.length;$('domains').textContent=c.domains.length?'Compatible: '+c.domains.join(', '):'';
+ $('target-wrap').hidden=c.id!=='subpage';$('target').replaceChildren();for(const p of doc.pages)if(p.id!==page().id)option($('target'),p.id,p.title);if(t.page)$('target').value=t.page;
+ $('type-help').textContent=c.id==='internal'?'Internal relay controls require compatible hardware.':c.id==='subpage'?'Open another page of controls.':'Choose the display and behavior for this tile.';
+ $('options').replaceChildren();
+ for(const o of c.options){
+  // Display declared options without fabricating unsupported control behavior.
+  const l=document.createElement('label');l.textContent=o.label || o.name;let e;
+  if(o.kind==='choice'){e=document.createElement('select');for(const v of o.values || [])option(e,v,v || 'Default');e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
+  else{e=document.createElement('input');e.type=o.kind==='flag'?'checkbox':o.kind==='number'?'number':'text';if(e.type==='checkbox')e.checked=!!t.options?.[o.name];else e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
+  e.dataset.option=o.name;l.append(e);$('options').append(l);
+ }
+}
+$('type').onchange=()=>fields();
+$('tile-form').onsubmit=e=>{e.preventDefault();try{
+ const c=type($('type').value);const t={type:c.id,label:$('label').value.trim(),icon:$('icon').value.trim() || 'Auto',color:$('color').value,activeColor:$('active-color').value};
+ if(c.domains.length)t.entity=$('entity').value.trim();if(c.id==='subpage')t.page=$('target').value;
+ const options={};for(const input of $('options').querySelectorAll('[data-option]')){const v=input.type==='checkbox'?input.checked:input.value;if(v!==''&&v!==false)options[input.dataset.option]=input.type==='number'?Number(v):v;}if(Object.keys(options).length)t.options=options;
+ const next=clone(doc);next.pages[current].tiles[selected]=t;doc=validate(next,catalog);changed();render();
+ }catch(error){notice(error.message,true);}};
+$('cancel').onclick=()=>{selected=-1;moving=-1;render();};
+$('remove').onclick=()=>{page().tiles[selected]=null;selected=-1;changed();render();};
+$('move').onclick=()=>{if(!page().tiles[selected]){notice('Save this tile before moving it.',true);return;}moving=selected;notice('Choose a destination on the screen. The two positions will swap.');};
+$('pages').onchange=()=>{current=Number($('pages').value);selected=-1;moving=-1;render();};
+$('grid').onchange=()=>{try{doc.pages[current]=resize(page(),Number($('grid').value));selected=-1;changed();render();}catch(e){notice(e.message,true);$('grid').value=page().grid;}};
+$('page-title').onchange=()=>{try{const next=clone(doc);next.pages[current].title=$('page-title').value.trim();doc=validate(next,catalog);changed();render();}catch(e){notice(e.message,true);}};
+$('home').onclick=()=>{doc.home=page().id;changed();render();};
+$('addpage').onclick=()=>{if(doc.pages.length>=3)return;let n=1;while(doc.pages.some(p=>p.id==='page'+n))n++;doc.pages.push({id:'page'+n,title:'Page '+n,grid:page().grid,tiles:Array(page().grid).fill(null)});current=doc.pages.length-1;selected=-1;changed();render();};
+$('deletepage').onclick=()=>{if(doc.pages.length<=1)return;const id=page().id;if(doc.pages.some(p=>p.tiles.some(t=>t?.type==='subpage'&&t.page===id))){notice('Remove submenu links to this page before deleting it.',true);return;}if(!confirm('Delete this page from the draft?'))return;doc.pages.splice(current,1);current=0;selected=-1;if(doc.home===id)doc.home=page().id;changed();render();};
+$('saver').onchange=()=>{doc.screensaver.mode=$('saver').value;changed();render();};
+$('timeout').onchange=()=>{try{const next=clone(doc);next.screensaver.timeoutSeconds=Number($('timeout').value);doc=validate(next,catalog);changed();}catch(e){notice(e.message,true);}};
+$('export').onclick=()=>{try{const clean=validate(doc,catalog);const blob=new Blob([JSON.stringify(clean,null,2)+'\n'],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='sidecar-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);dirty=false;notice('Layout exported. This does not change the physical screen.');}catch(e){notice(e.message,true);}};
+$('import').onclick=()=>$('file').click();$('file').onchange=async()=>{try{const f=$('file').files[0];if(!f)return;if(f.size>32768)throw Error('Layout file is too large.');const next=validate(JSON.parse(await f.text()),catalog);if(dirty&&!confirm('Replace your unsaved draft?'))return;doc=next;current=doc.pages.findIndex(p=>p.id===doc.home);selected=-1;dirty=false;render();notice('Layout imported into the editor draft.');}catch(e){notice(e.message,true);}finally{$('file').value='';}};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+render();

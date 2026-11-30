@@ -31,6 +31,8 @@ jobs:
         run: node tools/test_site_setup.cjs
       - name: Test standalone installer staging guard
         run: python3 -m unittest discover -s tools -p test_site_staging.py
+      - name: Test visual editor layout validation
+        run: node --test tests/editor/*.test.mjs
       - name: Build installable plugin
         run: python3 tools/build.py --android-platform 35
       - name: Test forwarding and lifecycle
