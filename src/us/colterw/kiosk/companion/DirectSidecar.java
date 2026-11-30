@@ -5,7 +5,7 @@ import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.LongSupplier;
 
-/** Lifecycle owner. No HA actions. No replay of a turn that predates reconnect. */
+/** Lifecycle owner. HA calls remain on the plugin worker, never the socket callback. */
 final class DirectSidecar implements Closeable {
     interface Transport extends Closeable {
         void connect(String address,String pin,String credential)throws Exception;
@@ -17,6 +17,27 @@ final class DirectSidecar implements Closeable {
     private final Factory factory;private final LongSupplier clock;
     private final ExecutorService connector=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"sidecar-connect");t.setDaemon(true);return t;});
     private Transport connection;
+    // One unacknowledged tap; no disconnected queue and no retries.
+    static final class PendingIntent {
+        final SidecarIntent intent;final long generation,receivedAt;
+        PendingIntent(SidecarIntent intent,long generation,long receivedAt){this.intent=intent;this.generation=generation;this.receivedAt=receivedAt;}
+    }
+    private PendingIntent pendingIntent;
+    private boolean intentClaimed;
+    private String intentResult;
+    synchronized PendingIntent pollIntent(){
+        if(!ready||pendingIntent==null||intentClaimed)return null;
+        intentClaimed=true;return pendingIntent;
+    }
+    synchronized boolean currentIntent(PendingIntent request){
+        return ready&&!closed&&intentResult==null&&pendingIntent==request&&request.generation==generation&&clock.getAsLong()-request.receivedAt<5000;
+    }
+    synchronized void completeIntent(PendingIntent request,String result){
+        if(pendingIntent!=request||request.generation!=generation||!ready)return;
+        if(!Arrays.asList("accepted","failed","unavailable").contains(result))throw new IllegalArgumentException("Invalid result");
+        intentResult=clock.getAsLong()-request.receivedAt>=5000?"unavailable":result;
+    }
+    private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
     private boolean menuSupported,configSent,levelSupported;
     private long lastLevel;
@@ -56,7 +77,11 @@ final class DirectSidecar implements Closeable {
                 try{
                     if(sequence==0){if(connection.send(SidecarWire.hello(session)))sequence=1;}
                     else if(ready){
-                        if(now-lastHeartbeat>=3000){
+                        if(pendingIntent!=null&&now-pendingIntent.receivedAt>=5000&&intentResult==null)intentResult="unavailable";
+                        if(intentResult!=null){
+                            if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                            if(connection.send(SidecarWire.result(session,sequence,pendingIntent.intent.sequence,intentResult))){sequence++;clearIntent();}
+                        }else if(now-lastHeartbeat>=3000){
                             if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
                             if(connection.send(SidecarWire.heartbeat(session,sequence))){sequence++;lastHeartbeat=now;}
                         }else if(menuSupported&&!configSent){
@@ -102,7 +127,7 @@ final class DirectSidecar implements Closeable {
     }
     private Transport detach(long now,String message){
         Transport old=connection;connection=null;++generation;ready=opened=false;
-        lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
+        clearIntent();lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
     }
     private void lost(long g){synchronized(this){if(!closed&&g==generation)detach(clock.getAsLong(),"Panel disconnected; reconnecting");}}
     private void received(long g,String text){
@@ -110,6 +135,15 @@ final class DirectSidecar implements Closeable {
         synchronized(this){
             if(closed||g!=generation)return;
             try{
+                // Intent parsing is strict and separate from hello/heartbeat parsing.
+                SidecarIntent tap=null;
+                try{tap=SidecarIntent.parse(text);}catch(IOException|RuntimeException notIntent){}
+                if(tap!=null){
+                    if(!ready||!configSent||!session.equals(tap.session)||tap.sequence<=replySequence||tap.revision!=1||pendingIntent!=null)
+                        throw new IOException("Unexpected intent");
+                    replySequence=tap.sequence;lastReply=clock.getAsLong();
+                    pendingIntent=new PendingIntent(tap,generation,lastReply);intentClaimed=false;return;
+                }
                 SidecarWire.Reply reply=SidecarWire.reply(text);
                 if(!session.equals(reply.session)||reply.sequence<=replySequence)throw new IOException("Stale reply");
                 if(!ready){
@@ -125,7 +159,7 @@ final class DirectSidecar implements Closeable {
     }
     @Override public void close(){
         Transport old;
-        synchronized(this){if(closed)return;closed=true;++generation;old=connection;connection=null;ready=false;lastVoice="";}
+        synchronized(this){if(closed)return;closed=true;++generation;old=connection;connection=null;ready=false;clearIntent();lastVoice="";}
         if(old!=null)old.close();connector.shutdownNow();
     }
 }

@@ -78,6 +78,22 @@ final class SidecarTransportTest {
         roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.5);check(room.sent.get(4).contains("\"type\":\"level\""));
         clock.set(1224);roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.6);check(room.sent.size()==5);
         clock.set(1225);roomDirect.tick("level-turn",1100,view,Collections.emptyList(),0.6);check(room.sent.size()==6);
-        roomDirect.close();
+        room.listener.message(intent.replace(session,roomSession));
+        DirectSidecar.PendingIntent tap=roomDirect.pollIntent();
+        check(tap!=null&&roomDirect.currentIntent(tap)&&roomDirect.pollIntent()==null);
+        roomDirect.completeIntent(tap,"accepted");
+        check(!roomDirect.currentIntent(tap));
+        roomDirect.tick("level-turn",1100,view);
+        check(room.sent.get(room.sent.size()-1).contains("\"status\":\"accepted\""));
+        room.listener.message(intent.replace(session,roomSession).replace("\"sequence\":1","\"sequence\":2"));
+        DirectSidecar.PendingIntent expired=roomDirect.pollIntent();check(expired!=null);
+        clock.set(6225);check(!roomDirect.currentIntent(expired));
+        roomDirect.completeIntent(expired,"accepted");
+        roomDirect.tick("level-turn",1100,view);
+        check(room.sent.get(room.sent.size()-1).contains("\"status\":\"unavailable\""));
+        room.listener.message(intent.replace(session,roomSession).replace("\"sequence\":1","\"sequence\":3"));
+        DirectSidecar.PendingIntent cancelled=roomDirect.pollIntent();check(cancelled!=null);
+        roomDirect.close();check(!roomDirect.currentIntent(cancelled));
+        roomDirect.completeIntent(cancelled,"accepted");check(roomDirect.pollIntent()==null);
     }
 }

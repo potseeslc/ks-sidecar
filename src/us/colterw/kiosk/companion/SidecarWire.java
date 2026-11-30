@@ -55,6 +55,10 @@ final class SidecarWire {
     }
     static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1}";}
     static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
+    static String result(String session,long sequence,long intentSequence,String status)throws IOException {
+        if(intentSequence<0||intentSequence>MAX_SEQUENCE||!Arrays.asList("accepted","failed","unavailable").contains(status))throw new IOException("Invalid result");
+        return envelope("result",session,sequence)+",\"intent_sequence\":"+intentSequence+",\"status\":\""+status+"\"}";
+    }
     static String clean(Object value,int limit){
         String s=Conversation.text(value,limit);StringBuilder out=new StringBuilder();
         for(int offset=0;offset<s.length();){int cp=s.codePointAt(offset);offset+=Character.charCount(cp);
