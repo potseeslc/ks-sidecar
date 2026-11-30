@@ -49,6 +49,13 @@ final class SidecarTransportTest {
         String state=SidecarWire.states(session,2,cache.screen(menu));
         check(state.contains("50%")&&state.contains("p0t0")&&!state.contains("private_entity"));
         cache.envelope(PluginTest.m("type","disconnected"));check(SidecarWire.states(session,3,cache.screen(menu)).contains("\"available\":false"));
+        SidecarStates musicCache=new SidecarStates(menu,"media_player.room");
+        musicCache.apply(PluginTest.m("a",PluginTest.m("media_player.room",PluginTest.m("s","playing","a",PluginTest.m("media_title","Morning","media_artist","Beck")),"media_player.other",PluginTest.m("s","playing"))));
+        check(musicCache.size()==1&&musicCache.entities().size()==2);
+        String musicFrame=SidecarWire.music(session,3,musicCache.music("media_player.room"));
+        check(musicFrame.contains("Morning")&&musicFrame.contains("Beck")&&!musicFrame.contains("media_player"));
+        musicCache.envelope(PluginTest.m("type","disconnected"));
+        check(SidecarWire.music(session,4,musicCache.music("media_player.room")).contains("\"playing\":false"));
         AtomicLong clock=new AtomicLong(1000);List<Fake> connections=new ArrayList<>();
         String hex=new String(new char[64]).replace('\0','a');
         DirectSidecar direct=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);connections.add(f);return f;},clock::get);
@@ -95,5 +102,15 @@ final class SidecarTransportTest {
         DirectSidecar.PendingIntent cancelled=roomDirect.pollIntent();check(cancelled!=null);
         roomDirect.close();check(!roomDirect.currentIntent(cancelled));
         roomDirect.completeIntent(cancelled,"accepted");check(roomDirect.pollIntent()==null);
+        List<Fake> musicConnections=new ArrayList<>();clock.set(1000);
+        DirectSidecar musicDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);musicConnections.add(f);return f;},clock::get);
+        musicDirect.music(PluginTest.m("playing",true,"title","Morning","artist","Beck"));
+        musicDirect.tick("",0,view);Fake player=musicConnections.get(0);check(player.connected.await(2,TimeUnit.SECONDS));
+        musicDirect.tick("",0,view);String playerSession=SidecarWire.reply(player.sent.get(0)).session;
+        player.listener.message(hello.replace(session,playerSession).replace("[\"voice\"]","[\"voice\",\"music_text\"]"));
+        musicDirect.tick("",0,view);check(player.sent.size()==2&&player.sent.get(1).contains("Morning"));
+        musicDirect.tick("",0,view);check(player.sent.size()==2); // unchanged track coalesced
+        musicDirect.music(PluginTest.m("playing",false));musicDirect.tick("",0,view);
+        check(player.sent.size()==3&&player.sent.get(2).contains("\"playing\":false"));musicDirect.close();
     }
 }

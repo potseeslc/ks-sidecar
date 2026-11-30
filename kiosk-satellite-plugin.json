@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.8",
+  "version": "0.2.0-alpha.9",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -56,6 +56,13 @@
       "title": "Panel IPv4 address",
       "default": "",
       "description": "Private LAN address used for guided pairing and the standalone TLS connection."
+    },
+    {
+      "key": "musicPlayer",
+      "type": "entity",
+      "title": "Now playing media player",
+      "default": "",
+      "description": "Choose the room\u2019s Home Assistant media player. Its playing track takes over the idle screen; voice and touch controls retain priority. Artwork is still in development."
     },
     {
       "key": "pages",

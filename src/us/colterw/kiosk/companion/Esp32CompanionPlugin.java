@@ -17,7 +17,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private String panelAddress="";
     private SidecarMenu menu=SidecarMenu.parse(null);
     private SidecarStates tileStates=new SidecarStates(menu);
-    private String stateSubscription="";
+    private String stateSubscription="",musicPlayer="";
     private PanelProbe probe;
     private Thread probeThread;
     private volatile String probeStatus="";
@@ -47,6 +47,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     @Override public synchronized void configure(Map<String, Object> settings) {
         SidecarMenu nextMenu=SidecarMenu.parse(settings.get("pages"));
+        String nextPlayer=Conversation.text(settings.get("musicPlayer"),255);
+        SidecarStates nextStates=new SidecarStates(nextMenu,nextPlayer);
         // Destination changes never replay the previous room's conversation.
         epoch++; inFlight = false;
         if(actions!=null)actions.cancel();
@@ -55,13 +57,13 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         pairing.configure(panelAddress);
         if(!stateSubscription.isEmpty())host.haUnsubscribe(stateSubscription);
         stateSubscription="";
-        menu=nextMenu;tileStates=new SidecarStates(menu);
-        if(!menu.bindings().isEmpty()) {
+        menu=nextMenu;musicPlayer=nextPlayer;tileStates=nextStates;
+        if(!tileStates.entities().isEmpty()) {
             final long generation=epoch;
             stateSubscription="sidecar_states_"+generation;
             Map<String,Object> subscription=new HashMap<>();
             subscription.put("type","subscribe_entities");
-            subscription.put("entity_ids",new ArrayList<>(new LinkedHashSet<>(menu.bindings().values())));
+            subscription.put("entity_ids",new ArrayList<>(tileStates.entities()));
             host.haSubscribe(stateSubscription,subscription,(ok,data,error)-> {
                 synchronized(Esp32CompanionPlugin.this) {
                     if(running&&generation==epoch&&!ok)host.status("Room state subscription unavailable",true);
@@ -136,6 +138,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             if(directMode){
                 if(direct!=null){
                     actions.tick();
+                    direct.music(tileStates.music(musicPlayer));
                     direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
                     final DirectSidecar source=direct;
                     final DirectSidecar.PendingIntent tap=source.pollIntent();

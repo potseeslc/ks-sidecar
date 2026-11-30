@@ -39,7 +39,10 @@ final class DirectSidecar implements Closeable {
     }
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
-    private boolean menuSupported,configSent,levelSupported;
+    private boolean menuSupported,configSent,levelSupported,musicSupported;
+    private Map<String,Object> music=Collections.emptyMap();
+    private String lastMusic="";
+    synchronized void music(Map<String,Object> snapshot){music=new HashMap<>(snapshot);}
     private long lastLevel;
     private String lastStates="";
     private long generation,sequence,lastReply,lastHeartbeat,started,retryAt,readyAt,replySequence=-1;
@@ -67,7 +70,7 @@ final class DirectSidecar implements Closeable {
             if(connection==null&&now>=retryAt){
                 final long g=++generation;attempt=g;
                 session=UUID.randomUUID().toString().replace("-","");sequence=0;replySequence=-1;
-                opened=ready=false;configSent=false;menuSupported=levelSupported=false;lastLevel=0;lastStates="";lastVoice="";started=now;
+                opened=ready=false;configSent=false;menuSupported=levelSupported=musicSupported=false;lastMusic="";lastLevel=0;lastStates="";lastVoice="";started=now;
                 connection=factory.create(new PanelConnection.Listener(){
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
@@ -106,7 +109,16 @@ final class DirectSidecar implements Closeable {
                                     if(connection.send(SidecarWire.states(session,sequence,states))){sequence++;lastStates=candidate;}
                                 }
                             }
-                            if(!voicePending&&!statePending&&levelSupported&&level!=null&&
+                            boolean musicPending=false;
+                            if(!voicePending&&!statePending&&musicSupported){
+                                String candidate=SidecarWire.music(session,0,music);
+                                if(!candidate.equals(lastMusic)){
+                                    musicPending=true;
+                                    if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
+                                    if(connection.send(SidecarWire.music(session,sequence,music))){sequence++;lastMusic=candidate;}
+                                }
+                            }
+                            if(!voicePending&&!statePending&&!musicPending&&levelSupported&&level!=null&&
                                !turn.isEmpty()&&!turn.equals(blockedTurn)&&turnStartedAt>=readyAt&&
                                !"hidden".equals(view.get("phase"))&&now-lastLevel>=125){
                                 if(sequence>=SidecarWire.MAX_SEQUENCE)throw new IOException("Sequence exhausted");
@@ -149,6 +161,7 @@ final class DirectSidecar implements Closeable {
                 if(!ready){
                     if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
                     levelSupported=reply.capabilities.contains("levels");
+                    musicSupported=reply.capabilities.contains("music_text");
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
                     ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";
                 }else if(!"heartbeat".equals(reply.type))throw new IOException("Unexpected reply");

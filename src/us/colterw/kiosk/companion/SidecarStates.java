@@ -10,7 +10,23 @@ final class SidecarStates {
     private static final Set<String> ATTRS=new HashSet<>(Arrays.asList(
         "unit_of_measurement","brightness","supported_features","media_title","media_artist",
         "media_album_name","volume_level","media_duration","media_position"));
-    SidecarStates(SidecarMenu menu){allowed=new HashSet<>(menu.bindings().values());}
+    SidecarStates(SidecarMenu menu){this(menu,"");}
+    SidecarStates(SidecarMenu menu,String player){
+        allowed=new HashSet<>(menu.bindings().values());
+        if(!player.isEmpty()){
+            if(!player.matches("media_player\\.[a-z0-9_]+")||player.length()>255)throw new IllegalArgumentException("Choose a media player");
+            allowed.add(player);
+        }
+    }
+    Set<String> entities(){return Collections.unmodifiableSet(allowed);}
+    synchronized Map<String,Object> music(String player){
+        Map<String,Object> state=get(player),result=new LinkedHashMap<>();
+        boolean playing="playing".equals(state.get("state"));
+        result.put("playing",playing);
+        result.put("title",playing?SidecarWire.clean(state.get("media_title"),128):"");
+        result.put("artist",playing?SidecarWire.clean(state.get("media_artist"),128):"");
+        return Collections.unmodifiableMap(result);
+    }
     @SuppressWarnings("unchecked")
     synchronized void envelope(Map<String,Object> payload) {
         if("event".equals(payload.get("type")) && payload.get("event") instanceof Map)
