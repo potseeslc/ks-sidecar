@@ -83,8 +83,17 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     }
     private Object editorEntities()throws Exception{
         CompletableFuture<Object> result=new CompletableFuture<>();
-        host.executeCommand("haListEntities",new LinkedHashMap<String,Object>(){{put("domains",Arrays.asList("light","switch","scene","script","sensor","binary_sensor","media_player"));}},(ok,data,error)->{
-            if(ok)result.complete(data);else result.completeExceptionally(new IllegalStateException("HA entity list unavailable"));
+        host.haCall(Collections.<String,Object>singletonMap("type","get_states"),(ok,data,error)->{
+            if(!ok){result.completeExceptionally(new IllegalStateException("HA entity list unavailable"));return;}
+            List<Map<String,Object>> choices=new ArrayList<>();
+            if(data instanceof List)for(Object raw:(List<?>)data){
+                if(!(raw instanceof Map))continue;Map<?,?> state=(Map<?,?>)raw;
+                String id=String.valueOf(state.get("entity_id"));
+                if(!id.matches("(light|switch|scene|script|sensor|binary_sensor|media_player)\\.[a-z0-9_]+"))continue;
+                Object attrs=state.get("attributes");Object name=attrs instanceof Map?((Map<?,?>)attrs).get("friendly_name"):null;
+                Map<String,Object> choice=new LinkedHashMap<>();choice.put("entity_id",id);choice.put("name",name instanceof String?name:id);choices.add(choice);
+            }
+            result.complete(choices);
         });return result.get(8,TimeUnit.SECONDS);
     }
     static String service(Object value, String suffix) {
