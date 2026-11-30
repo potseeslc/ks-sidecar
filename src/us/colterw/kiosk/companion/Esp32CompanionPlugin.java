@@ -164,7 +164,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                     final DirectSidecar.PendingIntent tap=source.pollIntent();
                     if(tap!=null)actions.begin(tap.intent,menu,musicPlayer,()->source.currentIntent(tap),result->source.completeIntent(tap,result));
                     String status=direct.status();
-                    if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
+                    if(!status.equals(directStatus)){directStatus=status;host.status(status,direct.statusError());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}
                 return;
             }

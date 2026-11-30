@@ -182,3 +182,13 @@ connection cannot complete an update. The six-minute verification deadline also
 runs while disconnected. Tests cover protocol opt-in/reset, old-connection and
 pre-layout evidence rejection, and matching valid identity. Real signed bootstrap,
 rollback and interrupted-update hardware acceptance remain required.
+
+### Release metadata input
+
+`FirmwareRelease` validates the bounded JSON emitted by `tools/sign_firmware.py`:
+exact schema/kind/board/signing scheme, aligned application size, SHA-256 fields,
+and no duplicate or unknown fields. Downloaded bytes must match both size and
+hash before entering the uploader. The metadata's key fingerprint is descriptive;
+it does not establish trust. The panel's native signature verification against its
+installed trust anchor remains authoritative. A release downloader and settings
+workflow are still required; no public signed release is available yet.

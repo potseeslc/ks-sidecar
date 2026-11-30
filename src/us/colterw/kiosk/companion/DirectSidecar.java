@@ -89,6 +89,7 @@ final class DirectSidecar implements Closeable {
           " KiB free; connections "+diagnostics.get("connections")+"; loop gap max "+diagnostics.get("max_loop_gap_ms")+" ms";
     }
     synchronized boolean ready(){return ready;}
+    synchronized boolean statusError(){return !ready||(upload!=null&&upload.phase()==FirmwareUpload.Phase.FAILED);}
     void tick(String turn,long turnStartedAt,Map<String,Object> view){tick(turn,turnStartedAt,view,Collections.emptyList());}
     void tick(String turn,long turnStartedAt,Map<String,Object> view,List<Map<String,Object>> states){tick(turn,turnStartedAt,view,states,null);}
     void tick(String turn,long turnStartedAt,Map<String,Object> view,List<Map<String,Object>> states,Double level){

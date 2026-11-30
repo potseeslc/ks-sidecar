@@ -24,6 +24,7 @@ public final class PluginTest {
         SidecarClockTest.run();
         SidecarTransportTest.run();
         FirmwareUploadTest.run();
+        FirmwareReleaseTest.run();
         FirmwareTransportTest.run();
         SidecarExecutorTest.run();
         ArtworkSourceTest.run();
