@@ -226,7 +226,8 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       parsed.push_back(std::move(entry));
     }
     sidecar::MenuModel candidate=menu_;if(!candidate.replace(static_cast<uint64_t>(revision),parsed))return false;
-    if(!save_menu_(candidate.pages()))return false;menu_=std::move(candidate);
+    if(!save_menu_(candidate.pages()))return false;
+    menu_=std::move(candidate);
     cached_pages_=menu_.pages();
     if(!display_->set_pages(menu_.pages()))return false;
     layout_applied_=!config_ack_requested_||reply_("config_ack",session,",\"revision\":"+std::to_string(menu_.revision()));

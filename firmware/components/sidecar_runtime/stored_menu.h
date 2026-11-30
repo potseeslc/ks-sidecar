@@ -58,7 +58,8 @@ struct StoredMenu {
     }return true;
   }
   bool decode(std::vector<Page> &out)const{
-    if(version!=2||count>3)return false;std::vector<Page> parsed;
+    if(version!=2||count>3)return false;
+    std::vector<Page> parsed;
     for(size_t p=0;p<count;p++){const auto &r=pages[p];
       if(r.count>9||strnlen(r.title,129)>=129||!utf8_text(r.title,32))return false;
       Page page;page.id="p"+std::to_string(p);page.title=r.title;page.grid=r.grid;page.saver=r.saver;page.timeout=r.timeout;
