@@ -10,6 +10,7 @@ import java.util.concurrent.*;
 public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
+    private DiscoverySetup discovery;
     private DirectSidecar direct;
     private FirmwareSetup firmwareSetup;
     private ArtworkWorker artwork;
@@ -36,7 +37,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private static long now() { return System.nanoTime()/1000000; }
 
     @Override public synchronized void start(PluginHost h, Map<String, Object> settings) {
-        host = h; artwork=new ArtworkWorker((base,picture,player)->ArtworkDecoder.decode(ArtworkSource.fetch(base,picture,player))); actions=new SidecarExecutor(h); pairing=new PairingSetup(h); running = true; configure(settings);
+        host = h; artwork=new ArtworkWorker((base,picture,player)->ArtworkDecoder.decode(ArtworkSource.fetch(base,picture,player))); actions=new SidecarExecutor(h); pairing=new PairingSetup(h); discovery=new DiscoverySetup(h); running = true; configure(settings);
         for (String e : Arrays.asList("voice.state", "voice.overlay", "voice.text", "voice.level")) host.subscribe(e);
         // Start hidden; don't replay a conversation that began before the plugin started.
         worker = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -59,7 +60,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if(artwork!=null)artwork.update("","","","");
         if(actions!=null)actions.cancel();
         if(probe!=null)probe.close();
-        panelAddress=Conversation.text(settings.get("panelAddress"),64);
+        panelAddress=PanelDiscovery.effectiveAddress(settings);
         pairing.configure(panelAddress);
         if(!stateSubscription.isEmpty())host.haUnsubscribe(stateSubscription);
         stateSubscription="";
@@ -106,7 +107,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
         if(actions!=null&&actions.event(event,payload))return;
-        if(event.startsWith("settings.")){if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
+        if(event.startsWith("settings.")){if(discovery!=null&&discovery.event(event,payload))return;if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
             tileStates.envelope(payload);
             host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
@@ -148,6 +149,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private synchronized void tick() {
         if (!running) return;
         try {
+            if(discovery!=null)discovery.tick();
             long t = now();
             if ((previewUntil != 0 && t >= previewUntil) ||
                 (!conversation.phase.equals("hidden") && t-conversation.changedAt > 120000)) {
@@ -215,6 +217,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(discovery!=null){discovery.close();discovery=null;}
             if(artwork!=null){artwork.close();artwork=null;}
             if(actions!=null)actions.cancel();
             if(firmwareSetup!=null){firmwareSetup.close();firmwareSetup=null;}

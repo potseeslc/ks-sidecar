@@ -7,6 +7,7 @@ import time
 import zipfile
 
 DEPENDENCIES = (
+    ('org/jmdns/jmdns/3.6.4/jmdns-3.6.4.jar', '50eb53d536438c0d1b51ad876dfc143dfd2c8bf08a17245bd0e2bb0bab767c4d'),
     ('com/google/code/gson/gson/2.11.0/gson-2.11.0.jar', '57928d6e5a6edeb2abd3770a8f95ba44dce45f3b23b7a9dc2b309c581552a78b'),
     ('org/java-websocket/Java-WebSocket/1.6.0/Java-WebSocket-1.6.0.jar', 'eae29213e4f16515639c28957200f011b3967fffcada1962cf0255d24919c22f'),
     ('org/slf4j/slf4j-api/2.0.13/slf4j-api-2.0.13.jar', 'e7c2a48e8515ba1f49fa637d57b4e2f590b3f5bd97407ac699c3aa5efb1204a9'),

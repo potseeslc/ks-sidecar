@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.17",
+  "version": "0.2.0-alpha.18",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
@@ -51,11 +51,19 @@
       "default": true
     },
     {
+      "key": "discoveredPanel",
+      "type": "string",
+      "title": "Discovered panel",
+      "choices": "plugin",
+      "default": "",
+      "description": "Run Find nearby panels, select one, and save settings. Discovery does not authorize or change pairing."
+    },
+    {
       "key": "panelAddress",
       "type": "string",
       "title": "Panel IPv4 address",
       "default": "",
-      "description": "Private LAN address used for guided pairing and the standalone TLS connection."
+      "description": "Manual private IPv4 override. Leave empty to use the explicitly selected discovered panel. Pairing still requires fingerprint verification and physical approval."
     },
     {
       "key": "musicPlayer",
@@ -205,6 +213,12 @@
     }
   ],
   "buttons": [
+    {
+      "id": "discoverPanels",
+      "title": "Find nearby panels",
+      "label": "Find panels",
+      "description": "Search the local network. Discovery does not authorize pairing; manual IPv4 entry remains available."
+    },
     {
       "id": "pairPanel",
       "title": "Pair with panel",

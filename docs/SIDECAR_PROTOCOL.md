@@ -449,3 +449,20 @@ ask for fingerprint comparison, and require physical pairing approval. A discove
 record must never replace the pin of an already paired panel. Manual private IPv4
 entry remains required when multicast discovery is unavailable. Host discovery
 UI and actual Dot discovery acceptance are not implemented at this checkpoint.
+
+### Host discovery implementation checkpoint
+
+Plugin alpha.18 adds a user-triggered Find panels action and a discovered-panel
+selector. A nonempty manual IPv4 address takes precedence. A scan inspects at
+most two local IPv4 multicast interfaces, requests four-second JmDNS listings,
+and publishes at most sixteen compatible private IPv4 addresses. It never saves
+a selected address, certificate pin or credential automatically. Cancellation
+and expired setup runs suppress results; library cleanup runs on the worker.
+The settings UI stops waiting after twenty seconds; native/library cleanup is
+not claimed to have a hard deadline. No new scan starts while cleanup is pending.
+
+The firmware advertisement and Android discovery have not yet been tested
+together on the Dot. Multicast can be filtered; manual entry remains required
+as a fallback. The pinned JmDNS dependency uses only class files in the DEX
+package; its missing version.properties resource has an explicit upstream
+VERSION MISSING fallback and is not used for protocol negotiation.
