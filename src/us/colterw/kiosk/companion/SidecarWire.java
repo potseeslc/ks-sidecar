@@ -8,9 +8,10 @@ import java.util.*;
 
 /** Strict, bounded protocol fields; never parse or expose arbitrary HA objects. */
 final class SidecarWire {
+    static final int PROTOCOL_MAJOR=1, PROTOCOL_MINOR=1;
     static final long MAX_SEQUENCE=9007199254740991L;
     static final class Reply {
-        String type,session,updateStatus,elfDigest,bootState;long requestSequence=-1,received=-1;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1;
+        String type,session,updateStatus,elfDigest,bootState;long requestSequence=-1,received=-1;long sequence=-1,protocol=-1,width=-1,height=-1,revision=-1,minor=0;
         final Set<String> capabilities=new HashSet<>();
         Map<String,Long> diagnostics=Collections.emptyMap();
     }
@@ -37,6 +38,7 @@ final class SidecarWire {
                 case "session":result.session=string(r,32);break;
                 case "sequence":result.sequence=integer(r);break;
                 case "protocol":result.protocol=integer(r);break;
+                case "minor":result.minor=integer(r);break;
                 case "width":result.width=integer(r);break;
                 case "height":result.height=integer(r);break;
                 case "revision":result.revision=integer(r);break;
@@ -55,6 +57,7 @@ final class SidecarWire {
         }
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(result.type==null||result.session==null||!result.session.matches("[a-f0-9]{32}")||result.sequence<0)throw new IOException("Missing envelope");
+        if(seen.contains("minor")&&(!"hello".equals(result.type)||result.minor>255))throw new IOException("Invalid minor version");
         if(!result.diagnostics.isEmpty()&&!"heartbeat".equals(result.type))throw new IOException("Diagnostics outside heartbeat");
         if(result.elfDigest!=null||result.bootState!=null){
             if(!"heartbeat".equals(result.type)||result.elfDigest==null||!result.elfDigest.matches("[a-f0-9]{64}")||
@@ -85,7 +88,7 @@ final class SidecarWire {
         if(!session.matches("[a-f0-9]{32}")||sequence<0||sequence>MAX_SEQUENCE)throw new IOException("Invalid envelope");
         return "{\"type\":\""+type+"\",\"session\":\""+session+"\",\"sequence\":"+sequence;
     }
-    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":1,\"capabilities\":[\"config_ack\",\"diagnostics\",\"boot_identity\"]}";}
+    static String hello(String session)throws IOException{return envelope("hello",session,0)+",\"protocol\":"+PROTOCOL_MAJOR+",\"minor\":"+PROTOCOL_MINOR+",\"capabilities\":[\"config_ack\",\"diagnostics\",\"boot_identity\"]}";}
     static String heartbeat(String session,long sequence)throws IOException{return envelope("heartbeat",session,sequence)+"}";}
     static String result(String session,long sequence,long intentSequence,String status)throws IOException {
         if(intentSequence<0||intentSequence>MAX_SEQUENCE||!Arrays.asList("accepted","failed","unavailable").contains(status))throw new IOException("Invalid result");

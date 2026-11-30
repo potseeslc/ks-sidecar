@@ -40,6 +40,14 @@ final class SidecarTransportTest {
         }
         String hello="{\"type\":\"hello\",\"session\":\""+session+"\",\"sequence\":0,\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\"]}";
         check(SidecarWire.reply(hello).capabilities.contains("voice"));
+        check(SidecarWire.reply(hello).minor==0);
+        check(SidecarWire.reply(hello.replace("\"protocol\":1","\"protocol\":1,\"minor\":1")).minor==1);
+        check(SidecarWire.hello(session).contains("\"minor\":1"));
+        for(String minor:Arrays.asList("-1","1.5","256","null","\"1\"")){
+            try{SidecarWire.reply(hello.replace("\"protocol\":1","\"protocol\":1,\"minor\":"+minor));throw new AssertionError("invalid minor accepted");}catch(java.io.IOException expected){}
+        }
+        try{SidecarWire.reply(diagnostic.replace("\"sequence\":1","\"sequence\":1,\"minor\":1"));throw new AssertionError("minor outside hello");}catch(java.io.IOException expected){}
+
         for(String invalid:Arrays.asList(hello+"x",hello.replace("\"sequence\":0","\"sequence\":\"0\""),
             hello.replace("\"sequence\":0","\"sequence\":0,\"sequence\":1"),
             hello.replace("\"sequence\":0","\"sequence\":9007199254740992"),
@@ -68,12 +76,32 @@ final class SidecarTransportTest {
         check(SidecarWire.music(session,4,musicCache.music("media_player.room")).contains("\"playing\":false"));
         AtomicLong clock=new AtomicLong(1000);List<Fake> connections=new ArrayList<>();
         String hex=new String(new char[64]).replace('\0','a');
+        // Test negotiation at the transport boundary: incompatible replies must
+        // close before any config, state, voice, or command can leave the host.
+        for(int[] version:new int[][]{{1,0},{1,1},{1,2},{2,0}}){
+            List<Fake> versionConnections=new ArrayList<>();
+            DirectSidecar candidate=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);versionConnections.add(f);return f;},clock::get);
+            candidate.tick("",0,Collections.emptyMap());Fake panel=versionConnections.get(0);
+            check(panel.connected.await(2,TimeUnit.SECONDS));candidate.tick("",0,Collections.emptyMap());
+            String candidateSession=SidecarWire.reply(panel.sent.get(0)).session;
+            String greeting=hello.replace(session,candidateSession).replace("\"protocol\":1","\"protocol\":"+version[0]+",\"minor\":"+version[1]);
+            panel.listener.message(greeting);
+            boolean compatible=version[0]==1&&version[1]<=1;
+            check(candidate.ready()==compatible);
+            if(compatible)check(candidate.status().contains("protocol 1."+version[1]));
+            else {
+                check(panel.closed&&candidate.status().contains("incompatible"));
+                candidate.tick("new",1000,PluginTest.m("phase","speaking","answer","Must not send"));
+                check(panel.sent.size()==1);
+            }
+            candidate.close();
+        }
         DirectSidecar direct=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);connections.add(f);return f;},clock::get);
         Map<String,Object> view=new HashMap<>();view.put("phase","speaking");view.put("command","test");view.put("answer","answer");
         direct.tick("old",500,view);Fake first=connections.get(0);check(first.connected.await(2,TimeUnit.SECONDS));
         direct.tick("old",500,view);check(first.sent.size()==1);
         String realSession=SidecarWire.reply(first.sent.get(0)).session;
-        first.listener.message(hello.replace(session,realSession));check(direct.ready());
+        first.listener.message(hello.replace(session,realSession));check(direct.ready());check(direct.status().contains("protocol 1.0"));
         direct.tick("old",500,view);check(first.sent.size()==1); // no replay after greeting
         clock.set(1100);direct.tick("new",1100,view);check(first.sent.size()==2&&first.sent.get(1).contains("\"type\":\"voice\""));
         direct.tick("new",1100,view);check(first.sent.size()==2); // coalesced unchanged text

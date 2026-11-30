@@ -95,11 +95,14 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     DirectSidecar(String address,String pin,String credential,SidecarMenu menu){this(address,pin,credential);this.menu=menu;}
     private Map<String,Long> diagnostics=Collections.emptyMap();
     private long diagnosticsAt;
+    private long negotiatedMinor;
+    private static final class IncompatiblePanel extends IOException {}
     synchronized String status(){
-        if(upload!=null)return status+"; "+upload.status();
-        if(diagnostics.isEmpty())return status;
-        if(!ready||clock.getAsLong()-diagnosticsAt>15000)return status+"; diagnostics stale";
-        return status+"; internal "+diagnostics.get("internal_free")/1024+" KiB free (min "+diagnostics.get("internal_min")/1024+
+        String detail=status+(ready?"; protocol 1."+negotiatedMinor:"");
+        if(upload!=null)return detail+"; "+upload.status();
+        if(diagnostics.isEmpty())return detail;
+        if(!ready||clock.getAsLong()-diagnosticsAt>15000)return detail+"; diagnostics stale";
+        return detail+"; internal "+diagnostics.get("internal_free")/1024+" KiB free (min "+diagnostics.get("internal_min")/1024+
           ", largest "+diagnostics.get("internal_largest")/1024+"); PSRAM "+diagnostics.get("psram_free")/1024+
           " KiB free; connections "+diagnostics.get("connections")+"; loop gap max "+diagnostics.get("max_loop_gap_ms")+" ms";
     }
@@ -227,7 +230,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
                 SidecarWire.Reply reply=SidecarWire.reply(text);
                 if(!session.equals(reply.session)||reply.sequence<=replySequence)throw new IOException("Stale reply");
                 if(!ready){
-                    if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=1||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IOException("Incompatible panel");
+                    if(sequence==0||!"hello".equals(reply.type)||reply.protocol!=SidecarWire.PROTOCOL_MAJOR||reply.minor>SidecarWire.PROTOCOL_MINOR||reply.width!=480||reply.height!=480||!reply.capabilities.contains("voice"))throw new IncompatiblePanel();
+                    negotiatedMinor=reply.minor;
                     updateSupported=reply.capabilities.contains("signed_ota");
                     levelSupported=reply.capabilities.contains("levels");
                     musicSupported=reply.capabilities.contains("music_text");
@@ -250,7 +254,7 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
                     diagnostics=reply.diagnostics;diagnosticsAt=clock.getAsLong();
                 }
                 replySequence=reply.sequence;lastReply=clock.getAsLong();
-            }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),"Panel protocol unavailable");}
+            }catch(IOException|RuntimeException invalid){rejected=detach(clock.getAsLong(),invalid instanceof IncompatiblePanel?"Panel version or display incompatible; check firmware":"Panel protocol unavailable");}
         }
         if(rejected!=null)rejected.close();
     }

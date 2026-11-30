@@ -56,6 +56,26 @@ accept arbitrary URLs, HTML, JavaScript, entity names or service names from pane
 intents. No raw microphone audio, tool output or HA credentials cross this link.
 Reject oversized frames before allocating their declared payload size.
 
+## Minor-version negotiation (alpha.22)
+
+`protocol` remains the integer major version, currently 1. New hosts offer
+`minor: 1` in `hello`. New firmware returns the smaller of its supported minor
+and the host offer (integer 0–255). A host that omits `minor` receives a reply
+without it; a new host interprets an omitted reply minor as 0. This preserves
+older hosts with strict unknown-field parsing and older firmware that ignores
+additional hello fields.
+
+The host rejects a different major or a returned minor above its offer before
+sending configuration or voice data. Malformed minor values are rejected.
+The host status shows the selected version while connected. Minor 1 introduces
+negotiation only: individual features still require explicit capabilities and
+current device state. It grants no additional control authority. Signed-update
+metadata and discovery continue to advertise the major version only.
+
+Native runtime tests cover absent, zero, supported, newer, and malformed offers;
+transport tests cover legacy replies and disconnect-before-send on incompatible
+replies. Actual alpha.22 mixed-version hardware acceptance remains pending.
+
 ## Controls
 
 `SidecarActions` resolves tile IDs against the host's current configuration. State,

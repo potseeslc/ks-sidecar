@@ -45,7 +45,15 @@ void update_test(){
 }
 int main(){
   update_test();
+  for(unsigned proposed: {0U,1U,2U,255U}){
+    Fixture v;v.send("{\"type\":\"hello\",\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":0,\"protocol\":1,\"minor\":"+std::to_string(proposed)+"}");
+    assert(!v.server.rejected&&v.server.replies.front().find("\"minor\":"+std::to_string(std::min(1U,proposed)))!=std::string::npos);
+  }
+  for(const std::string proposed: {"-1","1.5","256","null","\"1\""}){
+    Fixture v;v.send("{\"type\":\"hello\",\"session\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"sequence\":0,\"protocol\":1,\"minor\":"+proposed+"}");assert(v.server.rejected);
+  }
   Fixture handshake;handshake.hello();
+  assert(handshake.server.replies.front().find("minor")==std::string::npos);
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
   assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"art_rgb565\"]")!=std::string::npos);

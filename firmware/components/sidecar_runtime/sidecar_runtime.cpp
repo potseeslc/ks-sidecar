@@ -109,7 +109,10 @@ bool SidecarRuntime::dispatch_(const std::string &message){
   std::string type,session;double sequence;
   if(!text(root.get(),"type",16,type)||!text(root.get(),"session",32,session)||!number(root.get(),"sequence",sequence))return false;
   if(type=="hello"){
-    double protocol;
+    double protocol,minor=0;
+    const bool negotiate_minor=field(root.get(),"minor")!=nullptr;
+    if(negotiate_minor&&(!number(root.get(),"minor",minor)||!sidecar::safe_integer(minor)||minor>255))return false;
+    const std::string version=negotiate_minor?",\"minor\":"+std::to_string(std::min(1U,static_cast<unsigned>(minor))):"";
     if(!number(root.get(),"protocol",protocol)||!guard_.hello(session,protocol,sequence))return false;
     config_ack_requested_=false;diagnostics_requested_=false;boot_requested_=false;
     if(const auto *capabilities=field(root.get(),"capabilities")){
@@ -129,7 +132,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string update_cap=update_?",\"signed_ota\"":"";
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+update_cap+"]"))return false;
+    if(!reply_("hello",session,version+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\""+art_cap+update_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(!(update_&&update_->committed()));return true;
   }
   if(!guard_.accept(session,sequence))return false;
