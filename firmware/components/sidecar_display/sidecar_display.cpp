@@ -50,9 +50,20 @@ void SidecarDisplay::setup(){
   artwork_descriptor_.header.cf=LV_COLOR_FORMAT_RGB565;
   artwork_descriptor_.header.w=240;artwork_descriptor_.header.h=240;
   artwork_descriptor_.data_size=240*240*2;artwork_descriptor_.data=artwork_pixels_;
-  track_=label_(music_,24,280,432,"");artist_=label_(music_,24,360,432,"");
-  lv_obj_set_height(track_,72);lv_label_set_long_mode(track_,LV_LABEL_LONG_DOT);
-  lv_obj_set_height(artist_,48);lv_label_set_long_mode(artist_,LV_LABEL_LONG_DOT);
+  track_=label_(music_,24,264,432,"");artist_=label_(music_,24,316,432,"");
+  lv_obj_set_height(track_,48);lv_label_set_long_mode(track_,LV_LABEL_LONG_DOT);
+  lv_obj_set_height(artist_,28);lv_label_set_long_mode(artist_,LV_LABEL_LONG_DOT);
+  media_previous_=lv_btn_create(music_);media_play_=lv_btn_create(music_);media_next_=lv_btn_create(music_);
+  int column=0;
+  for(auto *button:{media_previous_,media_play_,media_next_}){
+    lv_obj_set_pos(button,118+column*86,352);lv_obj_set_size(button,72,48);lv_obj_set_style_pad_all(button,8,0);
+    auto *label=label_(button,0,0,56,column==0?"<<":column==1?"Play":">>");
+    if(column==1)play_label_=label;
+    lv_obj_add_event_cb(button,media_tap_,LV_EVENT_CLICKED,this);++column;
+  }
+  media_volume_=lv_slider_create(music_);lv_obj_set_pos(media_volume_,90,420);lv_obj_set_size(media_volume_,300,12);
+  lv_slider_set_range(media_volume_,0,100);lv_obj_add_event_cb(media_volume_,media_tap_,LV_EVENT_RELEASED,this);
+  media_feedback_=label_(music_,24,448,432,"");render_media_();
   voice_=page_(root_,0xF5F3EF);lv_obj_set_style_text_color(voice_,lv_color_hex(0x333136),0);
   auto *scroll=lv_obj_create(voice_);lv_obj_set_pos(scroll,24,56);lv_obj_set_size(scroll,432,252);
   lv_obj_set_style_pad_all(scroll,0,0);lv_obj_set_style_border_width(scroll,0,0);
@@ -77,7 +88,8 @@ void SidecarDisplay::set_connected(bool connected){
   if(!connected){
     pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
     clear_artwork();
-    level_.reset();level_turn_.clear();
+    level_.reset();level_turn_.clear();media_controls_={};tap_value_.reset();
+    if(root_)render_media_();
     for(auto &page:pages_)for(auto &tile:page.tiles){tile.available=tile.active=false;tile.value="Offline";}
     if(root_)render_page_();
   }
@@ -94,15 +106,15 @@ void SidecarDisplay::tap_(lv_event_t *event){
     self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->show_menu();return;
   }
 }
-bool SidecarDisplay::take_tap(std::string &tile,std::string &action){
+bool SidecarDisplay::take_tap(std::string &tile,std::string &action,std::optional<double> &value){
   if(!connected_||tap_tile_.empty())return false;
-  tile=std::move(tap_tile_);tap_tile_.clear();action=std::move(tap_action_);return true;
+  tile=std::move(tap_tile_);tap_tile_.clear();action=std::move(tap_action_);value=tap_value_;tap_value_.reset();return true;
 }
 void SidecarDisplay::action_result(const std::string &status){
   if(pending_tile_.empty())return;
   feedback_tile_=pending_tile_;feedback_=status=="accepted"?"Sent":status=="failed"?"Failed":"Unavailable";
   pending_tile_.clear();tap_tile_.clear();feedback_until_=now_ms()+2000;
-  if(root_)render_page_();
+  if(root_){render_page_();render_media_();}
 }
 void SidecarDisplay::navigate_(lv_event_t *event){
   auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
@@ -190,6 +202,32 @@ bool SidecarDisplay::set_music(const std::string &title,const std::string &artis
   if(!root_||!connected_||title.size()>512||artist.size()>512)return false;
   policy_.music(playing);lv_label_set_text(track_,title.c_str());lv_label_set_text(artist_,artist.c_str());return true;
 }
+void SidecarDisplay::set_media_controls(const sidecar::MediaControls &controls){
+  media_controls_=controls;policy_.music(controls.active);if(root_)render_media_();
+}
+void SidecarDisplay::render_media_(){
+  if(!media_play_)return;
+  const bool ready=connected_&&pending_tile_.empty()&&media_controls_.available;
+  const auto enable=[](lv_obj_t *obj,bool on){if(on)lv_obj_clear_state(obj,LV_STATE_DISABLED);else lv_obj_add_state(obj,LV_STATE_DISABLED);};
+  enable(media_previous_,ready&&media_controls_.previous);enable(media_next_,ready&&media_controls_.next);
+  enable(media_play_,ready&&(media_controls_.playing?media_controls_.pause:media_controls_.play));
+  enable(media_volume_,ready&&media_controls_.volume);
+  lv_label_set_text(play_label_,media_controls_.playing?"Pause":"Play");
+  if(!lv_slider_is_dragged(media_volume_))lv_slider_set_value(media_volume_,static_cast<int>(media_controls_.volume_level*100+0.5),LV_ANIM_OFF);
+  lv_label_set_text(media_feedback_,pending_tile_=="music"?"Sending...":feedback_tile_=="music"?feedback_.c_str():"");
+}
+void SidecarDisplay::media_tap_(lv_event_t *event){
+  auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+  if(!self->connected_||!self->pending_tile_.empty())return;
+  auto *target=lv_event_get_target(event);std::string action;std::optional<double> value;
+  if(target==self->media_previous_)action="previous";
+  else if(target==self->media_next_)action="next";
+  else if(target==self->media_play_)action=self->media_controls_.playing?"pause":"play";
+  else if(target==self->media_volume_){action="volume";value=lv_slider_get_value(self->media_volume_)/100.0;}
+  if(!self->media_controls_.allows(action,value))return;
+  self->pending_tile_=self->tap_tile_="music";self->tap_action_=action;self->tap_value_=value;
+  self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_media_();self->render_page_();
+}
 bool SidecarDisplay::set_artwork(const uint8_t *pixels,size_t size){
   if(!connected_||!cover_||!artwork_pixels_||!pixels||size!=240*240*2)return false;
   // The descriptor and backing pixels live for the component's entire lifetime.
@@ -208,7 +246,7 @@ void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
   if(!root_)return;
   if(!pending_tile_.empty()&&now_ms()-pending_at_>=6000)action_result("unavailable");
-  if(!feedback_tile_.empty()&&now_ms()>=feedback_until_){feedback_tile_.clear();render_page_();}
+  if(!feedback_tile_.empty()&&now_ms()>=feedback_until_){feedback_tile_.clear();render_page_();render_media_();}
   render_level_();
   auto view=policy_.view(now_ms());
   if(view==rendered_)return;

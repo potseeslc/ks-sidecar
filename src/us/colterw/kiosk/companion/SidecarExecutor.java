@@ -15,11 +15,14 @@ final class SidecarExecutor {
     private Consumer<String> result=status->{};
     private SidecarIntent intent;
     private SidecarMenu menu;
-    private String entity;
+    private String entity,player;
     SidecarExecutor(PluginHost host){this.host=host;}
     synchronized void begin(SidecarIntent intent,SidecarMenu menu,BooleanSupplier valid,Consumer<String> result){
-        cancel();this.valid=valid;this.result=result;this.intent=intent;this.menu=menu;
-        entity=menu.entityFor(intent.tile);
+        begin(intent,menu,"",valid,result);
+    }
+    synchronized void begin(SidecarIntent intent,SidecarMenu menu,String player,BooleanSupplier valid,Consumer<String> result){
+        cancel();this.player=player;this.valid=valid;this.result=result;this.intent=intent;this.menu=menu;
+        entity=SidecarActions.entityFor(menu,intent.tile,player);
         if(entity==null||!valid.getAsBoolean()){result.accept("unavailable");return;}
         final long epoch=generation;
         subscription="sidecar_tap_"+UUID.randomUUID().toString().replace("-","");
@@ -39,7 +42,7 @@ final class SidecarExecutor {
         Object bits=map(state.get("a")).get("supported_features");
         long features=bits instanceof Number?((Number)bits).longValue():0;
         Map<String,Object> call;
-        try{call=new SidecarActions(menu,intent.session,intent.revision).accept(intent.session,intent.revision,
+        try{call=new SidecarActions(menu,intent.session,intent.revision,player).accept(intent.session,intent.revision,
             intent.sequence,intent.tile,intent.action,intent.value,(String)state.get("s"),features,false);
         }catch(RuntimeException invalid){fail("unavailable");return true;}
         Consumer<String> completion=result;BooleanSupplier lease=valid;
@@ -53,5 +56,5 @@ final class SidecarExecutor {
     private static Map<?,?> map(Object value){return value instanceof Map?(Map<?,?>)value:Collections.emptyMap();}
     private void endSubscription(){String old=subscription;subscription="";if(!old.isEmpty())try{host.haUnsubscribe(old);}catch(RuntimeException ignored){}}
     private void fail(String status){Consumer<String> completion=result;cancel();completion.accept(status);}
-    synchronized void cancel(){generation++;endSubscription();valid=()->false;result=status->{};intent=null;menu=null;entity=null;}
+    synchronized void cancel(){generation++;endSubscription();valid=()->false;result=status->{};intent=null;menu=null;entity=null;player=null;}
 }

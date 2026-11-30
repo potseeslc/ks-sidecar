@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include "firmware/components/sidecar_display/media_controls.h"
 #include "firmware/components/sidecar_display/menu_model.h"
 namespace esphome::sidecar_display {
 class SidecarDisplay {public:
@@ -8,7 +9,10 @@ class SidecarDisplay {public:
   bool artwork_available()const{return art_available;}
   bool set_artwork(const uint8_t*,size_t size){art_visible=true;++covers;return size==240*240*2;}
   void clear_artwork(){art_visible=false;}
-  bool take_tap(std::string &tile,std::string &action){if(tap_tile.empty())return false;tile=tap_tile;action=tap_action;tap_tile.clear();return true;}
+  sidecar::MediaControls controls;std::optional<double> tap_value;
+  bool take_tap(std::string &tile,std::string &action,std::optional<double> &value){if(tap_tile.empty())return false;tile=tap_tile;action=tap_action;value=tap_value;tap_value.reset();tap_tile.clear();return true;}
+  void set_media_controls(const sidecar::MediaControls &v){controls=v;}
+  bool allow_media_action(const std::string &action,const std::optional<double> &value)const{return controls.allows(action,value);}
   void action_result(const std::string &status){result=status;}
   bool connected=false;int voices=0,music=0;std::string answer;
   sidecar::MenuModel menu;

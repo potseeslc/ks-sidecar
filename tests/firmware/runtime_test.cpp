@@ -13,7 +13,7 @@ int main(){
   Fixture handshake;handshake.hello();
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"art_rgb565\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -92,4 +92,16 @@ int main(){
   Fixture expiry;expiry.hello();expiry.send(musicArt(1,artId));expiry.send(beginArt(2,artId));
   seq=fillArt(expiry,3,artId);sidecar_test_time_us+=15000000;
   expiry.send(endArt(seq,artId));assert(expiry.server.rejected&&expiry.display.covers==0);
+
+  Fixture media;media.hello();media.send(config);
+  media.send(envelope(2,R"("type":"music","title":"Track","artist":"Artist","playing":false,"active":true,"available":true,"can_play":true,"can_pause":true,"can_previous":false,"can_next":true,"can_volume":true,"volume":0.4)"));
+  assert(!media.server.rejected&&media.display.controls.active&&!media.display.controls.playing);
+  media.display.tap_tile="music";media.display.tap_action="volume";media.display.tap_value=0.3;media.runtime.loop();
+  assert(media.server.replies.back().find("\"tile\":\"music\"")!=std::string::npos);
+  assert(media.server.replies.back().find("\"value\":0.300000")!=std::string::npos);
+  const auto mediaCount=media.server.replies.size();
+  media.display.tap_tile="music";media.display.tap_action="previous";media.runtime.loop();
+  assert(media.server.replies.size()==mediaCount&&media.display.result=="unavailable");
+  assert(!media.display.controls.allows("volume",std::optional<double>(1.1)));
+  assert(!media.display.controls.allows("play",std::optional<double>(0.3)));
 }

@@ -100,7 +100,12 @@ final class SidecarWire {
         w.beginObject().name("type").value("music").name("session").value(session).name("sequence").value(sequence)
           .name("title").value(clean(music.get("title"),128)).name("artist").value(clean(music.get("artist"),128))
           .name("playing").value(Boolean.TRUE.equals(music.get("playing")))
-          .name("art_id").value(clean(music.get("art_id"),64)).endObject();w.close();return out.toString();
+          .name("art_id").value(clean(music.get("art_id"),64));
+        for(String key:Arrays.asList("active","available","can_play","can_pause","can_previous","can_next","can_volume"))
+            w.name(key).value(Boolean.TRUE.equals(music.get(key)));
+        Object raw=music.get("volume");double volume=raw instanceof Number?((Number)raw).doubleValue():0;
+        if(!Double.isFinite(volume)||volume<0||volume>1)volume=0;
+        w.name("volume").value(volume).endObject();w.close();return out.toString();
     }
     static String level(String session,long sequence,String turn,double level)throws IOException {
         if(!Double.isFinite(level)||level<0||level>1||turn==null||turn.isEmpty()||turn.getBytes(StandardCharsets.UTF_8).length>128)throw new IOException("Invalid level");

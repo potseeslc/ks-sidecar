@@ -22,9 +22,18 @@ final class SidecarStates {
     synchronized Map<String,Object> music(String player){
         Map<String,Object> state=get(player),result=new LinkedHashMap<>();
         boolean playing="playing".equals(state.get("state"));
-        result.put("playing",playing);
-        result.put("title",playing?SidecarWire.clean(state.get("media_title"),128):"");
-        result.put("artist",playing?SidecarWire.clean(state.get("media_artist"),128):"");
+        boolean active=playing||"paused".equals(state.get("state"));
+        boolean available=!state.isEmpty()&&!"unavailable".equals(state.get("state"))&&!"unknown".equals(state.get("state"));
+        long features=state.get("supported_features") instanceof Number?((Number)state.get("supported_features")).longValue():0;
+        result.put("playing",playing);result.put("active",active);result.put("available",available);
+        result.put("can_play",available&&(features&16384)!=0);result.put("can_pause",available&&(features&1)!=0);
+        result.put("can_previous",available&&(features&16)!=0);result.put("can_next",available&&(features&32)!=0);
+        Object volume=state.get("volume_level");
+        boolean known=volume instanceof Number&&((Number)volume).doubleValue()>=0&&((Number)volume).doubleValue()<=1;
+        result.put("can_volume",available&&(features&4)!=0&&known);
+        result.put("volume",known?((Number)volume).doubleValue():0.0);
+        result.put("title",active?SidecarWire.clean(state.get("media_title"),128):"");
+        result.put("artist",active?SidecarWire.clean(state.get("media_artist"),128):"");
         return Collections.unmodifiableMap(result);
     }
     @SuppressWarnings("unchecked")

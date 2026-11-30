@@ -8,6 +8,6 @@ ns = cg.esphome_ns.namespace('sidecar_display')
 SidecarDisplay = ns.class_('SidecarDisplay', cg.Component)
 CONFIG_SCHEMA = cv.Schema({cv.GenerateID(): cv.declare_id(SidecarDisplay)}).extend(cv.COMPONENT_SCHEMA)
 async def to_code(config):
-    add_lv_use("image")
+    add_lv_use("image", "slider")
     obj = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(obj, config)

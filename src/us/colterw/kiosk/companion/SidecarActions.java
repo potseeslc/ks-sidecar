@@ -8,12 +8,13 @@ import java.util.*;
  * New instance per connection/config revision; never persist or replay intents. */
 final class SidecarActions {
     private final SidecarMenu menu;
-    private final String session;
+    private final String session,player;
     private final long revision;
     private long lastSequence=-1;
-    SidecarActions(SidecarMenu menu,String session,long revision) {
+    SidecarActions(SidecarMenu menu,String session,long revision) {this(menu,session,revision,"");}
+    SidecarActions(SidecarMenu menu,String session,long revision,String player) {
         if(session==null||session.isEmpty())throw new IllegalArgumentException("Missing session");
-        this.menu=menu;this.session=session;this.revision=revision;
+        this.menu=menu;this.session=session;this.revision=revision;this.player=player;
     }
     synchronized Map<String,Object> accept(String session,long revision,long sequence,
             String tile,String action,Double value,String state,long features,boolean dryRun) {
@@ -21,7 +22,7 @@ final class SidecarActions {
             throw new IllegalArgumentException("Stale intent");
         // Consume even rejected intents: retransmission must never execute later.
         lastSequence=sequence;
-        String entity=menu.entityFor(tile);
+        String entity=entityFor(menu,tile,player);
         if(entity==null)throw new IllegalArgumentException("Unknown tile");
         if(dryRun||state==null||state.isEmpty()||state.equals("unknown")||state.equals("unavailable"))
             throw new IllegalStateException("Control unavailable");
@@ -48,6 +49,10 @@ final class SidecarActions {
         Map<String,Object> call=new LinkedHashMap<>();call.put("type","call_service");call.put("domain",domain);
         call.put("service",service);call.put("target",Collections.unmodifiableMap(target));
         call.put("service_data",Collections.unmodifiableMap(data));return Collections.unmodifiableMap(call);
+    }
+    static String entityFor(SidecarMenu menu,String tile,String player){
+        if(!"music".equals(tile))return menu.entityFor(tile);
+        return player!=null&&player.length()<=255&&player.matches("media_player\\.[a-z0-9_]+")?player:null;
     }
     private static void range(Double value,double low,double high) {
         if(value==null||!Double.isFinite(value)||value<low||value>high)throw new IllegalArgumentException("Invalid value");

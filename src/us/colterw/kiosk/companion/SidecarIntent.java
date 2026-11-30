@@ -26,7 +26,7 @@ final class SidecarIntent {
                 case "session":out.session=SidecarWire.string(r,32);break;
                 case "sequence":out.sequence=SidecarWire.integer(r);break;
                 case "revision":out.revision=SidecarWire.integer(r);break;
-                case "tile":out.tile=SidecarWire.string(r,4);break;
+                case "tile":out.tile=SidecarWire.string(r,5);break;
                 case "action":out.action=SidecarWire.string(r,16);break;
                 case "value":
                     if(r.peek()!=JsonToken.NUMBER)throw new IOException("Expected number");
@@ -38,7 +38,7 @@ final class SidecarIntent {
         }
         r.endObject();if(r.peek()!=JsonToken.END_DOCUMENT)throw new IOException("Trailing data");
         if(!"intent".equals(type)||out.session==null||!out.session.matches("[a-f0-9]{32}")||
-           out.sequence<0||out.revision<1||out.tile==null||!out.tile.matches("p[0-2]t[0-5]")||out.action==null)
+           out.sequence<0||out.revision<1||out.tile==null||!out.tile.matches("p[0-2]t[0-5]|music")||out.action==null)
             throw new IOException("Invalid intent envelope");
         switch(out.action) {
             case "brightness":range(out.value,100);break;

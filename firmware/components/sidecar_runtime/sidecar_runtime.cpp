@@ -40,14 +40,15 @@ void SidecarRuntime::loop(){
   if(active!=generation_){generation_=active;ready_=false;reply_sequence_=0;guard_.reset();menu_.reset();session_.clear();pending_sequence_=9007199254740992ULL;display_->set_connected(false);clear_artwork_();}
   if(artwork_.expired(now_ms()))artwork_.reset();
   if(!active)return;
-  std::string tile,action;
-  if(ready_&&display_->take_tap(tile,action)){
-    bool allowed=false;
+  std::string tile,action;std::optional<double> value;
+  if(ready_&&display_->take_tap(tile,action,value)){
+    bool allowed=tile=="music"&&display_->allow_media_action(action,value);
     for(const auto &page:menu_.pages())for(const auto &item:page.tiles)if(item.id==tile&&item.available){
       allowed=(item.kind=="toggle"&&(action=="on"||action=="off"))||(item.kind=="action"&&action=="activate");
     }
+    const std::string extra=value?",\"value\":"+std::to_string(*value):"";
     pending_sequence_=reply_sequence_;
-    if(!allowed||!reply_("intent",session_,",\"revision\":"+std::to_string(menu_.revision())+",\"tile\":\""+tile+"\",\"action\":\""+action+"\"")){
+    if(!allowed||!reply_("intent",session_,",\"revision\":"+std::to_string(menu_.revision())+",\"tile\":\""+tile+"\",\"action\":\""+action+"\""+extra)){
       display_->action_result("unavailable");pending_sequence_=9007199254740992ULL;
     }
   }
@@ -81,7 +82,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
       artwork_pixels_=static_cast<uint8_t*>(heap_caps_malloc(sidecar::ArtworkTransfer::BYTES,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\""+art_cap+"]"))return false;
+    if(!reply_("hello",session,",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\""+art_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(true);return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -143,9 +144,21 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     std::string title,artist,id;bool playing;
     if(!text(root.get(),"title",128,title)||!text(root.get(),"artist",128,artist)||!boolean(root.get(),"playing",playing))return false;
     if(field(root.get(),"art_id")&&(!text(root.get(),"art_id",64,id)||(!id.empty()&&!sidecar::ArtworkTransfer::valid_id(id))))return false;
-    if(!playing)id.clear();
+    sidecar::MediaControls controls;controls.active=controls.playing=playing;
+    // Older hosts omit controls. Such a host remains display-only.
+    if(field(root.get(),"active")){
+      if(!boolean(root.get(),"active",controls.active)||!boolean(root.get(),"available",controls.available)||
+         !boolean(root.get(),"can_play",controls.play)||!boolean(root.get(),"can_pause",controls.pause)||
+         !boolean(root.get(),"can_previous",controls.previous)||!boolean(root.get(),"can_next",controls.next)||
+         !boolean(root.get(),"can_volume",controls.volume))return false;
+      const auto *volume=field(root.get(),"volume");
+      if(!cJSON_IsNumber(volume)||!std::isfinite(volume->valuedouble)||volume->valuedouble<0||volume->valuedouble>1)return false;
+      controls.volume_level=volume->valuedouble;
+    }
+    if(!controls.active)id.clear();
     if(id!=expected_art_){clear_artwork_();expected_art_=id;}
-    return display_->set_music(title,artist,playing);
+    if(!display_->set_music(title,artist,playing))return false;
+    display_->set_media_controls(controls);return true;
   }
   if(type=="art_begin"){
     std::string id,format;double width,height;

@@ -270,3 +270,22 @@ the owned display buffer is replaced on the main thread. The 240px square image
 is shown above bounded title/artist labels on the 480px square panel. Host tests
 use native platform SHA256 to exercise the real dispatcher; firmware uses IDF's
 mbedTLS. Hardware memory measurements and visual acceptance are still pending.
+
+### Selected-player controls (alpha.11 development)
+
+The reserved positional target `music` resolves only to the plugin's explicitly
+selected `media_player` entity. It conveys no entity ID or service name. The host
+obtains a fresh, targeted state snapshot for each tap, checks current feature bits
+and availability, then submits at most one allowed service call. Reconfiguration,
+disconnect, expiry and missing selection cancel authority. Volume is an absolute
+0–1 value, not a relative increment that could be repeated accidentally.
+
+Music state includes `active` (playing or paused), `playing`, availability,
+`can_play`, `can_pause`, `can_previous`, `can_next`, `can_volume`, and `volume`.
+Paused playback retains its title, artwork and resume button. Older hosts that
+omit these fields remain display-only. The panel advertises `music_controls` and
+shows previous/play-pause/next plus a volume slider. It sends the slider value only
+on release, allows one pending action, and shows accepted/failed/unavailable
+feedback. Acceptance means HA accepted the service, not that playback has been
+physically verified. Unsupported controls are disabled, and the host checks again
+regardless of what the panel displayed.

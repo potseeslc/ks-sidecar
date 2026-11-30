@@ -152,7 +152,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                 if(direct!=null){
                     actions.tick();
                     Map<String,Object> music=tileStates.music(musicPlayer);
-                    boolean playing=Boolean.TRUE.equals(music.get("playing"));
+                    boolean playing=Boolean.TRUE.equals(music.get("active"));
                     ArtworkWorker.Image image=artwork.update(artworkBase,
                         playing?Conversation.text(tileStates.get(musicPlayer).get("entity_picture"),2048):"",
                         musicPlayer,music.get("title")+"\n"+music.get("artist"));
@@ -160,7 +160,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                     direct.tick(conversation.turn,conversation.turnStartedAt,conversation.view(),tileStates.screen(menu),levels?conversation.currentLevel(t):null);
                     final DirectSidecar source=direct;
                     final DirectSidecar.PendingIntent tap=source.pollIntent();
-                    if(tap!=null)actions.begin(tap.intent,menu,()->source.currentIntent(tap),result->source.completeIntent(tap,result));
+                    if(tap!=null)actions.begin(tap.intent,menu,musicPlayer,()->source.currentIntent(tap),result->source.completeIntent(tap,result));
                     String status=direct.status();
                     if(!status.equals(directStatus)){directStatus=status;host.status(status,!direct.ready());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}

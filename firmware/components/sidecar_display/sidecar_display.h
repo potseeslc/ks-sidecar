@@ -5,6 +5,7 @@
 #include "view_policy.h"
 #include "menu_model.h"
 #include "activity_level.h"
+#include "media_controls.h"
 #include <array>
 #include <string>
 namespace esphome::sidecar_display {
@@ -27,7 +28,9 @@ class SidecarDisplay : public Component {
   bool set_artwork(const uint8_t *pixels,size_t size);
   void clear_artwork();
   void show_menu();
-  bool take_tap(std::string &tile,std::string &action);
+  bool take_tap(std::string &tile,std::string &action,std::optional<double> &value);
+  void set_media_controls(const sidecar::MediaControls &controls);
+  bool allow_media_action(const std::string &action,const std::optional<double> &value) const {return media_controls_.allows(action,value);}
   void action_result(const std::string &status);
 
  protected:
@@ -38,6 +41,11 @@ class SidecarDisplay : public Component {
   lv_obj_t *track_{nullptr},*artist_{nullptr},*cover_{nullptr},*placeholder_{nullptr};
   uint8_t *artwork_pixels_{nullptr};
   lv_image_dsc_t artwork_descriptor_{};
+  sidecar::MediaControls media_controls_;
+  std::optional<double> tap_value_;
+  lv_obj_t *media_previous_{nullptr},*media_play_{nullptr},*media_next_{nullptr},*media_volume_{nullptr},*media_feedback_{nullptr},*play_label_{nullptr};
+  void render_media_();
+  static void media_tap_(lv_event_t *event);
   std::array<lv_obj_t*,6> buttons_{},labels_{},values_{};
   bool connected_{false};
   std::string pending_tile_,tap_tile_,tap_action_,feedback_tile_,feedback_;
