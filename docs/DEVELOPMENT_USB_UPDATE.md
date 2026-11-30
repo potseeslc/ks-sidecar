@@ -26,10 +26,13 @@ with a single outstanding read frame. That evidence does not establish a bad
 cable. Check for competing processes using the serial port first.
 
 The ESP32 ROM reader can be selected with `--no-stub`. It reads small blocks and
-is substantially slower. Our ROM-reader backup is still under validation; do not
-claim it is a verified recovery path until the complete image and device digest
-have been checked. A successful small NVS read does not prove a full image read
-will succeed.
+is substantially slower. The test panel completed a 1,572,864-byte ROM read, passed embedded image
+validation and a separate device digest verification. A subsequent compressed
+ROM-only application write passed its flash hash check. Wi-Fi, certificate identity
+and pairing survived, and the user verified voice display and a Lights off/on
+round trip. This verifies this panel/update path; it does not establish interrupted-
+update recovery or support for other boards. A successful small NVS read alone
+does not prove a full image read will succeed.
 
 Keep the device powered while a read is in progress. Do not run simultaneous
 serial commands or restart a read merely because progress is slow. After it
