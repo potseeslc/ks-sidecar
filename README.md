@@ -1,88 +1,151 @@
 # KS Sidecar
 
-ESP32 companion screen for Kiosk Satellite. See [beta development status](docs/SIDECAR_BETA.md).
+A small companion screen for [Kiosk Satellite](https://kiosksatellite.com/): room
+controls, music artwork, a clock, and a temporary voice conversation display on
+the **Guition ESP32-S3-4848S040, 480×480**.
 
-An experimental, headless Kiosk Satellite plugin that sends a voice conversation to a small ESPHome/LVGL screen. Keep your panel's normal controls and album art, then temporarily show what you said, the answer, and a speech-reactive activity bar.
+**Development alpha, not a completed beta or Community Plugins listing.** A real
+Game Room tester pair has demonstrated direct pairing, conversation display and
+light control. Music playback acceptance, fresh browser installation, physical
+recovery checks and the mixed-use pilot remain unfinished. See the detailed
+[beta evidence and remaining gates](docs/SIDECAR_BETA.md).
 
-**Status: development alpha.** The earlier Mac-based bridge and 480×480 panel renderer have been used on real hardware. The new Android plugin is a replacement for that bridge and needs an end-to-end hardware acceptance test before a stable release. It is not an official Kiosk Satellite or ESPControl product.
+This is an independent project, not an official Kiosk Satellite or ESPControl
+product. Kiosk runs on Android; the ESP32 runs the separate Sidecar firmware.
 
 ## How it works
 
 ```text
 Kiosk Satellite on Android (including a headless Echo Dot)
-  → ESP32 Companion plugin
-  → authenticated Home Assistant ESPHome actions
-  → custom panel firmware with an LVGL conversation overlay
+  → KS Sidecar plugin
+  → paired, certificate-pinned local TLS connection
+  → Guition ESP32 screen
 ```
 
-The plugin runs on the Android kiosk, **not on the ESP32**. It uses the published SDK instead of Kiosk's private companion WebSocket protocol. No extra bridge server or separate Home Assistant token is needed. Kiosk manages the HA connection.
+The Android plugin uses Kiosk's published SDK for voice events and its existing
+Home Assistant connection for device states/actions. Home Assistant is not the
+standalone screen transport. No companion bridge server or separate HA token is
+needed. Room pages, tile labels, music source and clock settings live in the
+plugin; routine menu changes do not require reflashing.
 
-## Screen setup guide
+Implemented features include:
 
-The [web installer and setup guide](docs/WEB_INSTALLER.md) covers the supported
-480×480 board, MakerWorld stand, USB firmware installation, Wi-Fi, Home Assistant
-and Android plugin pairing. Website source is in `site/`; public hosting and
-fresh-device USB acceptance are pending.
+- Question/answer display and a speech-reactive activity bar above music.
+- Up to three room pages with six tiles each; explicit-target page presets,
+  lights/switches, scenes/scripts, readings, and dimmable-light detail controls.
+- One selected music player, square artwork, playback controls and volume.
+- Clock, brightness and an optional night schedule.
+- Local panel discovery, physical pairing approval, diagnostics and signed-update
+  development support. Discovery does not automatically trust or pair a panel.
+
+Hardware acceptance varies by feature. The evidence page distinguishes implemented
+features, automated tests and physical checks; this list is not a release promise.
 
 ## Requirements
 
-- Kiosk Satellite **2026.11.37 or newer**, with native voice enabled and connected to Home Assistant.
-- Compatible ESPHome panel firmware exposing `*_companion_view` and `*_companion_level` actions.
-- The included firmware example targets the **Guition ESP32-S3-4848S040, 480×480**, based on ESPControl v2.16.1. It is not universal ESP32 firmware.
-- Enable the kiosk's **Show what you said**, **Show the answer**, and **Reactive activity bar** settings for the corresponding data to be available.
+- Kiosk Satellite **2026.11.37 or newer** on Android, with voice enabled and an
+  existing Home Assistant connection for household controls.
+- The exact **Guition ESP32-S3-4848S040, 480×480** board and compatible standalone
+  Sidecar firmware. Other ESP32 screens are not supported or tested.
+- A USB data cable for first installation and local network access between devices.
+- Enable Kiosk's **Show what you said**, **Show the answer**, and **Reactive activity
+  bar** settings for the corresponding conversation data.
 
 ## Installation
 
-**Not yet listed in Community Plugins.** The directory install button below is
-prepared for the first eligible stable release; use the alpha instructions until
-hardware acceptance and listing are complete.
+**Not yet listed in Community Plugins.** The directory button below is prepared
+for an eligible stable release; it does not establish listing or compatibility.
 
 [![Install in Kiosk Satellite](https://kiosksatellite.com/img/badges/plugin-add.svg)](https://kiosksatellite.com/redirect/plugin/?repository=potseeslc/ks-sidecar)
 
-### Install an alpha build
+### Development setup
 
-1. Download the `esp32-companion-alpha` artifact from a successful GitHub Actions build. Extract that artifact; the inner plugin ZIP is the installable package.
-2. In Kiosk Satellite, open **Plugin Manager → Developer Tools → Install from ZIP**. Review the permissions and install the inner ZIP.
-3. Enter the panel's actual ESPHome action names in the plugin's settings, **without** `esphome.`. Example: `example_panel_companion_view` and `example_panel_companion_level`. Find yours under Home Assistant **Tools → Actions**.
-4. Enable the plugin. **Dry run is on by default** and performs no screen writes.
-5. Stop any old companion bridge targeting this panel before switching Dry run off. Run **Preview conversation**, then test a real question and pause while speaking.
-6. Check that the answer remains above album art, the bar settles during silence, and the normal screen returns afterward. **Clear companion screen** dismisses it manually.
+1. Read the [screen installation guide](docs/WEB_INSTALLER.md) for the exact board,
+   MakerWorld enclosure link, cable requirements and current firmware limitations.
+   Public firmware hosting and clean browser onboarding are still pending. Do not
+   flash unsigned output from the signed-development build.
+2. Download `esp32-companion-alpha` from a successful GitHub Actions build. Extract
+   it and install the **inner plugin ZIP** through Kiosk's **Plugin Manager →
+   Developer Tools → Install from ZIP**. Review its permissions.
+3. With a provisioned Sidecar panel, use the plugin's Connection settings to find
+   and select it, or enter its private IP address. A manual address takes precedence.
+4. Open pairing on the physical panel. Compare the certificate fingerprint shown
+   by the plugin with the panel and approve the matching pairing request. Keep
+   pairing credentials private; they are not Home Assistant credentials.
+5. Turn off **Preview only** after pairing to enable normal operation. Configure
+   Room controls with the searchable entity picker or explicit-target presets.
+   Choose the music player separately under Music.
+6. Test a new question, room control and music playback on the tester pair. Confirm
+   the answer stays above album art and the normal display returns after dismissal.
 
-Do not send the old bridge and the plugin to the same panel at the same time. Use a tester kiosk and test panel for initial acceptance.
+Ordinary updates must preserve Wi-Fi and pairing. A **first-install factory bundle
+requires erasing prior device state** and is not a settings-preserving update. See
+[development updates and recovery](docs/DEVELOPMENT_USB_UPDATE.md). Keep a verified
+recovery image and backup before changing firmware.
 
-## What is included
+### Existing ESPControl prototype
 
-- `src/`: Android plugin, with bounded text, coalesced delivery, one outstanding HA call, retry backoff and no conversation logging.
-- `firmware/`: new standalone Sidecar foundation (buildable, not ready to flash).
-- `panel/`: existing ESPControl overlay and firmware example, including album-art priority and a two-minute disconnect watchdog.
-- `bridge/`: legacy Python proof of concept, retained as a configurable reference and fallback. It uses an internal Kiosk protocol and is not required by the plugin.
-- `sdk/`, `tools/`: official Apache-2.0 SDK/build tooling, pinned in `SDK_UPSTREAM.txt`, plus project tests.
+The previous ESPHome-action transport remains available as a legacy mode. Its
+`*_companion_view` and `*_companion_level` actions apply only to the custom
+ESPControl overlay, not standalone Sidecar. See [legacy panel setup](docs/PANEL_SETUP.md).
+Stop any old bridge targeting the same panel before enabling the plugin. Do not
+configure both transports to drive one screen concurrently.
 
-The plugin forwards no audio, tool output, or conversation history. The reactive bar uses a normalized level value, not a waveform recording. Conversation text crosses your LAN through Home Assistant. The `ha` capability can make HA API calls as Kiosk's configured user; users must trust installed plugins.
+## Data and permissions
+
+Conversation text and normalized activity levels travel directly across the LAN
+to the paired panel. No microphone audio, tool output or conversation history is
+forwarded. The bar represents activity, not an audio waveform recording. The
+plugin starts hidden instead of replaying a conversation already in progress.
+
+The plugin's `ha` capability can act as Kiosk's configured Home Assistant user;
+installed plugins must be trusted. Entity bindings remain on Android; the panel
+sends tile intents rather than arbitrary service names. Artwork is obtained by
+the host and sent as bounded image data, without sharing HA credentials with the
+panel. Direct networking is not sandboxed by SDK capability declarations.
 
 ## Current limitations
 
-- Recognized speaker name/color is not yet forwarded: the documented `voice.text` event does not include it. The panel accepts those fields, but this alpha leaves them empty rather than guessing a person.
-- One panel per plugin instance. No automatic panel firmware flashing or device discovery yet.
-- Existing conversations are not replayed when the plugin starts. Begin a new voice turn.
-- On plugin disable/crash, host permissions are revoked immediately. The panel's watchdog clears a stranded overlay within two minutes. Clear the screen before disabling when possible.
-- HA outages can delay delivery. Updates are coalesced rather than queued indefinitely, and stale levels decay on the panel.
-- Panel firmware remains custom. Stock firmware updates may remove the overlay. Back up settings and keep a known-good OTA image before changing it.
+- One paired panel per plugin instance, one supported board and one music source.
+- No speaker name/color: the documented voice API lacks a match tied to the current
+  utterance. Face detection is not substituted for voice identity.
+- Cached menus are display-only while disconnected; remote actions are disabled
+  and taps are not queued for later execution.
+- No camera feed, photo gallery, lyrics engine or generic dashboard renderer.
+- Signed update receiver and recovery have tester evidence, but the complete
+  release-download workflow and clean first-install experience remain pending.
+- Physical display checks and the 48-hour mixed-use pilot are not complete.
+
+## Source layout
+
+- `src/`: Android plugin and direct transport, settings, controls and update logic.
+- `firmware/`: standalone Sidecar firmware and development build profiles.
+- `panel/`: legacy ESPControl overlay and example configuration.
+- `bridge/`: legacy Python proof of concept; not required for standalone Sidecar.
+- `site/`: local web installer and setup guide; not yet a public firmware release.
+- `sdk/`, `tools/`: pinned published SDK, build tooling, packaging and tests.
 
 ## Build and test
 
-Install JDK 17+ and the Android SDK, with `platforms;android-35` and `build-tools;35.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`.
+Install JDK 17+ and the Android SDK with `platforms;android-35` and
+`build-tools;35.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`.
 
 ```sh
 python3 tools/build.py --android-platform 35
 python3 tools/test.py
+node tools/test_site_setup.cjs
 python3 -m pip install -r bridge/requirements.txt
 python3 -m unittest discover -s bridge -p 'test_*.py'
 ```
 
-The build produces a plugin ZIP, SHA-256 checksum, and standalone manifest under `dist/`. SDK classes are compile-time dependencies and are not bundled into the plugin. GitHub Actions builds and tests the same package. A release should attach those three files only after the hardware checklist passes; do not claim stable compatibility based on compilation alone.
+The plugin build emits a ZIP, SHA-256 checksum and manifest under `dist/`. SDK
+interfaces are compile-time dependencies and are not bundled into the plugin.
+GitHub Actions runs plugin and firmware checks. Official plugin release assets
+must be built/uploaded through the release workflow, not manually attached.
+Firmware packaging and signing commands are in the [installer guide](docs/WEB_INSTALLER.md).
+A passing build alone does not establish physical compatibility or release readiness.
 
-See [panel setup](docs/PANEL_SETUP.md), [release checklist](docs/RELEASE_CHECKLIST.md), and [contributing](CONTRIBUTING.md).
+See the [release checklist](docs/RELEASE_CHECKLIST.md) and [contributing guide](CONTRIBUTING.md).
 
 ## License and credits
 
@@ -90,9 +153,10 @@ The independent Android plugin, reference bridge and published Kiosk SDK/build
 tooling use **Apache-2.0**; see [LICENSE](LICENSE) and [NOTICE](NOTICE).
 Credit to **Xavier Larrea** for the Kiosk SDK and tooling.
 
-The **ESPControl-based panel integration in `panel/` is separately licensed under
+The **firmware in `firmware/` and ESPControl-based panel integration in `panel/` are separately licensed under
 PolyForm Noncommercial 1.0.0**, with credit to **jtenniswood**. See
-[panel/LICENSE](panel/LICENSE) and [panel/NOTICE](panel/NOTICE). Noncommercial use,
+[panel/LICENSE](panel/LICENSE), [panel/NOTICE](panel/NOTICE),
+[firmware/LICENSE](firmware/LICENSE), and [firmware/NOTICE](firmware/NOTICE). Noncommercial use,
 modification and redistribution are permitted subject to its terms; commercial
 use requires separate permission from the relevant rights holders. It is
 source-available, not OSI open source. The root Apache license does not relicense
