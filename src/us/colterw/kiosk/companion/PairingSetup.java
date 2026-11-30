@@ -64,7 +64,7 @@ final class PairingSetup implements Closeable {
                 Matcher match=pattern.matcher(body);if(!match.matches())throw new IllegalArgumentException("Unexpected response");
                 synchronized(this){if(!valid(generation))return;busy=false;
                     if(finish){Map<String,Object> saved=new HashMap<>();saved.put("panelPin",expected);saved.put("panelCredential",match.group(1));
-                        host.updateSettings(saved);claim="";host.setupResult(active,"success","Panel paired. Secure operational display is still in development.");}
+                        host.updateSettings(saved);claim="";host.setupResult(active,"success","Panel paired. Save settings with standalone connection enabled and dry run off to connect.");}
                     else host.setupResult(active,"success","Match request "+match.group(1)+" on the panel, tap Approve there, then press Finish pairing here.");
                 }
             }catch(Exception error){fail(generation,finish?"Not approved, expired or connection failed. Approve on the panel and retry; if already claimed, forget the host and pair again.":"Could not request pairing. Tap Pair on the panel first, then retry.");}

@@ -23,7 +23,9 @@ final class DiscoverySetup implements Closeable {
         if(closed)return false;
         String current=Conversation.text(payload.get("run"),128);
         if(event.equals("settings.cancel")&&future!=null&&current.equals(run)){cancel();return true;}
-        if(!event.equals("settings.button")||!"discoverPanels".equals(payload.get("id")))return false;
+        boolean button=event.equals("settings.button")&&"discoverPanels".equals(payload.get("id"));
+        boolean refresh=event.equals("settings.choices")&&"discoveredPanel".equals(payload.get("key"));
+        if(!button&&!refresh)return false;
         if(future!=null){host.setupResult(current,"error","Discovery is still finishing. Please retry shortly.");return true;}
         run=current;canceled=false;started=System.nanoTime();
         if(!host.setupResult(run,"running","Looking for nearby Sidecar panels"))return true;
