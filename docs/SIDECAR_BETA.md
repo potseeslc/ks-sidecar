@@ -35,6 +35,22 @@ See [development USB updates](DEVELOPMENT_USB_UPDATE.md) and the latest sections
 of [the protocol notes](SIDECAR_PROTOCOL.md) for the tested update route and current
 contract. Do not follow the historical bridge setup as standalone installation.
 
+## Tester reconnect checks — 2026-11-29
+
+On alpha.16 with b034c97 firmware, three deliberate plugin disable/enable cycles
+recovered fresh diagnostic heartbeats in approximately 5–6.4 seconds after enable
+(observed by polling, not precise transport latency). All three reported 175 KiB
+internal free, 167 KiB internal minimum, 132 KiB largest internal block and 6265
+KiB PSRAM free. The connection count advanced from one to four.
+
+A subsequent hardware reset through the USB serial RTS line, without flashing,
+reconnected with the same certificate and stored pairing. A fresh boot-local
+connection count of one and maximum loop gap of 156 ms confirmed a new runtime.
+The host reported the room layout acknowledged and diagnostics current. This does
+not visually verify offline pages or prove that no household action executed;
+control replay rejection is covered separately by protocol tests. No real network
+outage, interrupted firmware update, load test or 48-hour soak is claimed here.
+
 ## Historical implementation checkpoints
 
 The entries below describe earlier stages, including limitations subsequently
