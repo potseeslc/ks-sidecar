@@ -185,3 +185,15 @@ locally. All output checksums and the signed OTA alias matched. Simulated browse
 tests cover missing/wrong manifests, signed erase flags, insecure/unsupported
 browsers and checkbox toggling. They replace the USB component and do not claim
 real browser flashing. No bundle has been published or flashed by these tests.
+
+
+### Cryptographic packaging regression checks
+
+`tools/test_signed_factory_integration.py BUILD_DIRECTORY` signs a real compiled
+application with a disposable RSA-3072 key, stages it, and checks the embedded
+application and blank storage regions. It then rejects six cases: existing output,
+wrong verification key, forged key metadata, a different source build, altered
+firmware with consistently rewritten source/file hashes, and saved OTA state.
+Rejected inputs must not create an output directory. These checks passed locally
+against the signed-development build and run after that profile compiles in CI.
+They use no household signing key and never contact hardware or publish artifacts.

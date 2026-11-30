@@ -128,3 +128,5 @@ jobs:
       - run: python -m pip install esphome==2026.11.1
       - name: Compile isolated signed-update profile (never publish)
         run: esphome compile firmware/guition-480-update-dev.yaml
+      - name: Test signed factory packaging with disposable keys (never publish)
+        run: python tools/test_signed_factory_integration.py firmware/.esphome/.esphome/build/sidecar-update-dev/build
