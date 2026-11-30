@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.function.LongSupplier;
 
 /** Cancellable, bounded public release download. Never uses household credentials. */
-final class FirmwareSource implements Closeable {
+final class FirmwareSource implements FirmwareSetup.DownloadSource {
     static final String ASSET="guition-480.signed.bin";
     interface Connections {HttpURLConnection open(URI uri)throws IOException;}
     static final class Download {
@@ -32,7 +32,7 @@ final class FirmwareSource implements Closeable {
             return next;
         }catch(IllegalArgumentException invalid){throw new IOException("Invalid release redirect");}
     }
-    Download fetch(String tag)throws IOException {
+    public Download fetch(String tag)throws IOException {
         final long started=clock.getAsLong();
         FirmwareRelease release=FirmwareRelease.parse(new String(fetch(asset(tag,true),4096,started),StandardCharsets.UTF_8));
         byte[] image=fetch(asset(tag,false),release.size,started);release.validate(image);

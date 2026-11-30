@@ -6,7 +6,7 @@ import java.util.concurrent.*;
 import java.util.function.LongSupplier;
 
 /** Lifecycle owner. HA calls remain on the plugin worker, never the socket callback. */
-final class DirectSidecar implements Closeable {
+final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     interface Transport extends Closeable {
         void connect(String address,String pin,String credential)throws Exception;
         boolean send(String text);
@@ -43,12 +43,27 @@ final class DirectSidecar implements Closeable {
     private FirmwareUpload upload;
     private long uploadGeneration;
     private boolean updateSupported;
-    synchronized void startUpdate(byte[] image,String digest)throws IOException {
-        if(closed||!ready||!configAcked||!ackSupported||!updateSupported||pendingIntent!=null||
-           (upload!=null&&upload.phase()!=FirmwareUpload.Phase.FAILED&&upload.phase()!=FirmwareUpload.Phase.VERIFIED))
+    public synchronized void startUpdate(byte[] image,String digest)throws IOException {
+        if(!canUpdate())
             throw new IOException("Panel is not ready for a firmware update");
         upload=new FirmwareUpload(image,digest);uploadGeneration=generation;
         artwork=null;lastStates="";lastMusic="";lastVoice="";
+    }
+    public synchronized boolean canUpdate(){
+        return !closed&&ready&&configAcked&&ackSupported&&updateSupported&&pendingIntent==null&&
+            (upload==null||upload.phase()==FirmwareUpload.Phase.FAILED||upload.phase()==FirmwareUpload.Phase.VERIFIED);
+    }
+    public synchronized FirmwareUpload.Phase updatePhase(){return upload==null?null:upload.phase();}
+    public synchronized String updateStatus(){return upload==null?"No firmware update":upload.status();}
+    public boolean cancelUpdate(){
+        Transport old;
+        synchronized(this){
+            if(upload==null||!upload.active())return false;
+            // Once finish is sent the panel may already have committed. Keep monitoring/rebooting.
+            if(upload.phase()==FirmwareUpload.Phase.FINISH||upload.phase()==FirmwareUpload.Phase.REBOOT)return false;
+            old=detach(clock.getAsLong(),"Firmware transfer canceled");
+        }
+        if(old!=null)old.close();return true;
     }
     private boolean uploadOwnsTransport(){
         return upload!=null&&uploadGeneration==generation&&upload.phase()!=FirmwareUpload.Phase.FAILED&&upload.phase()!=FirmwareUpload.Phase.VERIFIED;

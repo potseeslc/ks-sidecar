@@ -205,3 +205,20 @@ precedes returning a candidate. Native signature verification is still required.
 Tests use mock HTTP responses; these asset names are the intended release contract,
 not a claim that a signed public release has been published. Settings UI wiring
 and actual release download acceptance are pending.
+
+### Settings workflow checkpoint
+
+The development manifest exposes a firmware release tag and **Download and review**
+button. `FirmwareSetup` downloads off the plugin callback thread, shows version,
+size and hash for confirmation, then delegates to the paired transport. It reports
+progress at least every three seconds and reports success only for VERIFIED.
+Stale run confirmations and confirmations older than two minutes cannot install.
+Settings changes/plugin shutdown discard downloads and close their worker.
+
+Canceling before installation discards the candidate. Canceling during BEGIN or
+CHUNKS disconnects the partial transfer. Once FINISH starts, commit may already
+have occurred, so canceling the UI stops that settings run but the transport
+continues reboot/health verification; status remains visible on the plugin. This
+is not a rollback command. No public signed release has been published, and the
+installed tester lacks signed-update support, so it must reject this workflow
+until the separately tested USB bootstrap is complete.

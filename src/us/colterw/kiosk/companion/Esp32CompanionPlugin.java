@@ -11,6 +11,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private PluginHost host;
     private PairingSetup pairing;
     private DirectSidecar direct;
+    private FirmwareSetup firmwareSetup;
     private ArtworkWorker artwork;
     private String artworkBase="";
     private SidecarExecutor actions;
@@ -79,12 +80,14 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         viewService = service(settings.get("viewService"), "_companion_view");
         levelService = service(settings.get("levelService"), "_companion_level");
         dryRun = !Boolean.FALSE.equals(settings.get("dryRun"));
+        if(firmwareSetup!=null){firmwareSetup.close();firmwareSetup=null;}
         if(direct!=null){direct.close();direct=null;}
         directMode=Boolean.TRUE.equals(settings.get("directMode"));directStatus="";
         if(directMode&&!dryRun){
             try{direct=new DirectSidecar(panelAddress,Conversation.text(settings.get("panelPin"),64),Conversation.text(settings.get("panelCredential"),64),menu);}
             catch(IllegalArgumentException invalid){directStatus="Pair the panel and save settings to connect";}
         }
+        firmwareSetup=new FirmwareSetup(host,direct,Conversation.text(settings.get("firmwareVersion"),80));
         if(direct!=null)direct.clockSettings(nextClock);
         if(direct!=null&&!musicPlayer.isEmpty()){
             final long generation=epoch;
@@ -103,7 +106,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     @Override public synchronized void onEvent(String event, Map<String, Object> payload) {
         if (!running) return;
         if(actions!=null&&actions.event(event,payload))return;
-        if(event.startsWith("settings.")){pairing.event(event,payload);return;}
+        if(event.startsWith("settings.")){if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
         if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
             tileStates.envelope(payload);
             host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
@@ -163,6 +166,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
                     final DirectSidecar source=direct;
                     final DirectSidecar.PendingIntent tap=source.pollIntent();
                     if(tap!=null)actions.begin(tap.intent,menu,musicPlayer,()->source.currentIntent(tap),result->source.completeIntent(tap,result));
+                    if(firmwareSetup!=null)firmwareSetup.tick();
                     String status=direct.status();
                     if(!status.equals(directStatus)){directStatus=status;host.status(status,direct.statusError());}
                 }else if(!directStatus.isEmpty()){host.status(directStatus,true);directStatus="";}
@@ -213,7 +217,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             running=false;epoch++;
             if(artwork!=null){artwork.close();artwork=null;}
             if(actions!=null)actions.cancel();
-            if(direct!=null){direct.close();direct=null;}
+            if(firmwareSetup!=null){firmwareSetup.close();firmwareSetup=null;}
+        if(direct!=null){direct.close();direct=null;}
             if(probe!=null)probe.close();
             pending=probeThread;
             if(pending!=null)pending.interrupt();

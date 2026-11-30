@@ -180,6 +180,14 @@
       "title": "Night ends (HH:mm)",
       "default": "06:00",
       "group": "Clock and display"
+    },
+    {
+      "key": "firmwareVersion",
+      "type": "string",
+      "title": "Panel firmware release tag",
+      "default": "",
+      "group": "Panel updates (development)",
+      "description": "Published KS Sidecar tag, such as v0.2.0-beta.1. Requires a signed-update-capable panel; no signed public release is available yet."
     }
   ],
   "commands": [
@@ -208,6 +216,12 @@
       "title": "Finish approved pairing",
       "label": "Finish pairing",
       "description": "Compare the request code and approve on the panel, then finish here."
+    },
+    {
+      "id": "updatePanel",
+      "title": "Update panel firmware",
+      "label": "Download and review",
+      "description": "Downloads the selected signed release, then asks before installation. Keep power connected. Cancel stops a partial transfer; once verification/commit begins, reboot and health checking continue. Requires initial signed USB installation."
     }
   ]
 }
