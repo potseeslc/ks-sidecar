@@ -16,6 +16,6 @@ This component is not covered by the root Apache-2.0 license.
 
 Kiosk Satellite SDK and tooling: Copyright (c) 2026 Xavier Larrea.
 
-JmDNS 3.6.4: https://github.com/jmdns/jmdns, Apache License 2.0.
-License included in assets/licenses/JmDNS.txt. Used for local address discovery;
-not for establishing certificate trust.
+dnsjava 3.6.3: https://github.com/dnsjava/dnsjava, BSD-3-Clause.
+License included in assets/licenses/dnsjava.txt. Used only as a DNS wire codec;
+Sidecar owns discovery sockets and does not use the library resolver services.

@@ -52,5 +52,9 @@ final class DiscoverySetup implements Closeable {
         finally{scan.close();scan=null;future=null;}
     }
     private void cancel(){canceled=true;if(scan!=null)scan.close();}
-    @Override public void close(){closed=true;cancel();worker.shutdownNow();}
+    @Override public void close(){
+        closed=true;cancel();worker.shutdownNow();
+        try{if(!worker.awaitTermination(1500,TimeUnit.MILLISECONDS))throw new IllegalStateException("Discovery worker did not stop");}
+        catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+    }
 }

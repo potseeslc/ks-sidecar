@@ -4,14 +4,14 @@ package us.colterw.kiosk.companion;
 import java.io.*;
 import java.net.*;
 import java.util.*;
-import javax.jmdns.JmDNS;
-import javax.jmdns.ServiceInfo;
+import java.security.SecureRandom;
 
 /** Short-lived address discovery only. Never sends credentials or changes pairing. */
 class PanelDiscovery implements Closeable {
     static final String TYPE="_ks-sidecar._tcp.local.";
     static final int MAX_RESULTS=16;
     private volatile boolean closed;
+    private MulticastSocket active;
     static boolean compatible(int port,Map<String,String> txt,String address){
         if(port!=8443||!"ks-sidecar".equals(txt.get("product"))||
            !"guition-esp32-s3-4848s040".equals(txt.get("board"))||
@@ -34,23 +34,31 @@ class PanelDiscovery implements Closeable {
                 InetAddress local=addresses.nextElement();
                 if(!(local instanceof Inet4Address)||!local.isSiteLocalAddress())continue;
                 inspected++;
-                // All library creation/list/close calls stay on the scan worker.
-                try(JmDNS dns=JmDNS.create(local,"ks-sidecar-discovery")){
-                    if(closed)break;
-                    ServiceInfo[] services=dns.list(TYPE,4000);
-                    for(ServiceInfo service:services){
-                        if(closed)break;
-                        Map<String,String> txt=new HashMap<>();
-                        for(String key:Arrays.asList("product","board","protocol","width","height"))txt.put(key,service.getPropertyString(key));
-                        for(Inet4Address address:service.getInet4Addresses()){
-                            String ip=address.getHostAddress();
-                            if(found.size()<MAX_RESULTS&&compatible(service.getPort(),txt,ip))found.add(ip);
-                        }
+                DiscoveryRecords records=new DiscoveryRecords();
+                try(MulticastSocket socket=new MulticastSocket(new InetSocketAddress(local,0))){
+                    synchronized(this){if(closed)break;active=socket;}
+                    socket.setNetworkInterface(iface);socket.setTimeToLive(255);socket.setSoTimeout(200);
+                    int id=new SecureRandom().nextInt(65536);byte[] query=DiscoveryRecords.query(id);
+                    InetAddress group=InetAddress.getByAddress(new byte[]{(byte)224,0,0,(byte)251});
+                    long start=System.nanoTime(),sent=-1000000000L;int packets=0;
+                    // RFC6762 legacy unicast response: query from an ephemeral port.
+                    // No multicast receiver threads or library-owned timers are created.
+                    while(!closed&&!Thread.currentThread().isInterrupted()&&System.nanoTime()-start<4000000000L&&packets<64){
+                        long elapsed=System.nanoTime()-start;
+                        if(elapsed-sent>=1000000000L){socket.send(new DatagramPacket(query,query.length,group,5353));sent=elapsed;}
+                        byte[] bytes=new byte[9001];DatagramPacket packet=new DatagramPacket(bytes,bytes.length);
+                        try{socket.receive(packet);}catch(SocketTimeoutException timeout){continue;}
+                        packets++;
+                        if(packet.getPort()!=5353||!packet.getAddress().isSiteLocalAddress()||packet.getLength()>9000)continue;
+                        records.accept(Arrays.copyOf(bytes,packet.getLength()),id);
                     }
-                }
+                    for(String ip:records.results())if(found.size()<MAX_RESULTS)found.add(ip);
+                }catch(SocketException error){if(!closed)throw error;}
+                finally{synchronized(this){active=null;}}
+
             }
         }
         return new ArrayList<>(found);
     }
-    @Override public void close(){closed=true;}
+    @Override public synchronized void close(){closed=true;if(active!=null)active.close();}
 }

@@ -466,3 +466,25 @@ actual Echo Dot; see SIDECAR_BETA.md. Multicast can be filtered; manual entry re
 as a fallback. The pinned JmDNS dependency uses only class files in the DEX
 package; its missing version.properties resource has an explicit upstream
 VERSION MISSING fallback and is not used for protocol negotiation.
+
+
+### Discovery lifecycle revision (alpha.20)
+
+The current implementation uses dnsjava3.6.3 only to encode/decode DNS messages.
+Sidecar owns one UDP socket on each of at most two private IPv4 multicast-capable
+interfaces, sequentially. It sends RFC6762 legacy queries from an ephemeral port
+and listens for unicast responses from port5353; it does not join multicast groups,
+start resolver services, or use a private Android Context. The supported panel's
+response includes PTR, SRV, TXT and A records. Split responses can be assembled
+within the scan, with bounded per-kind caches and sixteen result addresses.
+
+Each interface has a four-second window, a200ms receive timeout, at most64 packets
+and a9000-byte packet limit. Close directly closes the owned socket to wake receive;
+the setup owner interrupts and joins its single worker before returning from stop.
+Discovery still supplies address hints only; physical certificate pairing remains
+mandatory. The previous JmDNS implementation remains historical acceptance evidence,
+not the current shutdown implementation. Actual Dot acceptance of this revision is
+pending until recorded in SIDECAR_BETA.md.
+
+Sources: https://www.rfc-editor.org/rfc/rfc6762#section-6.7 and
+https://github.com/dnsjava/dnsjava/tree/v3.6.3 (BSD-3-Clause; packaged license).

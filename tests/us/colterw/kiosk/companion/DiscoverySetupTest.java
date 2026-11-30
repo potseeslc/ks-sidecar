@@ -38,6 +38,9 @@ final class DiscoverySetupTest {
         host=new Host();final Scan canceled=new Scan();setup=new DiscoverySetup(host,()->canceled);
         setup.event("settings.button",m("id","discoverPanels","run","c"));check(canceled.entered.await(1,TimeUnit.SECONDS),"cancel worker started");
         setup.event("settings.cancel",m("run","c"));settle(setup,host);check(host.ids==null&&canceled.stopped,"cancel suppresses stale choices");setup.close();
+        host=new Host();final Scan stopped=new Scan();setup=new DiscoverySetup(host,()->stopped);
+        setup.event("settings.button",m("id","discoverPanels","run","stop"));check(stopped.entered.await(1,TimeUnit.SECONDS),"stop worker started");
+        long before=System.nanoTime();setup.close();check(stopped.stopped&&(System.nanoTime()-before)<2000000000L,"close terminates active scan promptly");check(host.ids==null,"stop publishes no choices");
         host=new Host();final Scan expired=new Scan();setup=new DiscoverySetup(host,()->expired);
         setup.event("settings.choices",m("key","discoveredPanel","run","d"));check(expired.entered.await(1,TimeUnit.SECONDS),"expired worker started");host.active=false;expired.release.countDown();settle(setup,host);check(host.ids==null,"expired run cannot publish");setup.close();
     }
