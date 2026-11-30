@@ -71,7 +71,7 @@ export function migrate(pages = [], musicPlayer = "") {
     });
     while(tiles.length<6) tiles.push(null);
     // Migration retains existing navigation as ordinary, removable tiles.
-    const media = label => musicPlayer ? {type:'media',label,entity:musicPlayer,icon:'Auto'} : null;
+    const media = label => musicPlayer ? {type:'media',label,entity:musicPlayer,icon:'Auto',options:{media_mode:label==='Playback'?'control_modal':'cover_art'}} : null;
     tiles.push(media('Music'), media('Playback'), null);
     return {id:`page${i+1}`,title:p.title || 'Room',grid:9,tiles};
   });

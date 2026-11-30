@@ -44,8 +44,10 @@ function fields(t={}){
  $('type-help').textContent=c.id==='internal'?'Internal relay controls require compatible hardware.':c.id==='subpage'?'Open another page of controls.':'Choose the display and behavior for this tile.';
  $('options').replaceChildren();
  $('icon').disabled=!!token;
- if(token){$('icon').value='Auto';return;}
- for(const o of c.options){
+ if(token)$('icon').value='Auto';
+ for(const source of c.options){
+  if(token&&(c.id!=='media'||source.name!=='media_mode'))continue;
+  const o=token?{...source,values:['cover_art','control_modal'],defaultValue:'cover_art'}:source;
   // Display declared options without fabricating unsupported control behavior.
   const l=document.createElement('label');l.textContent=o.label || o.name;let e;
   if(o.kind==='choice'){e=document.createElement('select');for(const v of o.values || [])option(e,v,v || 'Default');e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}

@@ -37,8 +37,8 @@ inline bool json_budget(const std::string &s){
       continue;
     }
     if(c=='"')quoted=true;
-    if(c=='{'||c=='['){if(++depth>16||++nodes>256)return false;}
-    if(c==','&&++nodes>256)return false;
+    if(c=='{'||c=='['){if(++depth>16||++nodes>384)return false;}
+    if(c==','&&++nodes>384)return false;
     if(c=='}'||c==']'){if(depth==0)return false;--depth;}
   }
   return !quoted&&depth==0;

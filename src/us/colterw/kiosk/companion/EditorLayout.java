@@ -22,7 +22,9 @@ final class EditorLayout {
   for(Object raw:pages){Map<String,Object> page=object(raw);text(page.get("title"),32);int grid=integer(page.get("grid"),6,9);if(grid!=6&&grid!=9)throw new IllegalArgumentException("Choose six or nine tiles");
    if(!(page.get("tiles") instanceof List)||((List<?>)page.get("tiles")).size()!=grid)throw new IllegalArgumentException("Tile count mismatch");
    for(Object item:(List<?>)page.get("tiles")){if(item==null)continue;Map<String,Object> tile=object(item);String type=text(tile.get("type"),32);if(!TYPES.contains(type))throw new IllegalArgumentException("Tile type not supported on this panel: "+type);text(tile.get("label"),32);
-    if(tile.get("options")!=null&&!object(tile.get("options")).isEmpty())throw new IllegalArgumentException("Advanced tile options are not supported yet");
+    if(tile.get("options")!=null&&!object(tile.get("options")).isEmpty()){
+      Map<String,Object> options=object(tile.get("options"));if(!type.equals("media")||options.size()!=1||!Arrays.asList("cover_art","control_modal").contains(options.get("media_mode")))throw new IllegalArgumentException("Advanced tile options are not supported yet");
+    }
     if(tile.get("icon")!=null&&!"Auto".equals(tile.get("icon")))throw new IllegalArgumentException("Only Auto icons are supported in this firmware");color(tile.get("color"),0x313131);color(tile.get("activeColor"),0xFF8C00);
     if(type.equals("subpage")){if(!ids.contains(tile.get("page"))||page.get("id").equals(tile.get("page")))throw new IllegalArgumentException("Invalid submenu");continue;}
     String entity=text(tile.get("entity"),255);String domains=type.equals("default_switch")?"light|switch":type.equals("light_brightness")?"light":type.equals("action")?"scene|script":type.equals("sensor")?"sensor":type.equals("media")?"media_player":"binary_sensor";
@@ -39,6 +41,7 @@ final class EditorLayout {
   for(int i=0;i<input.size();i++){Map<String,Object> p=input.get(i),out=new LinkedHashMap<>();String pid="p"+i;out.put("id",pid);out.put("title",p.get("title"));out.put("grid",p.get("grid"));out.put("saver",Arrays.asList("none","clock","music","clock_music").indexOf(saver.get("mode")));out.put("timeout",saver.get("timeoutSeconds"));List<Map<String,Object>> tiles=new ArrayList<>();int n=0;
    for(Object raw:(List<?>)p.get("tiles")){Map<String,Object> t=raw==null?Collections.emptyMap():object(raw),v=new LinkedHashMap<>();String id=pid+"t"+n++;String type=(String)t.get("type");v.put("id",id);v.put("label",t.getOrDefault("label","Empty"));
     String kind=raw==null?"empty":type.equals("subpage")?"subpage":type.equals("media")?"media":type.equals("action")?"action":type.equals("default_switch")||type.equals("light_brightness")?"toggle":"status";
+    if(type!=null&&type.equals("media")&&t.get("options") instanceof Map&&"control_modal".equals(object(t.get("options")).get("media_mode")))kind="playback";
     v.put("kind",kind);v.put("target",kind.equals("subpage")?pageIds.get(t.get("page")):"");v.put("icon","");v.put("color",color(t.get("color"),0x313131));v.put("active_color",color(t.get("activeColor"),0xFF8C00));tiles.add(v);if(t.get("entity")!=null)bindings.put(id,(String)t.get("entity"));
    }out.put("tiles",tiles);pages.add(out);
   }return new SidecarMenu(pages,bindings,true);

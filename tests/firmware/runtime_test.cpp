@@ -56,7 +56,7 @@ int main(){
   assert(handshake.server.replies.front().find("minor")==std::string::npos);
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"art_rgb565\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);
@@ -96,6 +96,11 @@ int main(){
     message(R"("type":"music","title":"A","artist":"B","playing":true,"extra":{"x":1,"x":2})")
   }){
     Fixture f;f.hello();f.send(bad);assert(f.server.rejected&&f.display.music==0);
+  }
+  {Fixture custom;custom.hello();std::string pages="[";
+   for(int p=0;p<3;p++){if(p)pages+=",";pages+="{\"id\":\"p"+std::to_string(p)+"\",\"title\":\"Room\",\"grid\":9,\"saver\":0,\"timeout\":20,\"tiles\":[";
+    for(int t=0;t<9;t++){if(t)pages+=",";pages+="{\"id\":\"p"+std::to_string(p)+"t"+std::to_string(t)+"\",\"label\":\"Empty\",\"kind\":\"empty\",\"target\":\"\",\"icon\":\"\",\"color\":123,\"active_color\":456}";}pages+="]}";
+   }pages+="]";custom.send(message("\"type\":\"config\",\"revision\":1,\"pages\":"+pages));assert(!custom.server.rejected&&custom.display.menu.pages()[2].tiles.size()==9);
   }
   Fixture rooms;rooms.hello();
   assert(!rooms.runtime.healthy_for_update(1000));
