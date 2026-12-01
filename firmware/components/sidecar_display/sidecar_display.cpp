@@ -503,7 +503,7 @@ void SidecarDisplay::clear_artwork(){
 }
 void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
-  if(!confirmation_.tile.empty()&&now_ms()>=confirmation_.expires)cancel_confirmation_();
+  if(!confirmation_.tile.empty()){if(now_ms()>=confirmation_.expires)cancel_confirmation_();else show_menu();}
   if(!root_||manage_visible_)return;
   if(!pending_tile_.empty()&&now_ms()-pending_at_>=6000)action_result("unavailable");
   if(!feedback_tile_.empty()&&now_ms()>=feedback_until_){feedback_tile_.clear();render_page_();render_media_();}
