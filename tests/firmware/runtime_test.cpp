@@ -56,7 +56,7 @@ int main(){
   assert(handshake.server.replies.front().find("minor")==std::string::npos);
   assert(handshake.server.replies.size()==1);
   assert(handshake.server.replies.front().find("\"sequence\":0")!=std::string::npos);
-  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\",\"art_rgb565\"]")!=std::string::npos);
+  assert(handshake.server.replies.front().find("\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\",\"confirm_tiles\",\"art_rgb565\"]")!=std::string::npos);
   handshake.send(message(R"("type":"heartbeat")"));
   assert(handshake.server.replies.size()==2);
   assert(handshake.server.replies.back().find("\"sequence\":1")!=std::string::npos);

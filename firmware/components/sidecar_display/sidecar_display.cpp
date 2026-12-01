@@ -524,7 +524,7 @@ void SidecarDisplay::loop(){
 void SidecarDisplay::cancel_confirmation_(){confirmation_.clear();if(confirm_panel_)lv_obj_add_flag(confirm_panel_,LV_OBJ_FLAG_HIDDEN);}
 void SidecarDisplay::request_action_(const sidecar::Tile &tile,const std::string &action,std::optional<double> value,bool confirmed){
  if(!connected_||!tile.available||!pending_tile_.empty())return;
- if(!confirmed&&sidecar::Confirmation::required(tile,action)){
+ if(!confirmed&&sidecar::Confirmation::required(tile,action,value)){
   confirmation_.begin(tile,action,value,now_ms());set_display_text(confirm_title_,tile.label.c_str());set_display_text(confirm_text_,tile.confirm_message.c_str());set_display_text(confirm_accept_text_,tile.confirm_yes.c_str());set_display_text(confirm_cancel_text_,tile.confirm_no.c_str());lv_obj_move_foreground(confirm_panel_);lv_obj_clear_flag(confirm_panel_,LV_OBJ_FLAG_HIDDEN);show_menu();return;
  }
  pending_tile_=tap_tile_=tile.id;tap_action_=action;tap_value_=value;pending_at_=now_ms();feedback_tile_.clear();render_page_();render_media_();show_menu();
