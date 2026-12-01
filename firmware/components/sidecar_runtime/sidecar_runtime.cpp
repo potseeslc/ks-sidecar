@@ -133,7 +133,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
     artwork_supported_=artwork_pixels_&&display_->artwork_available();
     const std::string update_cap=update_?",\"signed_ota\"":"";
     const std::string art_cap=artwork_supported_?",\"art_rgb565\"":"";
-    if(!reply_("hello",session,version+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\""+art_cap+update_cap+"]"))return false;
+    if(!reply_("hello",session,version+",\"protocol\":1,\"width\":480,\"height\":480,\"capabilities\":[\"voice\",\"music_text\",\"menus\",\"states\",\"levels\",\"music_controls\",\"config_ack\",\"clock\",\"layout_v2\",\"confirm_tiles\""+art_cap+update_cap+"]"))return false;
     session_=session;ready_=true;display_->set_connected(!(update_&&update_->committed()));return true;
   }
   if(!guard_.accept(session,sequence))return false;
@@ -221,6 +221,7 @@ bool SidecarRuntime::dispatch_(const std::string &message){
         sidecar::Tile item;
         if(!cJSON_IsObject(tile)||!text(tile,"id",8,item.id)||!text(tile,"label",32,item.label)||!text(tile,"kind",16,item.kind))return false;
         if(field(page,"grid")){double color,active;if(!text(tile,"target",2,item.target)||!text(tile,"icon",80,item.icon)||!number(tile,"color",color)||!number(tile,"active_color",active)||color>0xFFFFFF||active>0xFFFFFF)return false;item.color=color;item.active_color=active;}
+        if(field(tile,"confirm")){double mode;if(!number(tile,"confirm",mode)||mode<1||mode>3||!text(tile,"confirm_message",64,item.confirm_message)||!text(tile,"confirm_yes",16,item.confirm_yes)||!text(tile,"confirm_no",16,item.confirm_no)||item.confirm_message.empty()||item.confirm_yes.empty()||item.confirm_no.empty())return false;item.confirm=mode;}
         entry.tiles.push_back(std::move(item));
       }
       parsed.push_back(std::move(entry));

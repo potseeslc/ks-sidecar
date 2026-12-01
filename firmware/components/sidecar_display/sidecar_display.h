@@ -6,6 +6,7 @@
 #include "menu_model.h"
 #include "activity_level.h"
 #include "media_controls.h"
+#include "confirmation.h"
 #include <array>
 #include <string>
 namespace esphome::sidecar_display {
@@ -40,6 +41,11 @@ class SidecarDisplay : public Component {
  protected:
   const lv_font_t *body_font_{&lv_font_montserrat_20},*icon_font_{&lv_font_montserrat_20},*value_font_{&lv_font_montserrat_20},*small_font_{&lv_font_montserrat_16};
   sidecar::ViewPolicy policy_;
+  sidecar::Confirmation confirmation_;
+  lv_obj_t *confirm_panel_{nullptr},*confirm_title_{nullptr},*confirm_text_{nullptr},*confirm_accept_{nullptr},*confirm_cancel_{nullptr},*confirm_accept_text_{nullptr},*confirm_cancel_text_{nullptr};
+  void cancel_confirmation_();
+  void request_action_(const sidecar::Tile &tile,const std::string &action,std::optional<double> value={},bool confirmed=false);
+  static void confirm_event_(lv_event_t *event);
   lv_obj_t *dashboard_{nullptr},*rooms_{nullptr},*climate_{nullptr},*climate_text_{nullptr},*media_panel_{nullptr};
   std::array<lv_obj_t*,9> home_buttons_{},home_values_{},home_labels_{},home_icons_{};
   std::array<lv_obj_t*,3> room_buttons_{},room_labels_{};

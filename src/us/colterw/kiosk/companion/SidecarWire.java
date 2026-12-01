@@ -115,6 +115,7 @@ final class SidecarWire {
                 w.beginObject().name("id").value((String)tile.get("id")).name("label").value(clean(tile.get("label"),32))
                   .name("kind").value((String)tile.get("kind"));
                 if(menu.custom()){w.name("target").value((String)tile.get("target")).name("icon").value((String)tile.get("icon"));for(String key:Arrays.asList("color","active_color"))w.name(key).value((Number)tile.get(key));}
+                if(tile.containsKey("confirm")){w.name("confirm").value((Number)tile.get("confirm"));for(String key:Arrays.asList("confirm_message","confirm_yes","confirm_no"))w.name(key).value((String)tile.get(key));}
                 w.endObject();
             }
             w.endArray().endObject();

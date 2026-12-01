@@ -70,13 +70,16 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         result.put("layout",EditorLayout.fromSettings(currentSettings));
         result.put("legacyPages",currentSettings.getOrDefault("pages",Collections.emptyList()));result.put("musicPlayer",musicPlayer);
         result.put("revision",editorRevision);result.put("ready",direct!=null&&direct.layoutV2Ready());
-        result.put("capabilities",new LinkedHashMap<String,Object>(){{put("layoutVersion",2);put("tileTypes",EditorLayout.TYPES);}});
+        result.put("capabilities",new LinkedHashMap<String,Object>(){{put("layoutVersion",2);put("tileTypes",EditorLayout.TYPES);put("tileOptions",direct!=null&&direct.confirmTilesReady()?EditorLayout.OPTIONS:Collections.singletonMap("media",Arrays.asList("media_mode")));Map<String,String> domains=new LinkedHashMap<>();for(String type:EditorLayout.TYPES)domains.put(type,EditorLayout.domains(type));put("tileDomains",domains);}});
         return result;
     }
     private synchronized Object editorApply(Map<String,Object> request){
         if(!running||direct==null||!direct.layoutV2Ready()||!canApplyPreset())throw new IllegalArgumentException("Connect updated panel firmware before applying");
         if(!editorRevision.equals(request.get("revision")))throw new IllegalArgumentException("Layout changed in another session; sign in again to reload");
-        String encoded=EditorLayout.JSON.toJson(request.get("layout"));EditorLayout.menu(encoded,musicPlayer);
+        String encoded=EditorLayout.JSON.toJson(request.get("layout"));
+        SidecarMenu candidate=EditorLayout.menu(encoded,musicPlayer);
+        for(Map<String,Object> page:candidate.pages())for(Object tile:(List<?>)page.get("tiles"))if(((Map<?,?>)tile).containsKey("confirm")&&!direct.confirmTilesReady())throw new IllegalArgumentException("Update panel firmware for confirmations");
+        try{SidecarWire.config("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",1,candidate);}catch(java.io.IOException e){throw new IllegalArgumentException("Layout exceeds panel transport limit");}
         Map<String,Object> patch=EditorLayout.settings(EditorLayout.parse(encoded,musicPlayer));host.updateSettings(patch);
         Map<String,Object> next=new HashMap<>(currentSettings);next.putAll(patch);configure(next);
         return editorRead();

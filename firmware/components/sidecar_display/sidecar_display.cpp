@@ -152,6 +152,12 @@ void SidecarDisplay::setup(){
   auto *playback_icon=label_(playback,14,14,122,"");lv_obj_set_style_text_font(playback_icon,icon_font_,0);lv_label_set_text(playback_icon,"\U000F075A");label_(playback,14,85,122,"Playback");lv_obj_add_event_cb(playback,[](lv_event_t *e){auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(e));lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);self->show_menu();},LV_EVENT_CLICKED,this);
 
 
+  confirm_panel_=page_(menu_,0x000000);lv_obj_add_flag(confirm_panel_,LV_OBJ_FLAG_HIDDEN);
+  confirm_title_=label_(confirm_panel_,24,32,432,"");confirm_text_=label_(confirm_panel_,24,116,432,"");lv_obj_set_height(confirm_text_,176);
+  confirm_accept_=lv_btn_create(confirm_panel_);confirm_cancel_=lv_btn_create(confirm_panel_);
+  for(auto *button:{confirm_accept_,confirm_cancel_}){lv_obj_set_pos(button,button==confirm_accept_?248:24,344);lv_obj_set_size(button,208,88);tile_style(button);lv_obj_add_event_cb(button,confirm_event_,LV_EVENT_CLICKED,this);}
+  confirm_accept_text_=label_(confirm_accept_,16,24,176,"");confirm_cancel_text_=label_(confirm_cancel_,16,24,176,"");
+  lv_obj_set_style_bg_color(confirm_accept_,lv_color_hex(0xFF8C00),0);
   voice_=page_(root_,0xF5F3EF);lv_obj_set_style_text_color(voice_,lv_color_hex(0x333136),0);
   auto *scroll=lv_obj_create(voice_);lv_obj_set_pos(scroll,24,56);lv_obj_set_size(scroll,432,252);
   lv_obj_set_style_pad_all(scroll,0,0);lv_obj_set_style_border_width(scroll,0,0);
@@ -174,6 +180,7 @@ void SidecarDisplay::dismiss_(lv_event_t *event){
 void SidecarDisplay::set_connected(bool connected){
   connected_=connected;policy_.connected(connected);
   if(!connected){
+    cancel_confirmation_();
     pending_tile_.clear();tap_tile_.clear();feedback_tile_.clear();
     clear_artwork();
     level_.reset();level_turn_.clear();media_controls_={};tap_value_.reset();detail_id_.clear();
@@ -190,9 +197,7 @@ void SidecarDisplay::tap_(lv_event_t *event){
     const auto &tile=tiles[i];
     if(!tile.available||(tile.kind!="toggle"&&tile.kind!="action"))return;
     if(tile.can_brightness){self->detail_id_=tile.id;self->render_detail_();self->show_menu();return;}
-    self->pending_tile_=self->tap_tile_=tile.id;
-    self->tap_action_=tile.kind=="action"?"activate":tile.active?"off":"on";
-    self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->show_menu();return;
+    self->request_action_(tile,tile.kind=="action"?"activate":tile.active?"off":"on");return;
   }
 }
 bool SidecarDisplay::take_tap(std::string &tile,std::string &action,std::optional<double> &value){
@@ -248,8 +253,7 @@ void SidecarDisplay::home_tap_(lv_event_t *event){
     if(tile.kind=="playback"){lv_obj_clear_flag(self->media_panel_,LV_OBJ_FLAG_HIDDEN);return;}
     if(tile.available&&(tile.kind=="toggle"||tile.kind=="action")){
       if(tile.can_brightness){self->detail_id_=tile.id;self->render_detail_();return;}
-      self->pending_tile_=self->tap_tile_=tile.id;self->tap_action_=tile.kind=="action"?"activate":tile.active?"off":"on";
-      self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();
+      self->request_action_(tile,tile.kind=="action"?"activate":tile.active?"off":"on");
     }
     return;
   }
@@ -283,7 +287,7 @@ void SidecarDisplay::render_home_(){
       auto number=tile.value.substr(0,end);lv_label_set_text(home_icons_[i],number.c_str());
       auto unit=end==std::string::npos?std::string():tile.value.substr(end);
       set_display_text(home_values_[i],unit.c_str());
-    }else{lv_label_set_text(home_icons_[i],symbol);set_display_text(home_values_[i],"");}
+    }else{lv_label_set_text(home_icons_[i],symbol);set_display_text(home_values_[i],tile.kind=="status"?tile.value.c_str():"");}
     // Sensor cards are quieter. Active controls retain white text, as upstream.
     uint32_t background=custom?(tile.available&&tile.active?tile.active_color:tile.color):(tile.available&&tile.active?0xFF8C00:tile.kind=="status"?0x212121:0x313131);
     lv_obj_set_style_bg_color(home_buttons_[i],lv_color_hex(background),0);
@@ -326,6 +330,7 @@ void SidecarDisplay::render_page_(){
   render_detail_();
 }
 bool SidecarDisplay::set_pages(const std::vector<sidecar::Page> &pages){
+  cancel_confirmation_();
   // Cached labels may be restored offline; states and touch actions remain gated.
   if(!root_)return false;
   sidecar::MenuModel check;if(!check.replace(1,pages))return false;
@@ -340,6 +345,7 @@ bool SidecarDisplay::set_state(const sidecar::TileState &state){
   if(!root_||!connected_||state.value.size()>128)return false;
   for(size_t p=0;p<pages_.size();p++)for(size_t t=0;t<pages_[p].tiles.size();t++){
     auto &tile=pages_[p].tiles[t];if(tile.id!=state.id)continue;
+    if(confirmation_.tile==tile.id&&(!state.available||tile.active!=(state.available&&state.active)))cancel_confirmation_();
     tile.value=state.value;tile.available=state.available;tile.active=state.available&&state.active;
     tile.can_brightness=state.available&&state.can_brightness&&tile.kind=="toggle";tile.brightness=state.brightness;
     if(p==page_index_)render_page_();
@@ -360,6 +366,7 @@ bool SidecarDisplay::set_tile(size_t index,const std::string &value,bool availab
   lv_obj_set_style_bg_color(buttons_[index],lv_color_hex(available&&active?0xFF8C00:0x313131),0);return true;
 }
 bool SidecarDisplay::set_voice(const std::string &turn,const std::string &speaker,const std::string &command,const std::string &answer,bool active){
+  if(active)cancel_confirmation_();
   if(!root_||!connected_||speaker.size()>128||command.size()>2048||answer.size()>16000)return false;
   if(!active){level_.reset();level_turn_.clear();}
   if(!policy_.voice(turn,active))return !active;
@@ -422,15 +429,13 @@ void SidecarDisplay::detail_event_(lv_event_t *event){
   const auto *tile=self->detail_tile_();
   if(!self->connected_||!tile||!tile->available||!self->pending_tile_.empty())return;
   if(lv_event_get_target(event)==self->detail_toggle_){
-    self->pending_tile_=self->tap_tile_=tile->id;self->tap_action_=tile->active?"off":"on";self->tap_value_.reset();
-    self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();self->show_menu();return;
+    self->request_action_(*tile,tile->active?"off":"on");return;
   }
   if(!tile->can_brightness)return;
   const int value=lv_slider_get_value(self->detail_slider_);self->show_menu();
   const auto label=std::to_string(value)+"%";set_display_text(self->detail_value_,label.c_str());
   if(lv_event_get_code(event)!=LV_EVENT_RELEASED)return;
-  self->pending_tile_=self->tap_tile_=tile->id;self->tap_action_="brightness";self->tap_value_=value;
-  self->pending_at_=now_ms();self->feedback_tile_.clear();self->render_page_();self->render_media_();
+  self->request_action_(*tile,"brightness",value);
 }
 void SidecarDisplay::set_media_controls(const sidecar::MediaControls &controls){
   media_controls_=controls;policy_.music(controls.active,controls.playing,now_ms());if(root_)render_media_();
@@ -498,6 +503,7 @@ void SidecarDisplay::clear_artwork(){
 }
 void SidecarDisplay::show_menu(){if(!pages_.empty())policy_.interact(now_ms());}
 void SidecarDisplay::loop(){
+  if(!confirmation_.tile.empty()&&now_ms()>=confirmation_.expires)cancel_confirmation_();
   if(!root_||manage_visible_)return;
   if(!pending_tile_.empty()&&now_ms()-pending_at_>=6000)action_result("unavailable");
   if(!feedback_tile_.empty()&&now_ms()>=feedback_until_){feedback_tile_.clear();render_page_();render_media_();}
@@ -515,4 +521,19 @@ void SidecarDisplay::loop(){
   auto *page=view==sidecar::ViewPolicy::View::VOICE?voice_:view==sidecar::ViewPolicy::View::MUSIC?music_:menu_;
   lv_obj_clear_flag(page,LV_OBJ_FLAG_HIDDEN);
 }
+void SidecarDisplay::cancel_confirmation_(){confirmation_.clear();if(confirm_panel_)lv_obj_add_flag(confirm_panel_,LV_OBJ_FLAG_HIDDEN);}
+void SidecarDisplay::request_action_(const sidecar::Tile &tile,const std::string &action,std::optional<double> value,bool confirmed){
+ if(!connected_||!tile.available||!pending_tile_.empty())return;
+ if(!confirmed&&sidecar::Confirmation::required(tile,action)){
+  confirmation_.begin(tile,action,value,now_ms());set_display_text(confirm_title_,tile.label.c_str());set_display_text(confirm_text_,tile.confirm_message.c_str());set_display_text(confirm_accept_text_,tile.confirm_yes.c_str());set_display_text(confirm_cancel_text_,tile.confirm_no.c_str());lv_obj_move_foreground(confirm_panel_);lv_obj_clear_flag(confirm_panel_,LV_OBJ_FLAG_HIDDEN);show_menu();return;
+ }
+ pending_tile_=tap_tile_=tile.id;tap_action_=action;tap_value_=value;pending_at_=now_ms();feedback_tile_.clear();render_page_();render_media_();show_menu();
+}
+void SidecarDisplay::confirm_event_(lv_event_t *event){
+ auto *self=static_cast<SidecarDisplay*>(lv_event_get_user_data(event));
+ const auto pending=self->confirmation_;self->cancel_confirmation_();self->show_menu();
+ if(lv_event_get_target(event)!=self->confirm_accept_)return;
+ for(const auto &page:self->pages_)for(const auto &tile:page.tiles)if(pending.valid(tile,self->connected_,now_ms())){self->request_action_(tile,pending.action,pending.value,true);return;}
+}
+
 }

@@ -39,7 +39,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     }
     private void clearIntent(){pendingIntent=null;intentClaimed=false;intentResult=null;}
     private SidecarMenu menu=SidecarMenu.parse(null);
-    private boolean layoutV2;
+    private boolean layoutV2,confirmTiles;
+    synchronized boolean confirmTilesReady(){return ready&&configAcked&&confirmTiles;}
     synchronized boolean layoutV2Ready(){return ready&&configAcked&&layoutV2;}
     private boolean menuSupported,configSent,configAcked,ackSupported,levelSupported,musicSupported,artSupported,clockSupported;
     private FirmwareUpload upload;
@@ -240,7 +241,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
                     clockSupported=reply.capabilities.contains("clock");
                     artSupported=musicSupported&&reply.capabilities.contains("art_rgb565");
                     ackSupported=reply.capabilities.contains("config_ack");
-                    layoutV2=reply.capabilities.contains("layout_v2");
+                    layoutV2=reply.capabilities.contains("layout_v2");confirmTiles=reply.capabilities.contains("confirm_tiles");
+                    for(Map<String,Object> page:menu.pages())for(Object tile:(List<?>)page.get("tiles"))if(((Map<?,?>)tile).containsKey("confirm")&&!confirmTiles)throw new IncompatiblePanel();
                     if(menu.custom()&&!layoutV2)throw new IncompatiblePanel();
                     menuSupported=reply.capabilities.contains("menus")&&reply.capabilities.contains("states");
                     diagnostics=Collections.emptyMap();ready=true;readyAt=clock.getAsLong();backoff=1000;status=menuSupported?"Paired panel connected (voice and room display)":"Paired panel connected (voice)";

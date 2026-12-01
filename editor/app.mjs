@@ -39,21 +39,26 @@ function select(i){selected=i;const t=page().tiles[i] || {type:'default_switch',
  $('type').value=t.type;$('label').value=t.label;$('entity').value=t.entity || '';$('icon').value=t.icon || 'Auto';$('color').value=t.color || '#313131';$('active-color').value=t.activeColor || '#ff8c00';
  fields(t);render();}
 function fields(t={}){
- const c=type($('type').value);$('entity-wrap').hidden=!c.domains.length;$('domains').textContent=c.domains.length?'Compatible: '+c.domains.join(', '):'';
+ const c=type($('type').value);const domains=token?(capabilities.tileDomains?.[c.id] || '').split('|').filter(Boolean):c.domains;$('entity-wrap').hidden=!c.domains.length;$('domains').textContent=domains.length?'Compatible: '+domains.join(', '):'';
  $('target-wrap').hidden=c.id!=='subpage';$('target').replaceChildren();for(const p of doc.pages)if(p.id!==page().id)option($('target'),p.id,p.title);if(t.page)$('target').value=t.page;
  $('type-help').textContent=c.id==='internal'?'Internal relay controls require compatible hardware.':c.id==='subpage'?'Open another page of controls.':'Choose the display and behavior for this tile.';
  $('options').replaceChildren();
  $('icon').disabled=!!token;
  if(token)$('icon').value='Auto';
  for(const source of c.options){
-  if(token&&(c.id!=='media'||source.name!=='media_mode'))continue;
-  const o=token?{...source,values:['cover_art','control_modal','now_playing'],defaultValue:'cover_art'}:source;
+  if(token&&!(capabilities.tileOptions?.[c.id] || []).includes(source.name))continue;
+  const o=token&&c.id==='media'?{...source,values:['cover_art','control_modal','now_playing'],defaultValue:'cover_art'}:source;
   // Display declared options without fabricating unsupported control behavior.
   const l=document.createElement('label');l.textContent=o.label || o.name;let e;
   if(o.kind==='choice'){e=document.createElement('select');for(const v of o.values || [])option(e,v,token&&c.id==='media'?({'cover_art':'Album artwork','control_modal':'Playback controls','now_playing':'Status (read only)'}[v] || v):(v || 'Default'));e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
   else{e=document.createElement('input');e.type=o.kind==='flag'?'checkbox':o.kind==='number'?'number':'text';if(e.type==='checkbox')e.checked=!!t.options?.[o.name];else e.value=t.options?.[o.name] ?? o.defaultValue ?? '';}
+  if(o.defaultValueByMode&&!t.options?.[o.name])e.value=o.defaultValueByMode[t.options?.confirmation_mode] || o.defaultValue || '';
+  if(o.name==='confirm_message')e.maxLength=64;if(o.name==='confirm_yes'||o.name==='confirm_no')e.maxLength=16;
   e.dataset.option=o.name;l.append(e);$('options').append(l);
  }
+ const mode=$('options').querySelector('[data-option="confirmation_mode"]');
+ const message=$('options').querySelector('[data-option="confirm_message"]');
+ if(mode&&message)mode.onchange=()=>{const spec=c.options.find(o=>o.name==='confirm_message');if(Object.values(spec.defaultValueByMode || {}).includes(message.value)||message.value===spec.defaultValue)message.value=spec.defaultValueByMode?.[mode.value] || spec.defaultValue || '';};
 }
 $('type').onchange=()=>fields();
 $('tile-form').onsubmit=e=>{e.preventDefault();try{

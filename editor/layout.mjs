@@ -87,5 +87,9 @@ export function deploymentIssues(doc, capabilities) {
   const issues=[];const supported=new Set(capabilities?.tileTypes || []);
   if(capabilities?.layoutVersion!==VERSION)issues.push('The connected firmware does not support layout version 2.');
   for(const p of doc.pages)for(const t of p.tiles)if(t&&!supported.has(t.type))issues.push(`${t.label}: ${t.type} is not supported by the connected firmware.`);
+  for(const p of doc.pages)for(const t of p.tiles)if(t){
+    const domains=capabilities?.tileDomains?.[t.type];if(domains&&!(domains.split('|').includes(String(t.entity).split('.')[0])))issues.push(`${t.label}: this entity domain is not supported yet.`);
+    if(capabilities?.tileOptions)for(const option of Object.keys(t.options || {}))if(!(capabilities.tileOptions[t.type] || []).includes(option))issues.push(`${t.label}: ${option} is not supported by the connected panel.`);
+  }
   return [...new Set(issues)];
 }

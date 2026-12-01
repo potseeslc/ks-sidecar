@@ -4,7 +4,8 @@
 #include "message_guard.h"
 #include <cstring>
 namespace sidecar {
-// Fixed-size NVS record. Contains display labels only, never entity IDs or states.
+// Fixed-size NVS record. Offline display cache only, never actionable states.
+// Confirmation metadata arrives in authenticated configuration before controls enable.
 struct LegacyStoredMenu {
   uint32_t version{1};uint8_t count{0};
   struct TileRecord {char label[129]{};uint8_t kind{0};};

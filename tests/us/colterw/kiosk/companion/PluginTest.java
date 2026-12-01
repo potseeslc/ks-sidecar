@@ -22,6 +22,7 @@ public final class PluginTest {
     }
     public static void main(String[] args) throws Exception {
         EditorLayoutTest.run();
+        StageOneControlsTest.run();
         PagePresetTest.run();
         DiscoveryRecordsTest.run();
         DiscoverySetupTest.run();

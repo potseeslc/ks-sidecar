@@ -82,6 +82,10 @@ jobs:
         run: |
           c++ -std=c++20 -Wall -Wextra -Werror tests/firmware/display_text_test.cpp -o /tmp/sidecar-text-test
           /tmp/sidecar-text-test
+      - name: Test confirmation expiry and state guards
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/confirmation_test.cpp -o /tmp/sidecar-confirmation-test
+          /tmp/sidecar-confirmation-test
       - name: Test display priority
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror tests/firmware/view_policy_test.cpp -o /tmp/sidecar-view-test

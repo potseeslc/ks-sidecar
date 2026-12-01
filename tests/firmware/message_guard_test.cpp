@@ -14,7 +14,7 @@ int main(){
   assert(!json_budget(std::string(17,'[')+std::string(17,']')));
   assert(!json_budget(std::string(20481,' ')));
   assert(!json_budget("{\"open\":\"unterminated}"));
-  std::string wide="[0";for(int i=0;i<385;i++)wide+=",0";wide+="]";assert(!json_budget(wide));
+  std::string wide="[0";for(int i=0;i<641;i++)wide+=",0";wide+="]";assert(!json_budget(wide));
   EnvelopeGuard gate;std::string a(32,'a'),b(32,'b');
   assert(!gate.accept(a,1));assert(!gate.hello(a,2,0));assert(!gate.hello("short",1,0));
   assert(!gate.hello(a,1,-1));assert(gate.hello(a,1,0));assert(!gate.hello(a,1,1));

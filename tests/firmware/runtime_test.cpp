@@ -99,7 +99,7 @@ int main(){
   }
   {Fixture custom;custom.hello();std::string pages="[";
    for(int p=0;p<3;p++){if(p)pages+=",";pages+="{\"id\":\"p"+std::to_string(p)+"\",\"title\":\"Room\",\"grid\":9,\"saver\":0,\"timeout\":20,\"tiles\":[";
-    for(int t=0;t<9;t++){if(t)pages+=",";pages+="{\"id\":\"p"+std::to_string(p)+"t"+std::to_string(t)+"\",\"label\":\"Empty\",\"kind\":\"empty\",\"target\":\"\",\"icon\":\"\",\"color\":123,\"active_color\":456}";}pages+="]}";
+    for(int t=0;t<9;t++){if(t)pages+=",";pages+="{\"id\":\"p"+std::to_string(p)+"t"+std::to_string(t)+"\",\"label\":\"Empty\",\"kind\":\"empty\",\"target\":\"\",\"icon\":\"\",\"color\":123,\"active_color\":456,\"confirm\":3,\"confirm_message\":\"Continue?\",\"confirm_yes\":\"Yes\",\"confirm_no\":\"No\"}";}pages+="]}";
    }pages+="]";custom.send(message("\"type\":\"config\",\"revision\":1,\"pages\":"+pages));assert(!custom.server.rejected&&custom.display.menu.pages()[2].tiles.size()==9);
   }
   Fixture rooms;rooms.hello();

@@ -24,12 +24,12 @@ final class SidecarActions {
         lastSequence=sequence;
         String entity=entityFor(menu,tile,player);
         if(entity==null)throw new IllegalArgumentException("Unknown tile");
-        if(dryRun||state==null||state.isEmpty()||state.equals("unknown")||state.equals("unavailable"))
+        if(dryRun||state==null||state.isEmpty()||(state.equals("unknown")&&!entity.matches("(scene|button|input_button)\\..+"))||state.equals("unavailable"))
             throw new IllegalStateException("Control unavailable");
         if(action==null)throw new IllegalArgumentException("Missing action");
         String domain=entity.substring(0,entity.indexOf('.')),service=null;
         Map<String,Object> data=new LinkedHashMap<>();
-        if(domain.equals("light")||domain.equals("switch")) {
+        if(Arrays.asList("light","switch","input_boolean","fan").contains(domain)) {
             if(action.equals("on"))service="turn_on";
             else if(action.equals("off"))service="turn_off";
             // No blind toggle: explicit desired state avoids retry surprises.
@@ -37,6 +37,8 @@ final class SidecarActions {
                 range(value,0,100);service="turn_on";data.put("brightness_pct",value);
             }
         } else if((domain.equals("scene")||domain.equals("script"))&&action.equals("activate"))service="turn_on";
+        else if((domain.equals("button")||domain.equals("input_button"))&&action.equals("activate"))service="press";
+        else if(domain.equals("automation")&&action.equals("activate")){service="trigger";data.put("skip_condition",false);}
         else if(domain.equals("media_player")) {
             if(action.equals("play")&&(features&16384)!=0)service="media_play";
             else if(action.equals("pause")&&(features&1)!=0)service="media_pause";

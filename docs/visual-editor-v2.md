@@ -26,16 +26,17 @@ another firmware flash. Wi-Fi and pairing are separate from layout storage.
 ## Supported controls in this beta
 
 - Lights: on/off and brightness detail controls when supported by the entity.
-- Switches: light/switch entities, explicit on/off actions.
-- Actions: scenes and scripts.
+- Switches: light, switch, input_boolean and fan entities, explicit on/off actions.
+- Actions: scenes, scripts, buttons, input buttons and automations (conditions respected).
+- Optional switch/action confirmation dialogs with custom message and button labels.
 - Sensors, presence and door/window status.
 - Media: full-screen artwork or playback controls for the plugin's selected
   music player; read-only status for other players, such as a console.
 - Subpage navigation, six/nine-position grids and tile colors.
 
 The complete ESPControl catalog remains visible, but unsupported types are
-unavailable after connecting. Advanced type-specific options and custom icons
-are not supported yet; icons use Auto. This is not full ESPControl feature parity.
+unavailable after connecting. Only advertised options are enabled: media modes and switch/action confirmations.
+Other advanced options and custom icons are not supported yet; icons use Auto. This is not full ESPControl feature parity.
 Camera, climate, covers, locks, timers, arbitrary webhooks and internal relay
 controls have no implemented renderer/action contract in this beta.
 

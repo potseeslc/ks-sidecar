@@ -6,7 +6,7 @@
 #include <vector>
 #include <set>
 namespace sidecar {
-struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false,can_brightness=false;double brightness=0;std::string target,icon;uint32_t color=0x313131,active_color=0xFF8C00;};
+struct Tile {std::string id,label,kind,value="Unavailable";bool available=false,active=false,can_brightness=false;double brightness=0;std::string target,icon,confirm_message,confirm_yes,confirm_no;unsigned confirm=0;uint32_t color=0x313131,active_color=0xFF8C00;};
 struct Page {std::string id,title;std::vector<Tile> tiles;unsigned grid=0,saver=3,timeout=60;};
 struct TileState {std::string id,value;bool available=false,active=false,can_brightness=false;double brightness=0;};
 class MenuModel {
@@ -21,6 +21,7 @@ class MenuModel {
         const auto &tile=page.tiles[t];
         if(tile.id!=page.id+"t"+std::to_string(t)||tile.label.empty()||tile.label.size()>128)return false;
         if(tile.kind!="toggle"&&tile.kind!="action"&&tile.kind!="media"&&tile.kind!="status"&&tile.kind!="empty"&&tile.kind!="subpage"&&tile.kind!="playback"&&tile.kind!="clock")return false;
+        if(tile.confirm>3||tile.confirm_message.size()>256||tile.confirm_yes.size()>64||tile.confirm_no.size()>64)return false;
         if(tile.color>0xFFFFFF||tile.active_color>0xFFFFFF||tile.icon.size()>80||tile.target.size()>2)return false;
         if(tile.kind=="subpage"&&(tile.target.size()!=2||tile.target[0]!='p'||tile.target[1]<'0'||size_t(tile.target[1]-'0')>=pages.size()||tile.target==page.id))return false;
       }

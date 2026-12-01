@@ -50,7 +50,7 @@ Two viable paths:
 1. **Reuse the full upstream UI**, retaining its native HA connection, and integrate the Kiosk voice/music companion overlay. Expose the upstream editor through the plugin's entry point. Preserve license/attribution and pin upstream. This is the shortest route to matching actual upstream behavior; it adds a panel HA pairing and restores more native ESPControl responsibilities.
 2. **Keep Dot-only Sidecar** and port the UI and option semantics behind explicit host capabilities. This preserves the present architecture but needs staged renderer, transport, persistence, action-validation, and editor work for every type. A common schema alone does not implement those behaviors.
 
-Architecture preference requested from the user before replacing the working firmware.
+**Decision (2026-11-30): Dot-only Sidecar.** The user explicitly selected staged ports. The ESP32 remains a Kiosk companion; it must not establish a separate Home Assistant connection. Reuse upstream design and option semantics through the host-managed transport.
 
 ## Acceptance requirements for either path
 
@@ -78,3 +78,9 @@ Architecture preference requested from the user before replacing the working fir
 5. Run full option persistence and interaction matrix, physical test on the Game Room panel, then expose completed capabilities in the plugin editor.
 
 No parity firmware has been deployed by this audit. Alpha30 remains the live baseline.
+
+## Stage 1 implementation
+
+Switches add input_boolean and fan on/off. Actions add button/input_button press and automation trigger (conditions respected). Sensor/presence/door-window support sensor and binary_sensor values. Confirmations offer on/off/both for switches and required for actions, with message and Yes/No captions. Firmware advertises `confirm_tiles`; the host refuses confirmation layouts on older firmware. Dialogs expire after 30 seconds and cancel on disconnect, configuration replacement, voice activity or a changed device state. Brightness commands use the same confirmation path.
+
+Full fan-speed, numeric/select, climate and other dedicated tiles remain later stages. No direct panel-to-HA connection is introduced.

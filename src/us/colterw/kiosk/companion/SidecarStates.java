@@ -87,11 +87,12 @@ final class SidecarStates {
         List<Map<String,Object>> result=new ArrayList<>();
         for(Map.Entry<String,String> binding:menu.bindings().entrySet()){
             Map<String,Object> state=get(binding.getValue());String raw=Conversation.text(state.get("state"),128);
-            boolean available=!raw.isEmpty()&&!raw.equals("unavailable")&&!raw.equals("unknown");
+            boolean available=!raw.isEmpty()&&!raw.equals("unavailable")&&(!raw.equals("unknown")||binding.getValue().matches("(scene|button|input_button)\\..+"));
             boolean active=available&&(raw.equals("on")||raw.equals("playing"));
             String domain=binding.getValue().split("\\.",2)[0],value=raw;
             if(!available)value="Unavailable";
-            else if(domain.equals("scene")||domain.equals("script"))value=raw.equals("on")?"Running":"Ready";
+            else if(domain.equals("automation"))value=raw.equals("on")?"Enabled":"Disabled";
+            else if(Arrays.asList("scene","script","button","input_button").contains(domain))value=raw.equals("on")?"Running":"Ready";
             else if(raw.equals("on")||raw.equals("off"))value=raw.equals("on")?"On":"Off";
             else if(domain.equals("media_player"))value=raw.equals("playing")?"Playing":raw.equals("paused")?"Paused":raw.equals("idle")?"Idle":raw;
             if(available&&domain.equals("light")&&raw.equals("on")&&state.get("brightness") instanceof Number){
