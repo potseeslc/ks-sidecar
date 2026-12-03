@@ -13,6 +13,19 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
+def notice_candidate(component, relative):
+    """Include known notice-bearing headers as well as conventionally named files."""
+    path = Path(relative)
+    name = path.name.lower()
+    if any(x in name for x in ('license', 'licence', 'copying', 'notice', 'copyright')) or name == 'ofl.txt':
+        return True
+    # These generated processor headers contain distinct Cadence/Tensilica
+    # copyright and permission blocks, without a neighboring LICENSE file.
+    return (component == 'esp-idf'
+            and path.parent.as_posix() == 'components/xtensa/esp32s3/include/xtensa/config'
+            and path.suffix == '.h')
+
+
 def runtime_notice_roots(project):
     """Use notices shipped with this build's compiler, not a host-global GCC."""
     compiler = Path(project.get('c_compiler', ''))
@@ -117,8 +130,8 @@ def main():
             for path in root.rglob('*'):
                 if not path.is_file() or path.is_symlink(): continue
                 if label in ('panel', 'sidecar') and '.esphome' in path.parts: continue
-                name = path.name.lower()
-                if not any(x in name for x in ['license','licence','copying','notice','copyright']) and name not in ['ofl.txt']: continue
+                relative=path.relative_to(root).as_posix()
+                if not notice_candidate(label, relative): continue
                 if path.suffix in ['.pyc','.o','.obj','.bin','.png','.jpg','.a']: continue
                 data=path.read_bytes()
                 try: data.decode('utf-8')

@@ -221,3 +221,12 @@ compiler. The development linker map contains retained sections from libgcc,
 libstdc++, libc and libm, which were outside the earlier ESP-IDF notice tree.
 The collected trees remain a superset of candidates, not a completed per-object
 license review or approval of a release.
+
+### Embedded processor notices
+
+Some ESP32-S3 Xtensa configuration headers contain their copyright and permission
+blocks in the source rather than in a file named LICENSE. Staging includes the
+headers from this build's `components/xtensa/esp32s3/include/xtensa/config` directory
+as notice carriers, retaining their full text and source path/hash in the index.
+This does not infer a license for binary HAL objects or replace the linked-input
+audit. Other embedded notices still need review against the selected build.

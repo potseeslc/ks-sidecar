@@ -96,3 +96,19 @@ The inventory tool excludes LOAD-only and discarded-section listings and refuses
 unknown archive roots. It does not assign licenses, determine retained bytes or
 replace the manual audit; generated source, fonts and ROM dependencies still need
 separate treatment. Do not call this a complete SBOM or license clearance.
+
+## Follow-up: signed installer notice bundle
+
+All three alpha.33 CI jobs completed successfully. Reviewing the compiler/IDF
+inputs identified Cadence/Tensilica permission notices embedded in ESP32-S3 Xtensa
+configuration headers, missed by the filename-only notice collector. Staging now
+includes these notice-bearing headers; regression tests cover that selection.
+
+The exact current signed tester application and alpha.33 plugin were staged
+locally with `build_site.py`. RSA verification passed; the packager verified the
+application against the build and assembled the first-install image. All staged
+firmware checksums and 169 notice-index source occurrences verified, covering
+112 distinct notice files including nine Xtensa headers. No private signing key
+was needed or copied into staging. This remains a development-key bundle and was
+not published or flashed. Binary HAL licensing, other embedded notices and the
+final release-key policy remain explicit audit items.

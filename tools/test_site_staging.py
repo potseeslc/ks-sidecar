@@ -3,9 +3,18 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from build_site import standalone_build, runtime_notice_roots
+from build_site import standalone_build, runtime_notice_roots, notice_candidate
 
 class StandaloneBuildTest(unittest.TestCase):
+    def test_includes_embedded_xtensa_notices(self):
+        prefix='components/xtensa/esp32s3/include/xtensa/config/'
+        for name in ('core.h','core-isa.h','core-matmap.h','defs.h','specreg.h','system.h','tie.h','tie-asm.h'):
+            self.assertTrue(notice_candidate('esp-idf',prefix+name))
+        self.assertFalse(notice_candidate('esp-idf','components/other/config/core.h'))
+        self.assertFalse(notice_candidate('esp-idf',prefix+'libxt_hal.a'))
+        self.assertFalse(notice_candidate('sidecar',prefix+'core.h'))
+        self.assertTrue(notice_candidate('esp-idf','components/esp_wifi/lib/LICENSE'))
+
     def test_requires_notices_from_recorded_compiler(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);compiler=root/'bin/xtensa-esp32s3-elf-gcc'
