@@ -25,7 +25,8 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private String panelAddress="";
     private SidecarMenu menu=SidecarMenu.parse(null);
     private SidecarStates tileStates=new SidecarStates(menu);
-    private String stateSubscription="",musicPlayer="";
+    private SidecarStateSubscription stateFeed;
+    private String musicPlayer="";
     private PanelProbe probe;
     private Thread probeThread;
     private volatile String probeStatus="";
@@ -121,21 +122,10 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if(probe!=null)probe.close();
         panelAddress=PanelDiscovery.effectiveAddress(settings);
         pairing.configure(panelAddress);
-        if(!stateSubscription.isEmpty())host.haUnsubscribe(stateSubscription);
-        stateSubscription="";
+        if(stateFeed!=null)stateFeed.close();
         menu=nextMenu;musicPlayer=nextPlayer;tileStates=nextStates;
-        if(!tileStates.entities().isEmpty()) {
-            final long generation=epoch;
-            stateSubscription="sidecar_states_"+generation;
-            Map<String,Object> subscription=new HashMap<>();
-            subscription.put("type","subscribe_entities");
-            subscription.put("entity_ids",new ArrayList<>(tileStates.entities()));
-            host.haSubscribe(stateSubscription,subscription,(ok,data,error)-> {
-                synchronized(Esp32CompanionPlugin.this) {
-                    if(running&&generation==epoch&&!ok)host.status("Room state subscription unavailable",true);
-                }
-            });
-        }
+        stateFeed=new SidecarStateSubscription(host,tileStates,Esp32CompanionPlugin::now);
+        stateFeed.tick();
         probeStatus=""; probeError=false; sentView = null; sentLevel = -1;
         viewService = service(settings.get("viewService"), "_companion_view");
         levelService = service(settings.get("levelService"), "_companion_level");
@@ -167,11 +157,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         if (!running) return;
         if(actions!=null&&actions.event(event,payload))return;
         if(event.startsWith("settings.")){if(presets!=null&&presets.event(event,payload))return;if(discovery!=null&&discovery.event(event,payload))return;if(firmwareSetup==null||!firmwareSetup.event(event,payload))pairing.event(event,payload);return;}
-        if(!stateSubscription.isEmpty() && event.equals("ks.ha.subscription."+stateSubscription)) {
-            tileStates.envelope(payload);
-            host.publishStatusTile("sidecar_states","Sidecar room data",tileStates.size()>0?"on":"warn",tileStates.size()+" configured entities received");
-            return;
-        }
+        if(stateFeed!=null&&stateFeed.event(event,payload))return;
         if (previewUntil != 0) {
             Object state = payload.get("state");
             boolean newTurn = event.equals("ks.voice.state") &&
@@ -208,6 +194,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
     private synchronized void tick() {
         if (!running) return;
         try {
+            if(stateFeed!=null)stateFeed.tick();
             if(presets!=null)presets.tick();
             if(discovery!=null)discovery.tick();
             long t = now();
@@ -277,6 +264,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
         ScheduledExecutorService executor;
         synchronized(this) {
             running=false;epoch++;
+            if(stateFeed!=null){stateFeed.close();stateFeed=null;}
             if(editor!=null){editor.close();editor=null;}
             if(presets!=null){presets.close();presets=null;}
             currentSettings=Collections.emptyMap();

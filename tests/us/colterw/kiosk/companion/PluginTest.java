@@ -21,6 +21,7 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        SidecarStateSubscriptionTest.run();
         EditorLayoutTest.run();
         StageOneControlsTest.run();
         PagePresetTest.run();
