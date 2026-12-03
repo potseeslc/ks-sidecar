@@ -152,3 +152,13 @@ Keep fresh erase/provisioning/pairing, physical touch/display checks, real inter
 power recovery, exact release licensing/provenance and stable submission open in
 the [checklist](RELEASE_CHECKLIST.md). Do not erase the working tester to manufacture
 first-install evidence when physical provisioning cannot be completed.
+
+### Font notice correspondence
+
+[Font input/notice records](audit/firmware-development-font-notices.json) now cover
+the three configured TTF files and LVGL Montserrat 16/20 source files. Staged
+notices match source hashes for Roboto, Material Design Icons, Montserrat and
+Font Awesome. LVGL source options explicitly include Font Awesome glyphs. This
+records observed source/notice correspondence, not final retained-glyph analysis
+or complete firmware license clearance. Exact final-release font pinning remains
+open; the MDI filename version is not corroborated by its embedded version string.
