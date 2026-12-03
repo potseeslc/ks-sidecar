@@ -8,8 +8,11 @@
 > statements as the current tester feature list.
 
 
-The current standalone firmware has no OTA updater. Do not use this procedure on
-another board or treat it as the finished public installation flow.
+The steps below describe the historical application-only USB update path. Current
+signed-update installations require a signed application accepted by the installed
+verification key and bootloader. Do not substitute an unsigned `firmware.ota.bin`,
+or use these historical offsets without checking the current partition layout.
+This is not the finished public installation flow.
 
 ## Preserve existing settings
 

@@ -31,7 +31,8 @@ plugin; routine menu changes do not require reflashing.
 Implemented features include:
 
 - Question/answer display and a speech-reactive activity bar above music.
-- Up to three room pages with six tiles each; explicit-target page presets,
+- A browser visual editor with six or nine tiles per page, submenu links, layout
+  import/export and optional screensavers; explicit-target page presets,
   lights/switches, scenes/scripts, readings, and dimmable-light detail controls.
 - One selected music player, square artwork, playback controls and volume.
 - Clock, brightness and an optional night schedule.
@@ -72,9 +73,12 @@ for an eligible stable release; it does not establish listing or compatibility.
 4. Open pairing on the physical panel. Compare the certificate fingerprint shown
    by the plugin with the panel and approve the matching pairing request. Keep
    pairing credentials private; they are not Home Assistant credentials.
-5. Turn off **Preview only** after pairing to enable normal operation. Configure
-   Room controls with the searchable entity picker or explicit-target presets.
-   Choose the music player separately under Music.
+5. Turn off **Preview only** after pairing to enable normal operation. Enable **Enable visual editor**, copy **Visual editor address (copy into browser)**
+   into a browser on your LAN, and sign in with the kiosk’s Remote Admin password.
+   Choose six or nine tiles, tile types, entities and submenu targets, then use
+   **Apply to screen** and wait for acknowledgement. Use **Export layout** for a
+   backup. Screensavers are optional; **None** keeps controls visible. Choose the
+   music player separately under Music.
 6. Test a new question, room control and music playback on the tester pair. Confirm
    the answer stays above album art and the normal display returns after dismissal.
 
