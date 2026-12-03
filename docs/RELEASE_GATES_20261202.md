@@ -70,3 +70,29 @@ Only the historical alpha.1 draft release exists; alpha.32 is an Actions artifac
 not a published stable release. Final signing-key custody/recovery policy, final
 artifact provenance, fresh installation, stable Actions-uploaded assets and upstream
 submission validation remain open. No listing submission or stable release made.
+
+## Follow-up: alpha.33 editor and inventory checks
+
+All three alpha.32 jobs completed successfully. Setup review then found the entity
+picker still filtered out supported fan/helper/button/automation domains. Alpha.33
+uses the same domain rules as layout validation; its plugin tests passed in
+[run 47003482262](https://github.com/potseeslc/ks-sidecar/actions/runs/47003482262).
+It is installed on the tester. The live editor now returns all twelve supported
+domains, including fan, input_boolean, button, input_button and automation. Layout
+is unchanged, panel ready and seven configured entities received. No actions were
+sent to those entities during the picker check.
+
+Alpha.33 ZIP SHA-256:
+`cd631cbce3f731ef8180124098348d60c5d4cfc77abee673abb4ef34f8560b1c`.
+The 48-hour observer was deliberately restarted for this candidate; the short
+alpha.32 observations are preserved separately, not counted toward alpha.33's
+48 hours. Each new sample records the installed plugin version.
+
+[The development firmware inventory](audit/firmware-development-inventory.json)
+records 66 archives referenced in the linker memory map, with archive and output
+hashes. Its ELF hash matches the recorded tester firmware
+`f1f99f5aa01d17427dc5c4053383ff5fd68b8be101fee24995484c614f6fb23e`.
+The inventory tool excludes LOAD-only and discarded-section listings and refuses
+unknown archive roots. It does not assign licenses, determine retained bytes or
+replace the manual audit; generated source, fonts and ROM dependencies still need
+separate treatment. Do not call this a complete SBOM or license clearance.

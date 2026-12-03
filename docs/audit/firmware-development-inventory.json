@@ -1,0 +1,349 @@
+{
+  "schema": 1,
+  "scope": "Linker-map archive references; manual licensing review still required",
+  "target": "esp32s3",
+  "project": "espcontrol-4848s040",
+  "artifacts": {
+    ".map": "ffc69b03a6dcc38792e37464d1f34b880dfd2482c2961a3bf00b66c23990d537",
+    ".elf": "f1f99f5aa01d17427dc5c4053383ff5fd68b8be101fee24995484c614f6fb23e",
+    ".bin": "3fa396a41ea3ce1b3054c741731d3bfd2a58595827e501f6b17bf8aac92543af"
+  },
+  "archives": [
+    {
+      "archive": "esp-idf/components/esp_phy/lib/esp32s3/libbtbb.a",
+      "sha256": "4d60de87cad0fa9519d68e0e40778a68dc61af040853fd0b5c45efa2a010ee94",
+      "size": 23346
+    },
+    {
+      "archive": "esp-idf/components/esp_phy/lib/esp32s3/libphy.a",
+      "sha256": "038ac2bc37dc297e295811bc095d2b360a49aa0dddaa51ccb4b60ce2d1b2b73f",
+      "size": 257184
+    },
+    {
+      "archive": "esp-idf/components/esp_wifi/lib/esp32s3/libcore.a",
+      "sha256": "02b0c0c669ef8672c987d39884a67705b99de020441594d277b853be95a525ca",
+      "size": 4848
+    },
+    {
+      "archive": "esp-idf/components/esp_wifi/lib/esp32s3/libespnow.a",
+      "sha256": "bfd278907c62ffbfee514663005068229f49400bd801299e0e577304860f4b9f",
+      "size": 65080
+    },
+    {
+      "archive": "esp-idf/components/esp_wifi/lib/esp32s3/libmesh.a",
+      "sha256": "d7c7f457820593da3ebff4837d84f3be9b90fc5b7e64c3a2a319e561a601f5f1",
+      "size": 995432
+    },
+    {
+      "archive": "esp-idf/components/esp_wifi/lib/esp32s3/libnet80211.a",
+      "sha256": "f672ae92c821e58be03eb24f1cba360809b640bd2d05e30ad18f9591885e2672",
+      "size": 1427796
+    },
+    {
+      "archive": "esp-idf/components/esp_wifi/lib/esp32s3/libpp.a",
+      "sha256": "cc74c574e7db5fa7ebb5831b7855c575f6efeee2872bab9527a63d6dc802d22d",
+      "size": 707008
+    },
+    {
+      "archive": "esp-idf/components/xtensa/esp32s3/libxt_hal.a",
+      "sha256": "4823e6c657199a6726f3163f15e1222edb85a8a33eeaafd2aad0cc06150cc4ec",
+      "size": 240506
+    },
+    {
+      "archive": "toolchain/xtensa-esp-elf/lib/esp32s3/no-rtti/libc.a",
+      "sha256": "f597e99102903b97c022bb04b717370e0bfadf4333bbf97ecca8a50dc627d438",
+      "size": 8904572
+    },
+    {
+      "archive": "toolchain/xtensa-esp-elf/lib/esp32s3/no-rtti/libm.a",
+      "sha256": "408d3c09e57cfa909fc80ceee9c31a7295a42da8d6704bc24265a940b9fa97ed",
+      "size": 2738710
+    },
+    {
+      "archive": "toolchain/xtensa-esp-elf/lib/esp32s3/no-rtti/libstdc++.a",
+      "sha256": "038159699a27599d22c62c1f5fe0266ff43bb3d8a9478c5bd067cbebf42d6726",
+      "size": 30795814
+    },
+    {
+      "archive": "toolchain/lib/gcc/xtensa-esp-elf/14.2.0/esp32s3/no-rtti/libgcc.a",
+      "sha256": "3afe9e11212826779e94da47f6b1a3507ce922ca3f3836d4d8c18547156c4c0f",
+      "size": 692694
+    },
+    {
+      "archive": "build/esp-idf/Improv/libImprov.a",
+      "sha256": "108db5a3f699f0ece8d47410e33b07209c8b65e03b7d15086e31a4905d0cbc7c",
+      "size": 216772
+    },
+    {
+      "archive": "build/esp-idf/app_update/libapp_update.a",
+      "sha256": "a0f8a03cfedef423047975a6c5ec3999dd6078464e81a25f1264eb4d889e5163",
+      "size": 133678
+    },
+    {
+      "archive": "build/esp-idf/bootloader_support/libbootloader_support.a",
+      "sha256": "d56bd469f7f16f30e313e6f769ca23d60ed477d0d2212eb87863e387428b0211",
+      "size": 698226
+    },
+    {
+      "archive": "build/esp-idf/cxx/libcxx.a",
+      "sha256": "18cce8a9ad065c7712bf57d1748c7811110e9e9399c65ab0cace21857bc33af5",
+      "size": 71214
+    },
+    {
+      "archive": "build/esp-idf/efuse/libefuse.a",
+      "sha256": "05070bcf8172747d81d7a6884acaee79f95f6ff9c036d77d5c43be4e29f40b53",
+      "size": 394192
+    },
+    {
+      "archive": "build/esp-idf/esp-tls/libesp-tls.a",
+      "sha256": "4e8a7e1e4acc4ef19aad0470ae84c2685cc887e6833f78f39533e69b0b546c4e",
+      "size": 280532
+    },
+    {
+      "archive": "build/esp-idf/esp_app_format/libesp_app_format.a",
+      "sha256": "df561a25bf35635457c00f63c3ca974233a585b41bc00dedd9466338fdcebb8b",
+      "size": 13612
+    },
+    {
+      "archive": "build/esp-idf/esp_coex/libesp_coex.a",
+      "sha256": "0c6a679084dd434c7e4b6fe3f57a86e7c3226846f4e3b747cd4049a1746fc793",
+      "size": 38874
+    },
+    {
+      "archive": "build/esp-idf/esp_common/libesp_common.a",
+      "sha256": "318fcc2a83b8bee502277eaf3df168721534b179f73bcafce002bbfe5683c97c",
+      "size": 19478
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_gpio/libesp_driver_gpio.a",
+      "sha256": "d0da424ca0ce35c8d1e9c6ba33ecdd1808c9edc9e2b2f34ce267220c9d9cffa9",
+      "size": 500344
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_i2c/libesp_driver_i2c.a",
+      "sha256": "03b43d2f54d8993cd525d237429935018116c55511cca1e7495de9e3380c7d64",
+      "size": 537060
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_ledc/libesp_driver_ledc.a",
+      "sha256": "65a208639b6918c10e8c32523443554eafb41ab7ee37747f6e75bf0f7470b9ce",
+      "size": 322234
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_spi/libesp_driver_spi.a",
+      "sha256": "e46bea4cb91dee2e10b1d1faff2f9bd1253aa53c76d1c5cae24029e9e8335b06",
+      "size": 685996
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_uart/libesp_driver_uart.a",
+      "sha256": "2160cc8411ae21781bf78d7e29ab6fb99a6f7bf4838cfd7914a7b4a683e8896d",
+      "size": 729732
+    },
+    {
+      "archive": "build/esp-idf/esp_driver_usb_serial_jtag/libesp_driver_usb_serial_jtag.a",
+      "sha256": "55b7cf493d3eb78b6edd65259876a4f643629991e59aec98a489fe4ff10dacdb",
+      "size": 235860
+    },
+    {
+      "archive": "build/esp-idf/esp_event/libesp_event.a",
+      "sha256": "12f9fb940deb21aa09d425fb8d6344efb5f5faf7440a237507b395ca060e2205",
+      "size": 147800
+    },
+    {
+      "archive": "build/esp-idf/esp_http_server/libesp_http_server.a",
+      "sha256": "7cfc9822ea3396fdfeff7c03e364b018f01f4cbfdc12ba6a510ac40ce73ef81b",
+      "size": 465902
+    },
+    {
+      "archive": "build/esp-idf/esp_https_server/libesp_https_server.a",
+      "sha256": "072382d5e8acbda659cd3784124c6f376589fb1d3171196f1822efa3f93ccbf5",
+      "size": 53330
+    },
+    {
+      "archive": "build/esp-idf/esp_hw_support/libesp_hw_support.a",
+      "sha256": "a11d7fc7c47c3a8adf26c7309819aae2183e438ffac487bfb3fe87af65498d49",
+      "size": 2572932
+    },
+    {
+      "archive": "build/esp-idf/esp_lcd/libesp_lcd.a",
+      "sha256": "267ef8e8976d48dbb0ac9a0f9a634f9c91f6f7cbb49ffb7a1d5d38d2ea0bf1f2",
+      "size": 923946
+    },
+    {
+      "archive": "build/esp-idf/esp_mm/libesp_mm.a",
+      "sha256": "1be6e2846e77aa5fa52ff585de9af463c7590c874ebd3b79ca7ed4035020b447",
+      "size": 184312
+    },
+    {
+      "archive": "build/esp-idf/esp_netif/libesp_netif.a",
+      "sha256": "84d0e21b7fdfb1f35f67b000aa5199b82b23a8955e13db95d5da1ceba6928dc1",
+      "size": 382560
+    },
+    {
+      "archive": "build/esp-idf/esp_partition/libesp_partition.a",
+      "sha256": "f8e34742f6977bb4d521c795c845a82828a9d06f0840dc3433c18fb01000ca86",
+      "size": 106594
+    },
+    {
+      "archive": "build/esp-idf/esp_phy/libesp_phy.a",
+      "sha256": "40373847476e97a15d16e9c45eb0a8fdb4d440d00c9f7253d789c0af8fd25ff6",
+      "size": 147570
+    },
+    {
+      "archive": "build/esp-idf/esp_pm/libesp_pm.a",
+      "sha256": "f637fd83028e12e2a5b90e630d96baaee7b4d17b7afc6450660a435f0f7f169b",
+      "size": 92602
+    },
+    {
+      "archive": "build/esp-idf/esp_psram/libesp_psram.a",
+      "sha256": "3d7470b70f5f7659f4e83b6459b5986c527b808369d14e697fc36c213868561f",
+      "size": 124682
+    },
+    {
+      "archive": "build/esp-idf/esp_ringbuf/libesp_ringbuf.a",
+      "sha256": "d6f60be1c3d5555a77e825dad9b781bd180cecd2f25db4996a49f9d8555a4fde",
+      "size": 148846
+    },
+    {
+      "archive": "build/esp-idf/esp_rom/libesp_rom.a",
+      "sha256": "4059bf12f179d54089928bd25f54d36198925a68200fe0b84bc27297ea21bd9b",
+      "size": 95602
+    },
+    {
+      "archive": "build/esp-idf/esp_security/libesp_security.a",
+      "sha256": "4a18686a75ae9afc399260a55b68f90eab7a4c431b72f4be83e2cea671ec98bc",
+      "size": 137804
+    },
+    {
+      "archive": "build/esp-idf/esp_system/libesp_system.a",
+      "sha256": "52f4c8b7958422bbc2eba05e95fc1ae908f1e2fbaa26644e5a047711a1c7b234",
+      "size": 1217102
+    },
+    {
+      "archive": "build/esp-idf/esp_timer/libesp_timer.a",
+      "sha256": "fa8934b3c29bee5981a2fb516ec4c64a337f0fbb4ad74b708cac62f51d12b453",
+      "size": 219062
+    },
+    {
+      "archive": "build/esp-idf/esp_vfs_console/libesp_vfs_console.a",
+      "sha256": "99e7ceaa1f19b8b1c5a485234a37db374c62d24d5dfd4dc638b5fbde0fd24c84",
+      "size": 31646
+    },
+    {
+      "archive": "build/esp-idf/esp_wifi/libesp_wifi.a",
+      "sha256": "e1320aea8c9db198842189e030fa08275eb5e220d4a15f093c4b3495d20f0c7d",
+      "size": 313610
+    },
+    {
+      "archive": "build/esp-idf/espressif__mdns/libespressif__mdns.a",
+      "sha256": "06eaf44d7b89b5af3f354792a5cb7dab0ac1687dd277aa87608b1ce4c08afce4",
+      "size": 1030612
+    },
+    {
+      "archive": "build/esp-idf/freertos/libfreertos.a",
+      "sha256": "db851ab39c25e20509f934d7ef71ec4ad1f7a484c0f209bbf1858c37ef6857f4",
+      "size": 918142
+    },
+    {
+      "archive": "build/esp-idf/hal/libhal.a",
+      "sha256": "98c740fa63433b9ebc3e68bb0bbf94cb85c5213fecb9fd2f1410bac11c66bdf8",
+      "size": 2513472
+    },
+    {
+      "archive": "build/esp-idf/heap/libheap.a",
+      "sha256": "62b436be8c19c4d7f6cf7817201c35069ea78b405db6286bd2383f7ba259cdcd",
+      "size": 569814
+    },
+    {
+      "archive": "build/esp-idf/http_parser/libhttp_parser.a",
+      "sha256": "d418bf25df8cdd49e88e99b0152cf9dc15bb641b0ff5f1967dfa4fc6d4898b00",
+      "size": 154080
+    },
+    {
+      "archive": "build/esp-idf/json/libjson.a",
+      "sha256": "1e6fe5124fd6e6fbfd57ddedd5b9759fa82b8a0db62dcef252f00b7416f9fd8f",
+      "size": 347764
+    },
+    {
+      "archive": "build/esp-idf/log/liblog.a",
+      "sha256": "0f2d0c80dc7ea1a063ff1ab1a40888dd31257dbc9d0615f7355c5f06f00c0dee",
+      "size": 112764
+    },
+    {
+      "archive": "build/esp-idf/lvgl__lvgl/liblvgl__lvgl.a",
+      "sha256": "0a81332b0424a33906bf3608595756ba154913df5d0acd0f6f7a318af64dbb45",
+      "size": 8540712
+    },
+    {
+      "archive": "build/esp-idf/lwip/liblwip.a",
+      "sha256": "fbd8aa96515ad5bc8ceb18b078fea6decc1fcd8245e1870775080672fda9d814",
+      "size": 2456830
+    },
+    {
+      "archive": "build/esp-idf/mbedtls/mbedtls/library/libmbedcrypto.a",
+      "sha256": "6649819646e2b69e193eee5cf157f7edb673526a1fc6b0499918563e306908ab",
+      "size": 4233352
+    },
+    {
+      "archive": "build/esp-idf/mbedtls/mbedtls/library/libmbedtls.a",
+      "sha256": "89aa402be14f11ba35b0457f1fdefacde1d9bb4b6c2cba5d010b2e6a433fbdf0",
+      "size": 995900
+    },
+    {
+      "archive": "build/esp-idf/mbedtls/mbedtls/library/libmbedx509.a",
+      "sha256": "569de3233aa26211c5fa59cb7da45ec85118434648be612a0b7719b3aefa8c42",
+      "size": 592786
+    },
+    {
+      "archive": "build/esp-idf/newlib/libnewlib.a",
+      "sha256": "ec28a2186255726d120e6a045a26e5c041b26f057f04f542c931f4adba275730",
+      "size": 705708
+    },
+    {
+      "archive": "build/esp-idf/nvs_flash/libnvs_flash.a",
+      "sha256": "8f14e0cdf156d0a0681a769cc32ce0e40cd0c8dfae33d09f7cb9e21511f6b138",
+      "size": 1524488
+    },
+    {
+      "archive": "build/esp-idf/pthread/libpthread.a",
+      "sha256": "83d08fdeb2191ee18648ea7cf36ef441cb63d25804a965af616c9714fbae17a3",
+      "size": 215792
+    },
+    {
+      "archive": "build/esp-idf/soc/libsoc.a",
+      "sha256": "07f6f4bb222b764bb5175e787ac06fa1338af2c9cd954e4e8616e40f15a923fd",
+      "size": 199754
+    },
+    {
+      "archive": "build/esp-idf/spi_flash/libspi_flash.a",
+      "sha256": "8475cb7111560295c519c5554866a8a3d4e54bc0285f074e6b9724cabd05983b",
+      "size": 906936
+    },
+    {
+      "archive": "build/esp-idf/src/libsrc.a",
+      "sha256": "7d74fcbe90a4a4bdfe8683736bfdfa90f42620e12c58356558a8fc5ff5e195b1",
+      "size": 19268772
+    },
+    {
+      "archive": "build/esp-idf/vfs/libvfs.a",
+      "sha256": "1ce94f46f3e65cfd767fe08cf9a5c0f38473f49a3915106b102604f1dc189503",
+      "size": 259188
+    },
+    {
+      "archive": "build/esp-idf/wpa_supplicant/libwpa_supplicant.a",
+      "sha256": "77785cb8c4109d3c81c2250865fb853e1dbbfd120a6f7351e0aebdc6e57ec78f",
+      "size": 5488170
+    },
+    {
+      "archive": "build/esp-idf/xtensa/libxtensa.a",
+      "sha256": "2eede81083c74a7a8d458123738077c486d8495f7a061b94221812999f0dcffb",
+      "size": 65854
+    }
+  ],
+  "limitations": [
+    "Does not assign licenses or prove redistribution compliance.",
+    "Debug references can include archives whose code was discarded.",
+    "Generated source, fonts, ROM symbols and direct object files need separate review.",
+    "Archive hashes identify build inputs, not per-object linked bytes."
+  ]
+}
