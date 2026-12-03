@@ -32,6 +32,15 @@
         "source_relative_path": "assets/fonts/materialdesignicons-LICENSE.txt",
         "sha256": "3bae6305bcaa6d10219b999f65c342034c2d40b1c0e8567fa08605e73ccba829",
         "archive_path": "sidecar/assets/fonts/materialdesignicons-LICENSE.txt"
+      },
+      "upstream": {
+        "repository": "https://github.com/Templarian/MaterialDesign-Webfont",
+        "tag": "v7.4.47",
+        "tag_object": "2ab19fe83a92eae7432b0facb04ba65d663edd05",
+        "commit": "57b567a448bd579892174cd47c47f9e187ea56c6",
+        "font_path": "fonts/materialdesignicons-webfont.ttf",
+        "notice_path": "LICENSE",
+        "verification": "Both font and accompanying notice byte-identical to raw files at this commit; checked 2026-12-03"
       }
     },
     {
@@ -92,7 +101,7 @@
     }
   ],
   "limitations": [
-    "Roboto embedded name records identify Roboto Project Authors, version 3.015; 2026 and openfontlicense.org. MDI name records report Version 1.0 despite its versioned filename; filename alone is not upstream provenance.",
+    "Roboto embedded name records identify Roboto Project Authors, version 3.015; 2026 and openfontlicense.org. MDI internally reports Version 1.0, but its source version is independently verified by exact upstream commit/file comparison below.",
     "Generated-font byte equivalence to final firmware and final-release input pinning remain to verify.",
     "LVGL source opts identify both Montserrat and Font Awesome; individual retained glyph analysis was not performed."
   ]

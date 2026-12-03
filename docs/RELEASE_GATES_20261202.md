@@ -161,4 +161,6 @@ notices match source hashes for Roboto, Material Design Icons, Montserrat and
 Font Awesome. LVGL source options explicitly include Font Awesome glyphs. This
 records observed source/notice correspondence, not final retained-glyph analysis
 or complete firmware license clearance. Exact final-release font pinning remains
-open; the MDI filename version is not corroborated by its embedded version string.
+open. Although MDI reports Version 1.0 internally, both the font and notice were
+subsequently verified byte-for-byte against upstream v7.4.47 commit
+`57b567a448bd579892174cd47c47f9e187ea56c6`; the audit record includes that pin.
