@@ -55,8 +55,9 @@ final class SidecarStateSubscription implements AutoCloseable {
         return true;
     }
     private void status(boolean ready) {
-        host.publishStatusTile("sidecar_states","Sidecar room data",ready?"on":"warn",
+        try { host.publishStatusTile("sidecar_states","Sidecar room data",ready?"on":"warn",
             ready?states.size()+" configured entities received":"Reconnecting room data");
+        } catch(UnsupportedOperationException unavailable) { /* Optional SDK status surface. */ }
     }
     private void fail() {
         String old=key;key="";snapshot=false;
