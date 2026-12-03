@@ -75,15 +75,15 @@ final class FirmwareSourceTest {
         // Closing an active download must unblock its reader, not just reject a
         // subsequent fetch. No firmware request may follow canceled metadata.
         java.util.concurrent.CountDownLatch reading=new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.CountDownLatch disconnected=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch disconnectSignal=new java.util.concurrent.CountDownLatch(1);
         java.util.concurrent.atomic.AtomicInteger opened=new java.util.concurrent.atomic.AtomicInteger();
         FirmwareSource.Connections blocked=uri->{try{
             opened.incrementAndGet();return new Reply(uri,new byte[1]){
-                public void disconnect(){super.disconnect();disconnected.countDown();}
+                public void disconnect(){super.disconnect();disconnectSignal.countDown();}
                 public InputStream getInputStream(){return new InputStream(){
                     public int read()throws IOException{
                         reading.countDown();
-                        try{if(!disconnected.await(2,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Test reader timed out");}
+                        try{if(!disconnectSignal.await(2,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Test reader timed out");}
                         catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
                         throw new IOException("Connection disconnected");
                     }
@@ -97,7 +97,7 @@ final class FirmwareSourceTest {
             source.close();
             try{pending.get(2,java.util.concurrent.TimeUnit.SECONDS);throw new AssertionError("Canceled download succeeded");}
             catch(java.util.concurrent.ExecutionException expected){FirmwareUploadTest.check(expected.getCause() instanceof IOException);}
-            FirmwareUploadTest.check(disconnected.getCount()==0&&opened.get()==1);
+            FirmwareUploadTest.check(disconnectSignal.getCount()==0&&opened.get()==1);
         }finally{executor.shutdownNow();}
         image[500]^=1;
         try(FirmwareSource corrupt=new FirmwareSource(transport,clock::get)){
