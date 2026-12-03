@@ -19,11 +19,13 @@ def notice_candidate(component, relative):
     name = path.name.lower()
     if any(x in name for x in ('license', 'licence', 'copying', 'notice', 'copyright')) or name == 'ofl.txt':
         return True
-    # These generated processor headers contain distinct Cadence/Tensilica
-    # copyright and permission blocks, without a neighboring LICENSE file.
+    # Processor-specific headers and shared Xtensa sources carry embedded
+    # Cadence/Tensilica notices without conventionally named license files.
     return (component == 'esp-idf'
-            and path.parent.as_posix() == 'components/xtensa/esp32s3/include/xtensa/config'
-            and path.suffix == '.h')
+            and (path.as_posix().startswith('components/xtensa/include/')
+                 or path.parent.as_posix() == 'components/xtensa/esp32s3/include/xtensa/config'
+                 or path.parent.as_posix() == 'components/xtensa')
+            and path.suffix in ('.h', '.c', '.S'))
 
 
 def runtime_notice_roots(project):

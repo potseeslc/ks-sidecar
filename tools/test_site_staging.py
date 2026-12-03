@@ -10,6 +10,9 @@ class StandaloneBuildTest(unittest.TestCase):
         prefix='components/xtensa/esp32s3/include/xtensa/config/'
         for name in ('core.h','core-isa.h','core-matmap.h','defs.h','specreg.h','system.h','tie.h','tie-asm.h'):
             self.assertTrue(notice_candidate('esp-idf',prefix+name))
+        for name in ('include/xtensa/hal.h', 'include/xtensa/coreasm.h', 'xtensa_intr_asm.S', 'eri.c'):
+            self.assertTrue(notice_candidate('esp-idf','components/xtensa/'+name))
+        self.assertFalse(notice_candidate('esp-idf','components/xtensa/esp32s2/include/xtensa/config/core.h'))
         self.assertFalse(notice_candidate('esp-idf','components/other/config/core.h'))
         self.assertFalse(notice_candidate('esp-idf',prefix+'libxt_hal.a'))
         self.assertFalse(notice_candidate('sidecar',prefix+'core.h'))
