@@ -164,3 +164,7 @@ or complete firmware license clearance. Exact final-release font pinning remains
 open. Although MDI reports Version 1.0 internally, both the font and notice were
 subsequently verified byte-for-byte against upstream v7.4.47 commit
 `57b567a448bd579892174cd47c47f9e187ea56c6`; the audit record includes that pin.
+
+### Reconnect diagnostics candidate — alpha.35
+
+The December 3 22:06 UTC sample showed the panel connection counter increase from 48 to 50 while the host process stayed unchanged and the panel was ready again. Five-minute samples cannot establish the outage duration or cause. The installed alpha.33 replaces its connection status after recovery. Alpha.35 retains a bounded, process-local transport-reset count plus the last fixed reason and elapsed seconds after reconnection. This includes failed connection attempts and intentional transfer cancellation; it is not an unexpected-disconnect counter or a root-cause diagnosis. It stores no exception messages, credentials, or household data, and resets when the plugin instance is replaced. A transport regression covers timeout, recovery, and duplicate/stale close callbacks. This candidate is not installed on the endurance pair.

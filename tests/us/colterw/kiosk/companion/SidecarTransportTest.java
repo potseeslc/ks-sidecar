@@ -111,7 +111,19 @@ final class SidecarTransportTest {
         clock.set(14100);direct.tick("new",1100,view);check(first.closed&&!direct.ready());
         check(direct.status().contains("diagnostics stale"));
         first.listener.message(hello.replace(session,realSession));check(!direct.ready()); // late generation
-        direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==1);
+        check(direct.status().contains("transport resets 1; last: Panel connection timed out (0s ago)"));
+        // Recovery must not erase the prior cause; stale callbacks must not count twice.
+        clock.set(15100);direct.tick("new",1100,view);
+        Fake recovered=connections.get(1);check(recovered.connected.await(2,TimeUnit.SECONDS));
+        direct.tick("new",1100,view);
+        String recoveredSession=SidecarWire.reply(recovered.sent.get(0)).session;
+        recovered.listener.message(hello.replace(session,recoveredSession));
+        check(direct.ready()&&direct.status().contains("transport resets 1; last: Panel connection timed out (1s ago)"));
+        first.listener.closed();check(direct.ready()&&direct.status().contains("transport resets 1;"));
+        recovered.listener.closed();
+        check(!direct.ready()&&direct.status().contains("transport resets 2; last: Panel disconnected; reconnecting (0s ago)"));
+        recovered.listener.closed();check(direct.status().contains("transport resets 2;"));
+        direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==2);
         List<Fake> clockConnections=new ArrayList<>();clock.set(1000);
         DirectSidecar clockDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);clockConnections.add(f);return f;},clock::get);
         clockDirect.clockSettings(new SidecarClock(PluginTest.m("timeZone","America/Denver")));

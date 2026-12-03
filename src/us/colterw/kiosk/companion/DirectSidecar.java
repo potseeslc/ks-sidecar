@@ -88,6 +88,9 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     private String lastStates="";
     private long generation,sequence,lastReply,lastHeartbeat,started,retryAt,readyAt,replySequence=-1;
     private int backoff=1000;private boolean closed,opened,ready;
+    // Bounded, process-local history; retain only our fixed diagnostic strings.
+    private long transportResets,lastResetAt;
+    private String lastResetReason="";
     private String session="",blockedTurn="",lastVoice="",status="Connecting to paired panel";
     DirectSidecar(String address,String pin,String credential){this(address,pin,credential,PanelConnection::new,()->System.nanoTime()/1000000);}
     DirectSidecar(String address,String pin,String credential,Factory factory,LongSupplier clock){
@@ -102,6 +105,8 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
     private static final class IncompatiblePanel extends IOException {}
     synchronized String status(){
         String detail=status+(ready?"; protocol 1."+negotiatedMinor:"");
+        if(transportResets>0)detail+="; transport resets "+transportResets+"; last: "+lastResetReason+
+            " ("+Math.max(0,(clock.getAsLong()-lastResetAt)/1000)+"s ago)";
         if(upload!=null)return detail+"; "+upload.status();
         if(diagnostics.isEmpty())return detail;
         if(!ready||clock.getAsLong()-diagnosticsAt>15000)return detail+"; diagnostics stale";
@@ -211,6 +216,7 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
         }
     }
     private Transport detach(long now,String message){
+        if(connection!=null){if(transportResets<Long.MAX_VALUE)transportResets++;lastResetAt=now;lastResetReason=message;}
         if(upload!=null&&upload.active())upload.disconnected();
         Transport old=connection;connection=null;++generation;ready=opened=false;
         clearIntent();lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
