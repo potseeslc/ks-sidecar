@@ -56,8 +56,9 @@ Keep unverified physical checks open until observed. Bedroom remains out of scop
 
 ## Publish
 
-- [ ] Establish the release signing-key custody and recovery policy; do not publish
-  the disposable/development key as the project's release identity.
+- [x] Document [signing custody and recovery boundaries](SIGNING_AND_RECOVERY.md).
+- [ ] Provision the dedicated release identity and verify its protected backup by
+  restoration; do not use a disposable/development key as the release identity.
 - [ ] Include applicable firmware/plugin licenses, required credits, source version,
   supported-board limits, checksums and signed application metadata.
 - [ ] Stage and inspect the guide plus exact tested factory/plugin artifacts.

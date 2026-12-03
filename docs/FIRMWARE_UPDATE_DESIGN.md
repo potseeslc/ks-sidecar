@@ -5,6 +5,11 @@ new signature scheme. Updates travel through the paired, pinned TLS connection.
 An authenticated host may request an update, but authentication alone must never
 make an unsigned or incorrectly signed image installable.
 
+> Historical implementation checkpoints follow. The tester now has signed updates
+> and rollback; see [current release gates](RELEASE_CHECKLIST.md) and
+> [signing/recovery procedure](SIGNING_AND_RECOVERY.md). Unfinished statements below
+> describe their original checkpoint, not current deployment.
+
 ## Verified stack constraints
 
 The pinned build is ESPHome 2026.11.1 with ESP-IDF 5.5.6. Current deployed firmware
