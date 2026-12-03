@@ -50,6 +50,55 @@ final class FirmwareSourceTest {
                 try{source.fetch("v1.0.0");throw new AssertionError("Bad download accepted");}catch(IOException expected){}
             }
         }
+        // Exercise the fetch loop, not only the redirect URL validator.
+        java.util.List<Reply> redirects=new java.util.ArrayList<>();
+        FirmwareSource.Connections redirected=uri->{try{
+            Reply reply;
+            if("github.com".equals(uri.getHost())){
+                reply=new Reply(uri,new byte[0]){
+                    public int getResponseCode(){return 302;}
+                    public String getHeaderField(String key){return "Location".equals(key)?"https://release-assets.githubusercontent.com"+uri.getPath():null;}
+                };
+            }else{
+                reply=new Reply(uri,uri.getPath().endsWith(".json")?metadata.getBytes(StandardCharsets.UTF_8):image);
+            }
+            redirects.add(reply);return reply;
+        }catch(Exception e){throw new IOException(e);}};
+        try(FirmwareSource source=new FirmwareSource(redirected,clock::get)){
+            FirmwareSource.Download result=source.fetch("v0.2.0-beta.1");
+            FirmwareUploadTest.check(java.util.Arrays.equals(result.image,image)&&redirects.size()==4);
+            for(Reply reply:redirects){
+                FirmwareUploadTest.check(reply.disconnected&&!reply.getInstanceFollowRedirects());
+                FirmwareUploadTest.check(reply.getRequestProperty("Authorization")==null);
+            }
+        }
+        // Closing an active download must unblock its reader, not just reject a
+        // subsequent fetch. No firmware request may follow canceled metadata.
+        java.util.concurrent.CountDownLatch reading=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch disconnected=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger opened=new java.util.concurrent.atomic.AtomicInteger();
+        FirmwareSource.Connections blocked=uri->{try{
+            opened.incrementAndGet();return new Reply(uri,new byte[1]){
+                public void disconnect(){super.disconnect();disconnected.countDown();}
+                public InputStream getInputStream(){return new InputStream(){
+                    public int read()throws IOException{
+                        reading.countDown();
+                        try{if(!disconnected.await(2,java.util.concurrent.TimeUnit.SECONDS))throw new IOException("Test reader timed out");}
+                        catch(InterruptedException e){Thread.currentThread().interrupt();throw new IOException(e);}
+                        throw new IOException("Connection disconnected");
+                    }
+                };}
+            };
+        }catch(Exception e){throw new IOException(e);}};
+        java.util.concurrent.ExecutorService executor=java.util.concurrent.Executors.newSingleThreadExecutor();
+        try(FirmwareSource source=new FirmwareSource(blocked,clock::get)){
+            java.util.concurrent.Future<FirmwareSource.Download> pending=executor.submit(()->source.fetch("v1.0.0"));
+            FirmwareUploadTest.check(reading.await(2,java.util.concurrent.TimeUnit.SECONDS));
+            source.close();
+            try{pending.get(2,java.util.concurrent.TimeUnit.SECONDS);throw new AssertionError("Canceled download succeeded");}
+            catch(java.util.concurrent.ExecutionException expected){FirmwareUploadTest.check(expected.getCause() instanceof IOException);}
+            FirmwareUploadTest.check(disconnected.getCount()==0&&opened.get()==1);
+        }finally{executor.shutdownNow();}
         image[500]^=1;
         try(FirmwareSource corrupt=new FirmwareSource(transport,clock::get)){
             try{corrupt.fetch("v1.0.0");throw new AssertionError();}catch(IOException expected){}
