@@ -112,3 +112,43 @@ firmware checksums and 169 notice-index source occurrences verified, covering
 was needed or copied into staging. This remains a development-key bundle and was
 not published or flashed. Binary HAL licensing, other embedded notices and the
 final release-key policy remain explicit audit items.
+
+## Acceptance update — 2026-12-03
+
+This update supersedes the earlier candidate/version and notice-count summaries;
+historical tests above retain their original scope. The tester remains alpha.33.
+Alpha.34 is built and browser-tested but not installed, preserving the uninterrupted
+alpha.33 observation. No stable release or upstream submission has occurred.
+
+| Requirement | Latest evidence | Remaining boundary |
+|---|---|---|
+| HA recovery | On alpha.33, temporarily replacing only the tester's HA endpoint with an unused loopback port recovered in 2.0 seconds after restoration. A failed-start case recovered in 12.2 seconds without another plugin restart. Exact original endpoint restored. | Client-local disconnection, not HA server or router failure; physical offline taps untested. |
+| Editor round trip | Six tiles with screensaver disabled, then nine tiles with a ninth real binding, both acknowledged by the panel. Stale revision rejected with saved layout unchanged. Original layout restored. | API acknowledgement does not prove rendering or touch behavior. |
+| Editor access | Missing/invalid credentials rejected; foreign-origin requests rejected; authenticated read still worked and layout/revision stayed unchanged. | Narrow access-boundary checks, not a security audit. |
+| Unapplied drafts | Alpha.34 keeps imports dirty and exports from clearing dirty state. Browser emitted beforeunload on both flows. | Local browser test; candidate still awaits tester deployment. |
+| Reliability | 242 five-minute samples through 2026-12-03T20:36:08Z; observer process confirmed live. The latest panel-ready and room-feed checks passed. | Approximately 20 hours, not 48; periodic checks cannot establish absence of transient visual or touch faults. |
+| Installer notices | Shared Xtensa sources added; staged development bundle now includes 151 distinct notice files. All 66 archived build-input hashes matched the inventory. | Notice correspondence is not complete license clearance; development signing identity remains unsuitable for public release. |
+| Signing/recovery | [Procedure documented](SIGNING_AND_RECOVERY.md). | Dedicated release identity and protected backup restoration remain unverified. |
+
+### Candidate provenance
+
+Alpha.34 was built at `6a0760ca09997b0cc8734b95ffc51b9ef39385c5` in
+[Actions run 47196707527](https://github.com/potseeslc/ks-sidecar/actions/runs/47196707527).
+All three jobs passed. Downloaded plugin checksum matched, manifest version matched,
+and the ZIP's editor module matched the browser-tested source byte for byte:
+
+`8e1d884edf8349d5673b6c64cd18a00a90b5ae7e24b6d570e4d108816865013c`
+
+Commit `4d660bc` additionally requires editor syntax/layout checks before release
+packaging. Its eight layout tests passed locally; no release workflow was invoked.
+This workflow-only change does not change the installed plugin or firmware.
+
+### Next acceptance gates
+
+Finish the existing observation before installing the editor-only candidate and
+checking its saved configuration. The original 48-hour elapsed deadline is
+2026-12-05T00:29:53Z; reaching that time alone will not prove mixed-use acceptance.
+Keep fresh erase/provisioning/pairing, physical touch/display checks, real interrupted
+power recovery, exact release licensing/provenance and stable submission open in
+the [checklist](RELEASE_CHECKLIST.md). Do not erase the working tester to manufacture
+first-install evidence when physical provisioning cannot be completed.

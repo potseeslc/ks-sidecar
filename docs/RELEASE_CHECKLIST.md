@@ -4,7 +4,7 @@ This checklist applies to the standalone Game Room development pair. It does not
 mark the project beta-ready. Detailed historical evidence lives in
 [SIDECAR_BETA.md](SIDECAR_BETA.md); the legacy ESPHome-action setup is separate.
 
-See the [2026-12-02 four-gate review](RELEASE_GATES_20261202.md) for alpha.32 recovery tests and outstanding release work. Historical checkmarks below retain their original scope.
+See the [2026-12-02 four-gate review](RELEASE_GATES_20261202.md) for historical recovery tests, the December 3 acceptance update and outstanding release work. Historical checkmarks below retain their original scope.
 
 ## Automated and build evidence
 
