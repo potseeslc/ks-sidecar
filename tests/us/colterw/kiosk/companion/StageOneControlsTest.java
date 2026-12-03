@@ -4,6 +4,9 @@ import static us.colterw.kiosk.companion.PluginTest.*;
 final class StageOneControlsTest {
  static void run()throws Exception{
   String[] entities={"input_boolean.test","fan.test","button.test","input_button.test","automation.test","scene.test","script.test"};
+  for(String entity:entities)check(EditorLayout.selectableEntity(entity),"supported entity available in editor picker: "+entity);
+  for(String entity:new String[]{"lock.front","climate.test","camera.test","fan.","fan.test/other","unknown.test"})
+   check(!EditorLayout.selectableEntity(entity),"unsupported or malformed picker entity excluded");
   String[] services={"turn_on","turn_on","press","press","trigger","turn_on","turn_on"};
   for(int i=0;i<entities.length;i++){
    boolean toggle=i<2;

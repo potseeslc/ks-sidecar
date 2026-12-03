@@ -9,6 +9,10 @@ final class EditorLayout {
  static final Map<String,List<String>> OPTIONS=new LinkedHashMap<>();
  static {OPTIONS.put("default_switch",Arrays.asList("confirmation_mode","confirm_message","confirm_yes","confirm_no"));OPTIONS.put("action",Arrays.asList("confirmation_required","confirm_message","confirm_yes","confirm_no"));OPTIONS.put("media",Arrays.asList("media_mode"));}
  static String domains(String type){return type.equals("default_switch")?"light|switch|input_boolean|fan":type.equals("light_brightness")?"light":type.equals("action")?"scene|script|automation|button|input_button":type.equals("media")?"media_player":type.equals("sensor")||type.equals("presence")||type.equals("door_window")?"sensor|binary_sensor":"";}
+ static boolean selectableEntity(String entity){
+  for(String type:TYPES){String allowed=domains(type);if(!allowed.isEmpty()&&entity.matches("("+allowed+")\\.[a-z0-9_]+"))return true;}
+  return false;
+ }
  static Map<String,Object> options(Map<String,Object> tile){return tile.get("options")==null?Collections.emptyMap():object(tile.get("options"));}
  static void validateOptions(String type,Map<String,Object> tile){
   Map<String,Object> options=options(tile);

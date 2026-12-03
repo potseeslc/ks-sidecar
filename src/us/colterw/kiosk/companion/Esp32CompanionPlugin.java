@@ -93,7 +93,7 @@ public final class Esp32CompanionPlugin implements KioskPlugin {
             if(data instanceof List)for(Object raw:(List<?>)data){
                 if(!(raw instanceof Map))continue;Map<?,?> state=(Map<?,?>)raw;
                 String id=String.valueOf(state.get("entity_id"));
-                if(!id.matches("(light|switch|scene|script|sensor|binary_sensor|media_player)\\.[a-z0-9_]+"))continue;
+                if(!EditorLayout.selectableEntity(id))continue;
                 Object attrs=state.get("attributes");Object name=attrs instanceof Map?((Map<?,?>)attrs).get("friendly_name"):null;
                 Map<String,Object> choice=new LinkedHashMap<>();choice.put("entity_id",id);choice.put("name",name instanceof String?name:id);choices.add(choice);
             }
