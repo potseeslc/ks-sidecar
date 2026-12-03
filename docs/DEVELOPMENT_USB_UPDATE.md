@@ -1,5 +1,13 @@
 # Development USB updates (Guition ESP32-S3-4848S040 only)
 
+> Current status (2026-12-02): this document includes historical foundation-stage
+> notes below. The tester now supports paired room controls, voice, music, the
+> visual editor and signed development OTA with rollback. These do not establish
+> public-release readiness. Follow [the release checklist](RELEASE_CHECKLIST.md) for current gates;
+> USB remains the recovery path. Do not interpret older “no OTA” or “menus pending”
+> statements as the current tester feature list.
+
+
 The current standalone firmware has no OTA updater. Do not use this procedure on
 another board or treat it as the finished public installation flow.
 

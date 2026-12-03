@@ -1,5 +1,13 @@
 # Standalone firmware foundation
 
+> Current status (2026-12-02): this document includes historical foundation-stage
+> notes below. The tester now supports paired room controls, voice, music, the
+> visual editor and signed development OTA with rollback. These do not establish
+> public-release readiness. Follow [the release checklist](../docs/RELEASE_CHECKLIST.md) for current gates;
+> USB remains the recovery path. Older “no OTA” or “menus pending” statements
+> describe earlier builds, not the current tester.
+
+
 `guition-480.yaml` is the new KS Sidecar display foundation for the Guition
 ESP32-S3-4848S040 only. It does not load the ESPControl application, dashboard
 editor, HA connection, artwork engine or automatic stock updater.
