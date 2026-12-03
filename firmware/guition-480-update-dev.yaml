@@ -1,0 +1,28 @@
+# DEVELOPMENT ONLY. Never flash the unsigned build output.
+# Requires a signed initial application and a compatible rollback bootloader.
+packages:
+  board: !include guition-480.yaml
+esphome:
+  build_path: .esphome/build/sidecar-update-dev
+  project:
+    version: 0.2.0
+esp32:
+  framework:
+    advanced:
+      enable_ota_rollback: true
+      signed_ota_verification:
+        signing_scheme: rsa3072
+external_components:
+  - source: components
+    components: [sidecar_update]
+ota:
+  - platform: sidecar_update
+    id: native_update
+    runtime: panel_runtime
+    safe_mode: update_safe_mode
+safe_mode:
+  id: update_safe_mode
+  boot_is_good_after: 10min
+  boot_is_good_on_shutdown: false
+# Authenticated receiver and pending-image health gating are implemented.
+# Host upload, signed bootstrap and hardware recovery testing remain unfinished.

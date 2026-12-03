@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "scope": "Current configured font inputs and staged notice correspondence; not proof of final linked glyphs or complete license clearance",
+  "firmware_elf_sha256": "f1f99f5aa01d17427dc5c4053383ff5fd68b8be101fee24995484c614f6fb23e",
+  "notice_bundle_sha256": "b68fca3b1340dfb93e5b224f262f4c221f3ec06117ebeb5c923a14f9921428a7",
+  "inputs": [
+    {
+      "input": "firmware/assets/fonts/Roboto-Light.ttf",
+      "sha256": "396e242e054f351378358eca1302b6a1a34c8fc59a3d848c49deb49dc4a4ef87",
+      "notice": {
+        "component": "sidecar",
+        "source_relative_path": "assets/fonts/roboto-LICENSE.txt",
+        "sha256": "ee94f8704aa81e9a3bf4271e8320e99d975a3ee08ea45a088b494b918476ec12",
+        "archive_path": "sidecar/assets/fonts/roboto-LICENSE.txt"
+      },
+      "upstream": {
+        "font_url": "https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuaabWmT.ttf",
+        "discovery_url": "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400",
+        "discovery_user_agent": "ESPHome",
+        "notice_url": "https://raw.githubusercontent.com/googlefonts/roboto-3-classic/91d5d3e5b81efa04a77925cc609fdcdd7ee663d1/OFL.txt",
+        "notice_commit": "91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
+        "upstream_notice_sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+        "verification": "Font byte-identical; bundled notice differs only by a removed trailing space on one line. Checked 2026-12-03. GitHub release ZIP static variants are not byte-identical to these fonts."
+      }
+    },
+    {
+      "input": "firmware/assets/fonts/Roboto-Regular.ttf",
+      "sha256": "dece7c71bbe61710787f0839c722c65e87355dd2eb4a823e6b5488121ff81e4b",
+      "notice": {
+        "component": "sidecar",
+        "source_relative_path": "assets/fonts/roboto-LICENSE.txt",
+        "sha256": "ee94f8704aa81e9a3bf4271e8320e99d975a3ee08ea45a088b494b918476ec12",
+        "archive_path": "sidecar/assets/fonts/roboto-LICENSE.txt"
+      },
+      "upstream": {
+        "font_url": "https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf",
+        "discovery_url": "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400",
+        "discovery_user_agent": "ESPHome",
+        "notice_url": "https://raw.githubusercontent.com/googlefonts/roboto-3-classic/91d5d3e5b81efa04a77925cc609fdcdd7ee663d1/OFL.txt",
+        "notice_commit": "91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
+        "upstream_notice_sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+        "verification": "Font byte-identical; bundled notice differs only by a removed trailing space on one line. Checked 2026-12-03. GitHub release ZIP static variants are not byte-identical to these fonts."
+      }
+    },
+    {
+      "input": "firmware/assets/fonts/materialdesignicons-webfont-7.4.47.ttf",
+      "sha256": "61e8aba5a4e981fe22cf7c8e8bcdbea00476e75c62c37f01bf7ee33361d68428",
+      "notice": {
+        "component": "sidecar",
+        "source_relative_path": "assets/fonts/materialdesignicons-LICENSE.txt",
+        "sha256": "3bae6305bcaa6d10219b999f65c342034c2d40b1c0e8567fa08605e73ccba829",
+        "archive_path": "sidecar/assets/fonts/materialdesignicons-LICENSE.txt"
+      },
+      "upstream": {
+        "repository": "https://github.com/Templarian/MaterialDesign-Webfont",
+        "tag": "v7.4.47",
+        "tag_object": "2ab19fe83a92eae7432b0facb04ba65d663edd05",
+        "commit": "57b567a448bd579892174cd47c47f9e187ea56c6",
+        "font_path": "fonts/materialdesignicons-webfont.ttf",
+        "notice_path": "LICENSE",
+        "verification": "Both font and accompanying notice byte-identical to raw files at this commit; checked 2026-12-03"
+      }
+    },
+    {
+      "input": "lvgl/src/font/lv_font_montserrat_16.c",
+      "sha256": "3ea1e2181304d5f09d96053045f52445bfdf8e494028358862707757d37eed09",
+      "embedded_sources": [
+        "Montserrat-Medium.ttf",
+        "FontAwesome5-Solid+Brands+Regular.woff"
+      ],
+      "notices": [
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/FontAwesome5/LICENSE.txt",
+          "sha256": "de784a808496d49f5f80dd9d1d6e9a51cff712cfbc339e7c25155631ae3cdb5d",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/FontAwesome5/LICENSE.txt"
+        },
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/FontAwesome/LICENSE.txt",
+          "sha256": "9b914eae88817d63b576eab5aafde7068c7a1abae125d7cdfb034f1da43a9afc",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/FontAwesome/LICENSE.txt"
+        },
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/Montserrat/OFL.txt",
+          "sha256": "41f82bb4d24b304f30f7136bc47abdd083782e4265c984160f5649d1e78ea49c",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/Montserrat/OFL.txt"
+        }
+      ]
+    },
+    {
+      "input": "lvgl/src/font/lv_font_montserrat_20.c",
+      "sha256": "82c45ed58a33fe338337b95071e5e1a6631930e6c0aa7cd321af2308549c11e1",
+      "embedded_sources": [
+        "Montserrat-Medium.ttf",
+        "FontAwesome5-Solid+Brands+Regular.woff"
+      ],
+      "notices": [
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/FontAwesome5/LICENSE.txt",
+          "sha256": "de784a808496d49f5f80dd9d1d6e9a51cff712cfbc339e7c25155631ae3cdb5d",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/FontAwesome5/LICENSE.txt"
+        },
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/FontAwesome/LICENSE.txt",
+          "sha256": "9b914eae88817d63b576eab5aafde7068c7a1abae125d7cdfb034f1da43a9afc",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/FontAwesome/LICENSE.txt"
+        },
+        {
+          "component": "component-64-lvgl__lvgl",
+          "source_relative_path": "scripts/generators/built_in_font/font_license/Montserrat/OFL.txt",
+          "sha256": "41f82bb4d24b304f30f7136bc47abdd083782e4265c984160f5649d1e78ea49c",
+          "archive_path": "component-64-lvgl__lvgl/scripts/generators/built_in_font/font_license/Montserrat/OFL.txt"
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Roboto embedded name records identify version 3.015; 2026. Exact Google Fonts TTF URLs and corresponding notice commit are recorded per input. MDI internally reports Version 1.0 but was verified against upstream v7.4.47 files.",
+    "Generated-font byte equivalence to final firmware and final-release input pinning remain to verify.",
+    "LVGL source opts identify both Montserrat and Font Awesome; individual retained glyph analysis was not performed."
+  ]
+}

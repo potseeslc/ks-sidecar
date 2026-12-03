@@ -30,7 +30,17 @@ esp32:
       CONFIG_SPIRAM_RODATA: "y"
 external_components:
   - source: components
-    components: [sidecar_identity, sidecar_server]
+    components: [sidecar_identity, sidecar_server, sidecar_display, sidecar_runtime]
+sidecar_runtime:
+  id: panel_runtime
+  server: panel_server
+  display: panel_display
+sidecar_display:
+  id: panel_display
+  body_font: sidecar_body
+  icon_font: sidecar_icons
+  value_font: sidecar_values
+  small_font: sidecar_small
 sidecar_identity:
   id: panel_identity
 sidecar_server:
@@ -41,25 +51,29 @@ psram:
   speed: 80MHz
 logger:
   level: WARN
+  hardware_uart: UART0
 wifi:
   # Stable ESPHome saved Wi-Fi preferences; never embed household credentials.
   ap:
     ssid: KS Sidecar Setup
 improv_serial:
+mdns:
+  services:
+    - service: _ks-sidecar
+      protocol: _tcp
+      port: 8443
+      txt:
+        product: ks-sidecar
+        board: guition-esp32-s3-4848s040
+        protocol: "1"
+        width: "480"
+        height: "480"
 # No anonymous OTA or remote control endpoint in this foundation image.
 # Secure pairing/OTA must land before distributing this as installable beta.
 time:
   - platform: sntp
     id: clock_time
     timezone: UTC
-    on_time:
-      - seconds: 0
-        then:
-          - lvgl.label.update:
-              id: clock_label
-              text: !lambda |-
-                auto t = id(clock_time).now();
-                return t.is_valid() ? t.strftime("%H:%M") : "--:--";
 output:
   - platform: ledc
     pin: GPIO38
@@ -102,6 +116,42 @@ touchscreen:
     x_max: 480
     y_min: 0
     y_max: 480
+font:
+  - file: "assets/fonts/Roboto-Regular.ttf"
+    id: sidecar_body
+    size: 22
+    bpp: 4
+  - file: "assets/fonts/Roboto-Regular.ttf"
+    id: sidecar_small
+    size: 18
+    bpp: 4
+  - file: "assets/fonts/Roboto-Light.ttf"
+    id: sidecar_values
+    size: 44
+    bpp: 4
+    glyphs: "0123456789.-°/%"
+  - file: "assets/fonts/Roboto-Light.ttf"
+    id: sidecar_clock
+    size: 120
+    bpp: 2
+    glyphs: "0123456789:-APM "
+  - file: "assets/fonts/materialdesignicons-webfont-7.4.47.ttf"
+    id: sidecar_icons
+    size: 44
+    bpp: 4
+    glyphs:
+      - "\U000F0335"
+      - "\U000F050F"
+      - "\U000F058E"
+      - "\U000F0D91"
+      - "\U000F042B"
+      - "\U000F05B9"
+      - "\U000F075A"
+      - "\U000F024B"
+      - "\U000F0493"
+      - "\U000F0141"
+      - "\U000F040A"
+      - "\U000F03E4"
 lvgl:
   id: ui
   setup_priority: 230
@@ -109,24 +159,157 @@ lvgl:
   touchscreens: touch
   buffer_size: 12%
   rotation: 0
-  bg_color: 0x141319
+  bg_color: 0x000000
   text_color: 0xF5F3EF
   text_font: montserrat_20
   pages:
     - id: home_page
       widgets:
+        - button:
+            width: 480
+            height: 480
+            x: 0
+            y: 0
+            bg_color: 0x000000
+            bg_opa: COVER
+            radius: 0
+            border_width: 0
+            shadow_width: 0
+            on_short_click:
+              - lambda: id(panel_display).open_home();
+            on_long_press:
+              - lambda: id(panel_display).begin_manage();
+              - lambda: id(panel_server).open_pairing();
+              - lvgl.page.show: pairing_page
+            widgets:
+              - label:
+                  id: clock_label
+                  text: "--:--"
+                  align: CENTER
+                  text_font: sidecar_clock
+              - label:
+                  id: home_status
+                  text: ""
+                  hidden: true
+    - id: pairing_page
+      widgets:
         - label:
-            text: KS SIDECAR
-            x: 28
-            y: 28
+            text: PAIR YOUR KIOSK
+            x: 24
+            y: 20
         - label:
-            id: clock_label
-            text: "--:--"
+            id: pairing_status
+            text: Preparing identity...
+            x: 24
+            y: 65
+            width: 432
+            text_font: montserrat_16
+        - button:
+            x: 24
+            y: 340
+            width: 204
+            height: 48
+            on_click:
+              - lambda: id(panel_server).approve_pairing();
+            widgets:
+              - label:
+                  text: Approve
+                  align: CENTER
+        - button:
+            x: 252
+            y: 340
+            width: 204
+            height: 48
+            on_click:
+              - lambda: id(panel_server).cancel_pairing();
+              - lvgl.page.show: home_page
+            widgets:
+              - label:
+                  text: Cancel
+                  align: CENTER
+        - button:
+            x: 24
+            y: 408
+            width: 204
+            height: 48
+            on_click:
+              - lvgl.page.show: home_page
+            widgets:
+              - label:
+                  text: Back
+                  align: CENTER
+        - button:
+            x: 252
+            y: 408
+            width: 204
+            height: 48
+            on_click:
+              - lvgl.page.show: forget_page
+            widgets:
+              - label:
+                  text: Forget host
+                  align: CENTER
+    - id: forget_page
+      widgets:
+        - label:
+            text: "Forget the paired host?\nWi-Fi stays connected."
             align: CENTER
-            text_font: montserrat_48
-        - label:
-            text: "Waiting for your Kiosk Satellite\nSecure pairing is in development"
-            align: BOTTOM_MID
-            y: -35
+            y: -50
             text_align: CENTER
-            text_color: 0xB9B5C4
+        - button:
+            x: 24
+            y: 330
+            width: 204
+            height: 60
+            on_click:
+              - lambda: |-
+                  if (id(panel_runtime).forget_menu()) id(panel_server).forget_pairing();
+              - lambda: id(panel_server).open_pairing();
+              - lvgl.page.show: pairing_page
+            widgets:
+              - label:
+                  text: Forget
+                  align: CENTER
+        - button:
+            x: 252
+            y: 330
+            width: 204
+            height: 60
+            on_click:
+              - lvgl.page.show: pairing_page
+            widgets:
+              - label:
+                  text: Keep host
+                  align: CENTER
+interval:
+  - interval: 1s
+    then:
+      - lvgl.label.update:
+          id: clock_label
+          text: !lambda |-
+            auto t = id(clock_time).utcnow();
+            return id(panel_runtime).clock_text(t.is_valid() ? t.timestamp : 0);
+      - lambda: |-
+          auto t = id(clock_time).utcnow();
+          auto percent = id(panel_runtime).backlight_percent(t.is_valid() ? t.timestamp : 0);
+          static unsigned previous = 0;
+          if (percent != previous) {
+            previous = percent;
+            auto call = id(backlight).turn_on();
+            call.set_brightness(percent / 100.0f);
+            call.perform();
+          }
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            lambda: return id(panel_display).take_manage();
+          then:
+            - lambda: id(panel_server).open_pairing();
+            - lvgl.page.show: pairing_page
+      - lvgl.label.update:
+          id: home_status
+          text: !lambda return id(panel_runtime).status_text();
+      - lvgl.label.update:
+          id: pairing_status
+          text: !lambda return id(panel_server).pairing_text();

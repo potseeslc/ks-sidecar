@@ -37,6 +37,10 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Validate visual editor before release packaging
+        run: |
+          node --check editor/app.mjs
+          node --test tests/editor/*.test.mjs
       - run: python3 tools/build.py --android-platform 35
       - run: python3 tools/test.py
       - name: Test reference bridge
