@@ -12,6 +12,15 @@
         "source_relative_path": "assets/fonts/roboto-LICENSE.txt",
         "sha256": "ee94f8704aa81e9a3bf4271e8320e99d975a3ee08ea45a088b494b918476ec12",
         "archive_path": "sidecar/assets/fonts/roboto-LICENSE.txt"
+      },
+      "upstream": {
+        "font_url": "https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWuaabWmT.ttf",
+        "discovery_url": "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400",
+        "discovery_user_agent": "ESPHome",
+        "notice_url": "https://raw.githubusercontent.com/googlefonts/roboto-3-classic/91d5d3e5b81efa04a77925cc609fdcdd7ee663d1/OFL.txt",
+        "notice_commit": "91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
+        "upstream_notice_sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+        "verification": "Font byte-identical; bundled notice differs only by a removed trailing space on one line. Checked 2026-12-03. GitHub release ZIP static variants are not byte-identical to these fonts."
       }
     },
     {
@@ -22,6 +31,15 @@
         "source_relative_path": "assets/fonts/roboto-LICENSE.txt",
         "sha256": "ee94f8704aa81e9a3bf4271e8320e99d975a3ee08ea45a088b494b918476ec12",
         "archive_path": "sidecar/assets/fonts/roboto-LICENSE.txt"
+      },
+      "upstream": {
+        "font_url": "https://fonts.gstatic.com/s/roboto/v51/KFOMCnqEu92Fr1ME7kSn66aGLdTylUAMQXC89YmC2DPNWubEbWmT.ttf",
+        "discovery_url": "https://fonts.googleapis.com/css2?family=Roboto:wght@300;400",
+        "discovery_user_agent": "ESPHome",
+        "notice_url": "https://raw.githubusercontent.com/googlefonts/roboto-3-classic/91d5d3e5b81efa04a77925cc609fdcdd7ee663d1/OFL.txt",
+        "notice_commit": "91d5d3e5b81efa04a77925cc609fdcdd7ee663d1",
+        "upstream_notice_sha256": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+        "verification": "Font byte-identical; bundled notice differs only by a removed trailing space on one line. Checked 2026-12-03. GitHub release ZIP static variants are not byte-identical to these fonts."
       }
     },
     {
@@ -101,7 +119,7 @@
     }
   ],
   "limitations": [
-    "Roboto embedded name records identify Roboto Project Authors, version 3.015; 2026 and openfontlicense.org. MDI internally reports Version 1.0, but its source version is independently verified by exact upstream commit/file comparison below.",
+    "Roboto embedded name records identify version 3.015; 2026. Exact Google Fonts TTF URLs and corresponding notice commit are recorded per input. MDI internally reports Version 1.0 but was verified against upstream v7.4.47 files.",
     "Generated-font byte equivalence to final firmware and final-release input pinning remain to verify.",
     "LVGL source opts identify both Montserrat and Font Awesome; individual retained glyph analysis was not performed."
   ]
