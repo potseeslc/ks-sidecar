@@ -194,3 +194,40 @@ connected panel. The retained last reason was `Panel disconnected; reconnecting`
 This verifies that diagnostics survive recovery, but does not establish connection
 stability or the cause. Investigate these resets before treating alpha.35 as a
 validated release candidate. Stable publication and community submission remain open.
+
+
+## Alpha.36 draft package verification — December 5
+
+The plugin now classifies disconnects with fixed enum values (remote/local close,
+socket timeout, TLS/I/O/transport error, binary frame or server ping). Raw error
+messages and close-reason payloads are excluded. Build and regression evidence:
+[run 47535241313](https://github.com/potseeslc/ks-sidecar/actions/runs/47535241313),
+all three jobs passed. The tester runs alpha.36 and reconnected with its exact
+pre-update editor layout; subsequent checks reported no reset in this instance.
+This is a short post-install observation, not another endurance run.
+
+The first release-packaging attempt failed with Maven HTTP 429. Commit `926c91c`
+adds the same dependency cache used by CI; every cached JAR is still checked
+against its pinned SHA-256. Four dependency tests passed. The replacement
+[release run 47535702103](https://github.com/potseeslc/ks-sidecar/actions/runs/47535702103)
+succeeded. Draft `v0.2.0-alpha.36` targets
+`926c91ccd12099bef04e45553f29be24cd66e87b` and remains unpublished.
+
+All three draft assets were uploaded by `github-actions[bot]`: plugin ZIP,
+checksum and manifest. The downloaded ZIP hash is
+`1f371003c906cd117cf2a05ce1a14dc9174e6df73ec3bfdd7bb11d7854578084`;
+it matches its checksum and is byte-for-byte identical to the installed CI
+artifact from `fec25a1`. The external manifest equals the packaged manifest.
+This validates draft packaging, not the host's stable repository-install flow.
+
+### Scope audit
+
+Direct paired transport, plugin-managed menus, voice/music display, optional
+screensavers, signed development updates and documented setup have implementation
+and test evidence. The user's later six-or-nine-slot visual editor request
+supersedes the original six-tile/settings-only proposal; those options remain in
+scope. Current evidence does not close clean browser installation/physical pairing,
+real interrupted-power recovery, every physical rendering/touch case, production
+signing custody, final firmware binary license/provenance or community submission.
+The historical first-release scope includes those distribution/recovery gates;
+they must not be silently removed to declare this beta complete.
