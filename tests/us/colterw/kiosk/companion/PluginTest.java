@@ -21,6 +21,39 @@ public final class PluginTest {
         public void haCall(Map<String,Object> message,CommandCallback cb) { calls.add(message); callback=cb; }
     }
     public static void main(String[] args) throws Exception {
+        SidecarStateSubscriptionTest.run();
+        EditorLayoutTest.run();
+        StageOneControlsTest.run();
+        PagePresetTest.run();
+        DiscoveryRecordsTest.run();
+        DiscoverySetupTest.run();
+        SidecarClockTest.run();
+        SidecarTransportTest.run();
+        FirmwareUploadTest.run();
+        FirmwareReleaseTest.run();
+        FirmwareSourceTest.run();
+        FirmwareSetupTest.run();
+        FirmwareTransportTest.run();
+        SidecarExecutorTest.run();
+        ArtworkSourceTest.run();
+        ArtworkRasterTest.run();
+        ArtworkFramesTest.run();
+        ArtworkWorkerTest.run();
+        check(!PanelConnection.validCredential("short"),"short bearer rejected");
+        check(!PanelConnection.validCredential(new String(new char[64]).replace('\0','A')),"noncanonical bearer rejected");
+        final int[] transportClosed={0};
+        PanelConnection transport=new PanelConnection(new PanelConnection.Listener(){
+            public void opened(){throw new AssertionError("closed transport opened");}
+            public void message(String text){throw new AssertionError("closed transport delivered data");}
+            public void closed(){transportClosed[0]++;}
+        });
+        check(!transport.send("{}"),"no queue before connect");
+        transport.close();transport.close();
+        check(transportClosed[0]==1,"transport close is idempotent");
+        String hex=new String(new char[64]).replace('\0','a');
+        try{transport.connect("192.168.1.2",hex,hex);throw new AssertionError("closed transport reconnected");}
+        catch(java.io.IOException expected){}
+
         SidecarMenu menu=SidecarMenu.parse(Arrays.asList(m("title","Test", "tiles",
             Arrays.asList(m("label","Lamp","entity","light.test")))));
         check("light.test".equals(menu.entityFor("p0t0")),"host retains binding");
@@ -89,6 +122,23 @@ public final class PluginTest {
         check(c.phase.equals("hidden") && c.answer.isEmpty(),"late text cannot reopen screen");
         c.event("ks.voice.state",m("state","listening"),60);
         check(c.command.isEmpty(),"new turn clears old text");
+        c.event("ks.voice.overlay",m("overlay","hidden"),70);
+        c.event("ks.voice.state",m("state","responding"),71);
+        check(c.phase.equals("hidden"),"late responding cannot reopen dismissed overlay");
+        for(String overlay:Arrays.asList("full","docked")) {
+            c.event("ks.voice.overlay",m("overlay",overlay),80);
+            String previewTurn=c.turn;
+            check(c.phase.equals("speaking")&&c.command.isEmpty()&&c.answer.isEmpty(),"idle overlay starts empty");
+            c.event("ks.voice.state",m("state","idle"),81);
+            c.event("ks.voice.text",m("answer","Announcement","announcement",true),82);
+            check(c.phase.equals("announcement")&&c.answer.equals("Announcement"),"idle announcement text displayed");
+            c.event("ks.voice.overlay",m("overlay",overlay),83);
+            check(c.turn.equals(previewTurn)&&c.answer.equals("Announcement"),"repeated visible event preserves turn");
+            c.event("ks.voice.overlay",m("overlay","hidden"),84);
+            check(c.answer.isEmpty(),"dismiss announcement clears text");
+        }
+        c.event("ks.voice.overlay",m("overlay","unknown"),90);
+        check(c.phase.equals("hidden"),"unknown overlay cannot open screen");
         String emoji = new String(Character.toChars(0x1f600));
         check(Conversation.text(emoji+emoji,1).equals(emoji),"unicode bounds");
         check(Esp32CompanionPlugin.service("switch.turn_on","_companion_view").isEmpty(),"restrict services");

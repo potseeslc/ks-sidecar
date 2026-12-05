@@ -2,14 +2,14 @@
   "schemaVersion": 1,
   "id": "esp32-companion",
   "name": "KS Sidecar",
-  "version": "0.2.0-alpha.3",
+  "version": "0.2.0-alpha.36",
   "apiVersion": 1,
   "minAndroidSdk": 24,
   "minAppVersion": "2026.11.37",
   "entryClass": "us.colterw.kiosk.companion.Esp32CompanionPlugin",
   "description": "Experimental ESP32 companion screen for Kiosk Satellite. Sidecar foundations with the existing ESPControl voice transport retained during development.",
   "author": "ESP32 Companion contributors",
-  "license": "Apache-2.0",
+  "license": "Apache-2.0 AND PolyForm-Noncommercial-1.0.0",
   "headless": true,
   "capabilities": [
     "host.read",
@@ -18,49 +18,241 @@
   ],
   "settings": [
     {
+      "key": "editorEnabled",
+      "type": "boolean",
+      "title": "Enable visual editor",
+      "default": false,
+      "group": "Visual editor",
+      "description": "Local editor on this Dot at port 2325. Uses your existing Kiosk Remote Admin password. LAN access only."
+    },
+    {
+      "key": "editorAddress",
+      "type": "string",
+      "title": "Visual editor address (copy into browser)",
+      "default": "",
+      "group": "Visual editor",
+      "description": "Use http:// followed by this Dot\u2019s IP address and :2325/ . This field is a bookmark only; it does not change the listener."
+    },
+    {
+      "key": "hasLayout",
+      "type": "boolean",
+      "title": "Use visual editor layout",
+      "default": false,
+      "description": "Disable to return to the legacy room pages.",
+      "group": "Visual editor"
+    },
+    {
+      "key": "layoutHome",
+      "type": "string",
+      "title": "Home page",
+      "default": "",
+      "group": "Visual editor"
+    },
+    {
+      "key": "layoutMode",
+      "type": "string",
+      "title": "Screensaver mode",
+      "default": "clock_music",
+      "group": "Visual editor"
+    },
+    {
+      "key": "layoutTimeout",
+      "type": "number",
+      "title": "Idle timeout (seconds)",
+      "default": 60,
+      "min": 10,
+      "max": 3600,
+      "group": "Visual editor"
+    },
+    {
+      "key": "layoutPages",
+      "type": "list",
+      "title": "Saved editor pages",
+      "maxItems": 3,
+      "default": [],
+      "description": "Managed by the visual editor. Use its copyable address above to edit visually.",
+      "fields": [
+        {
+          "key": "id",
+          "type": "string",
+          "title": "Page ID",
+          "default": ""
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "title": "Page name",
+          "default": ""
+        },
+        {
+          "key": "grid",
+          "type": "number",
+          "title": "Grid slots",
+          "default": 9,
+          "min": 6,
+          "max": 9
+        },
+        {
+          "key": "tiles",
+          "type": "list",
+          "title": "Tiles",
+          "maxItems": 9,
+          "default": [],
+          "fields": [
+            {
+              "key": "type",
+              "type": "string",
+              "title": "Tile type",
+              "default": "empty"
+            },
+            {
+              "key": "label",
+              "type": "string",
+              "title": "Label",
+              "default": ""
+            },
+            {
+              "key": "entity",
+              "type": "string",
+              "title": "Entity",
+              "default": ""
+            },
+            {
+              "key": "target",
+              "type": "string",
+              "title": "Submenu target",
+              "default": ""
+            },
+            {
+              "key": "icon",
+              "type": "string",
+              "title": "Icon",
+              "default": ""
+            },
+            {
+              "key": "color",
+              "type": "string",
+              "title": "Tile color",
+              "default": ""
+            },
+            {
+              "key": "activeColor",
+              "type": "string",
+              "title": "Active color",
+              "default": ""
+            },
+            {
+              "key": "mediaMode",
+              "type": "string",
+              "title": "Media view",
+              "default": ""
+            },
+            {
+              "key": "optionsJson",
+              "type": "string",
+              "title": "Tile options",
+              "default": ""
+            }
+          ]
+        }
+      ],
+      "group": "Visual editor"
+    },
+    {
+      "key": "directMode",
+      "type": "boolean",
+      "title": "Use standalone Sidecar",
+      "default": true,
+      "description": "Use the paired standalone TLS connection for voice, room controls, music and clock. Disable dry run after pairing and save settings to connect.",
+      "group": "Connection"
+    },
+    {
       "key": "viewService",
       "type": "string",
       "title": "ESPHome view action",
       "default": "",
-      "description": "Service name without esphome., ending in _companion_view."
+      "description": "Service name without esphome., ending in _companion_view.",
+      "group": "Legacy ESPControl",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": false
+      }
     },
     {
       "key": "levelService",
       "type": "string",
       "title": "ESPHome level action",
       "default": "",
-      "description": "Service name without esphome., ending in _companion_level."
+      "description": "Service name without esphome., ending in _companion_level.",
+      "group": "Legacy ESPControl",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": false
+      }
     },
     {
       "key": "dryRun",
       "type": "boolean",
-      "title": "Dry run (no panel writes)",
-      "default": true
+      "title": "Preview only (no live screen updates)",
+      "default": true,
+      "group": "Connection",
+      "description": "Turn this off after pairing to send voice, room controls, music and clock to the panel."
     },
     {
       "key": "levels",
       "type": "boolean",
-      "title": "Forward speech-reactive level",
-      "default": true
+      "title": "Animate the voice activity bar",
+      "default": true,
+      "group": "Voice"
+    },
+    {
+      "key": "discoveredPanel",
+      "type": "string",
+      "title": "Discovered panel",
+      "choices": "plugin",
+      "default": "",
+      "description": "Run Find nearby panels, select one, and save settings. Discovery does not authorize or change pairing.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "key": "panelAddress",
       "type": "string",
-      "title": "Panel IPv4 address (development probe)",
+      "title": "Panel IPv4 address",
       "default": "",
-      "description": "Private LAN address. Probe reads capabilities only; it does not pair or control the panel."
+      "description": "Manual private IPv4 override. Leave empty to use the explicitly selected discovered panel. Pairing still requires fingerprint verification and physical approval.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "key": "musicPlayer",
+      "type": "entity",
+      "title": "Now playing media player",
+      "default": "",
+      "description": "Choose the room\u2019s Home Assistant media player. Track information and artwork take over the idle screen; voice and touch retain priority.",
+      "group": "Music",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
     },
     {
       "key": "pages",
       "type": "list",
-      "title": "Sidecar pages (in development)",
+      "title": "Room pages",
       "maxItems": 3,
       "default": [],
       "addTitle": "Add page",
       "row": {
         "title": "title"
       },
-      "description": "Saved menu configuration for the new Sidecar renderer. The legacy ESPControl grid is not changed yet.",
+      "description": "Add up to three pages, each with six tiles. Choose devices by name, give each a short friendly label, and reorder tiles here. Changes appear without reflashing.",
       "fields": [
         {
           "key": "title",
@@ -90,12 +282,236 @@
             {
               "key": "entity",
               "type": "entity",
-              "title": "Home Assistant entity",
-              "required": true
+              "title": "Device or scene",
+              "required": true,
+              "description": "Lights and switches toggle; dimmable lights open brightness controls. Scenes and scripts run on tap. Sensors show readings; media players open the selected music view."
             }
           ]
         }
-      ]
+      ],
+      "group": "Room controls",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "key": "showPresetBuilder",
+      "type": "boolean",
+      "title": "Add a page from a preset",
+      "default": false,
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetKind",
+      "type": "select",
+      "title": "Page preset",
+      "options": [
+        "Room overview",
+        "Lights and scenes"
+      ],
+      "default": "Room overview",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetTitle",
+      "type": "string",
+      "title": "New page name",
+      "default": "",
+      "description": "Leave empty to use the preset name. Existing pages are kept.",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetLights",
+      "type": "entity",
+      "title": "Lights or switch",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "notEmpty": true
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetTemperature",
+      "type": "entity",
+      "title": "Temperature sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetHumidity",
+      "type": "entity",
+      "title": "Humidity sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetPresence",
+      "type": "entity",
+      "title": "Presence sensor",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetMedia",
+      "type": "entity",
+      "title": "Media player status",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Room overview"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetSceneOne",
+      "type": "entity",
+      "title": "First scene or script",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Lights and scenes"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "presetSceneTwo",
+      "type": "entity",
+      "title": "Second scene or script",
+      "default": "",
+      "description": "Optional. Unselected devices are left out of the new page.",
+      "visibleWhen": {
+        "key": "presetKind",
+        "equals": "Lights and scenes"
+      },
+      "group": "Room controls"
+    },
+    {
+      "key": "showPairingDetails",
+      "type": "boolean",
+      "title": "Show pairing details",
+      "default": false,
+      "group": "Advanced",
+      "description": "For troubleshooting only. Pairing fills these values automatically; changing them can disconnect the panel."
+    },
+    {
+      "key": "panelPin",
+      "type": "string",
+      "title": "Paired certificate fingerprint",
+      "default": "",
+      "description": "Set by guided pairing. Changing it breaks panel identity verification.",
+      "group": "Advanced",
+      "visibleWhen": {
+        "key": "showPairingDetails",
+        "equals": true
+      }
+    },
+    {
+      "key": "panelCredential",
+      "type": "secret",
+      "title": "Panel pairing credential",
+      "default": "",
+      "description": "Stored by guided pairing. Do not copy or share.",
+      "group": "Advanced",
+      "visibleWhen": {
+        "key": "showPairingDetails",
+        "equals": true
+      }
+    },
+    {
+      "key": "timeZone",
+      "type": "string",
+      "title": "Time zone",
+      "default": "",
+      "description": "IANA name, such as America/Denver. Empty uses the Kiosk host time zone.",
+      "group": "Clock and display"
+    },
+    {
+      "key": "clock24h",
+      "type": "boolean",
+      "title": "24-hour clock",
+      "default": false,
+      "group": "Clock and display"
+    },
+    {
+      "key": "screenBrightness",
+      "type": "number",
+      "title": "Screen brightness",
+      "default": 100,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightEnabled",
+      "type": "boolean",
+      "title": "Night brightness schedule",
+      "default": false,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightBrightness",
+      "type": "number",
+      "title": "Night brightness",
+      "default": 10,
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightStart",
+      "type": "string",
+      "title": "Night begins (HH:mm)",
+      "default": "22:00",
+      "group": "Clock and display"
+    },
+    {
+      "key": "nightEnd",
+      "type": "string",
+      "title": "Night ends (HH:mm)",
+      "default": "06:00",
+      "group": "Clock and display"
+    },
+    {
+      "key": "firmwareVersion",
+      "type": "string",
+      "title": "Panel firmware release tag",
+      "default": "",
+      "group": "Panel updates (development)",
+      "description": "Published KS Sidecar tag, such as v0.2.0-beta.1. Requires a signed-update-capable panel; no signed public release is available yet."
     }
   ],
   "commands": [
@@ -110,6 +526,85 @@
     {
       "id": "probepanel",
       "title": "Check direct panel connection"
+    }
+  ],
+  "buttons": [
+    {
+      "id": "discoverPanels",
+      "title": "Find nearby panels",
+      "label": "Find panels",
+      "description": "Search the local network. Discovery does not authorize pairing; manual IPv4 entry remains available.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "id": "pairPanel",
+      "title": "Pair with panel",
+      "label": "Start pairing",
+      "description": "Tap Pair on the physical panel first. Compare its fingerprint before confirming.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "id": "finishPairing",
+      "title": "Finish approved pairing",
+      "label": "Finish pairing",
+      "description": "Compare the request code and approve on the panel, then finish here.",
+      "group": "Connection",
+      "visibleWhen": {
+        "key": "directMode",
+        "equals": true
+      }
+    },
+    {
+      "id": "updatePanel",
+      "title": "Update panel firmware",
+      "label": "Download and review",
+      "description": "Downloads the selected signed release, then asks before installation. Keep power connected. Cancel stops a partial transfer; once verification/commit begins, reboot and health checking continue. Requires initial signed USB installation.",
+      "group": "Panel updates (development)"
+    },
+    {
+      "id": "addPresetPage",
+      "title": "Review new room page",
+      "label": "Review and add",
+      "group": "Room controls",
+      "description": "Adds a page after confirmation. Existing pages and device states are unchanged.",
+      "visibleWhen": {
+        "key": "showPresetBuilder",
+        "equals": true
+      }
+    }
+  ],
+  "groups": [
+    {
+      "title": "Connection"
+    },
+    {
+      "title": "Room controls"
+    },
+    {
+      "title": "Music"
+    },
+    {
+      "title": "Voice"
+    },
+    {
+      "title": "Clock and display"
+    },
+    {
+      "title": "Panel updates (development)"
+    },
+    {
+      "title": "Advanced"
+    },
+    {
+      "title": "Legacy ESPControl"
     }
   ]
 }

@@ -10,3 +10,18 @@ stock Guition board model and LVGL; dependencies retain their own licenses.
 Sources: https://github.com/jtenniswood/espcontrol/tree/v2.16.1
 https://github.com/esphome/esphome/tree/2026.11.1
 https://github.com/lvgl/lvgl
+
+The compact 480x480 grid styling and interaction adaptation follows ESPControl
+revision dd159ce2df6b88bea33a3e7919df206762442ae6:
+- devices/guition-esp32-s3-4848s040/packages.yaml
+- devices/guition-esp32-s3-4848s040/device/fonts.yaml and device/lvgl.yaml
+- common/theme/button.yaml and common/device/button_widget.yaml
+- components/espcontrol/theme_palette.h
+Required Notice: Copyright (c) 2026 jtenniswood
+These adaptations retain the PolyForm Noncommercial terms in this directory.
+
+Material Design Icons 7.4.47 is bundled under assets/fonts with its original
+Pictogrammers notice. Roboto Regular and Light are pinned copies obtained through ESPHome from Google
+Fonts, with their embedded Roboto Project Authors attribution and SIL OFL1.1
+license from https://github.com/googlefonts/roboto-3-classic/blob/main/OFL.txt.
+The fonts and license are included under assets/fonts.

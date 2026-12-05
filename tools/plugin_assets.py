@@ -23,6 +23,12 @@ def asset_files(plugin: Path):
         if len(path) > 240 or any(part in ('.', '..') or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}', part) for part in path.split('/')):
             raise ValueError(f'Invalid asset path: {path}')
         result.append(('assets/' + path, file))
+    # Bundle the editor from its source directory; do not maintain duplicate copies.
+    for name in ('index.html','style.css','app.mjs','layout.mjs','catalog.json','LICENSE','NOTICE'):
+        file = plugin / 'editor' / name
+        if file.is_symlink() or not file.is_file():
+            raise ValueError('Missing or unsafe editor asset: ' + name)
+        result.append(('assets/editor/' + name, file))
     if len(result) + 3 > MAX_PACKAGE_FILES:
         raise ValueError('At most 512 package files are supported')
     return result

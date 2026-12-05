@@ -8,8 +8,11 @@ public final class SidecarMenu {
     public static final int MAX_PAGES=3, MAX_TILES=6;
     private final List<Map<String,Object>> pages;
     private final Map<String,String> entities;
+    private final boolean custom;
+    SidecarMenu(List<Map<String,Object>> p,Map<String,String> e,boolean custom){pages=Collections.unmodifiableList(p);entities=Collections.unmodifiableMap(e);this.custom=custom;}
+    boolean custom(){return custom;}
     private SidecarMenu(List<Map<String,Object>> p, Map<String,String> e) {
-        pages=Collections.unmodifiableList(p); entities=Collections.unmodifiableMap(e);
+        custom=false;pages=Collections.unmodifiableList(p); entities=Collections.unmodifiableMap(e);
     }
     public static SidecarMenu parse(Object input) {
         List<Map<String,Object>> pages=new ArrayList<>();Map<String,String> bindings=new LinkedHashMap<>();
@@ -42,7 +45,7 @@ public final class SidecarMenu {
         }
         return new SidecarMenu(pages,bindings);
     }
-    private static String label(Object x,String fallback){String s=Conversation.text(x,32).trim();return s.isEmpty()?fallback:s;}
+    private static String label(Object x,String fallback){String s=SidecarWire.clean(x,32).trim();return s.isEmpty()?fallback:s;}
     public List<Map<String,Object>> pages(){return pages;}
     public Map<String,String> bindings(){return entities;}
     public String entityFor(String tile){return entities.get(tile);}

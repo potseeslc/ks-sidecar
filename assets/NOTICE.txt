@@ -15,3 +15,7 @@ PolyForm Noncommercial 1.0.0; see panel/LICENSE and panel/NOTICE.
 This component is not covered by the root Apache-2.0 license.
 
 Kiosk Satellite SDK and tooling: Copyright (c) 2026 Xavier Larrea.
+
+dnsjava 3.6.3: https://github.com/dnsjava/dnsjava, BSD-3-Clause.
+License included in assets/licenses/dnsjava.txt. Used only as a DNS wire codec;
+Sidecar owns discovery sockets and does not use the library resolver services.
