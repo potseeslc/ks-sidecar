@@ -168,3 +168,29 @@ subsequently verified byte-for-byte against upstream v7.4.47 commit
 ### Reconnect diagnostics candidate — alpha.35
 
 The December 3 22:06 UTC sample showed the panel connection counter increase from 48 to 50 while the host process stayed unchanged and the panel was ready again. Five-minute samples cannot establish the outage duration or cause. The installed alpha.33 replaces its connection status after recovery. Alpha.35 retains a bounded, process-local transport-reset count plus the last fixed reason and elapsed seconds after reconnection. This includes failed connection attempts and intentional transfer cancellation; it is not an unexpected-disconnect counter or a root-cause diagnosis. It stores no exception messages, credentials, or household data, and resets when the plugin instance is replaced. A transport regression covers timeout, recovery, and duplicate/stale close callbacks. This candidate is not installed on the endurance pair.
+
+
+## December 5 endurance result and alpha.35 deployment
+
+The observer completed its 48-hour deadline at 2026-12-05T00:29:53Z with
+576 samples. Of those, 574 reported both panel-ready and state-feed active;
+two polls failed at 14:13 and 14:18 UTC on December 4. The host app PID changed
+from 818 to 825 across that gap. The panel connection-generation counter rose
+from its first measured 34 to 54. These are not 20 confirmed unexpected outages:
+connection generations include retries. Cause and exact downtime remain unknown.
+The user separately reported several days of use with zero observed issues on
+December 5. This is encouraging mixed-use evidence, not proof of uninterrupted
+connectivity or completion of the other physical/release gates.
+
+After that run, the CI-built alpha.35 ZIP from commit d5578f0 was installed using
+the host remote-admin plugin installer. Its SHA-256 was verified before upload:
+`9c94483b24f8995bd9d096727a2577b3c60015697d7e4924ad1f51922b7fa9a8`.
+Private pre-update state and layout backups were retained. The post-update host
+reported alpha.35 running and panel-ready, and the editor layout matched its
+pre-update JSON exactly. No panel firmware was flashed and bedroom was untouched.
+
+The first checks reported transport-reset count 2, then 3, with recovery to a
+connected panel. The retained last reason was `Panel disconnected; reconnecting`.
+This verifies that diagnostics survive recovery, but does not establish connection
+stability or the cause. Investigate these resets before treating alpha.35 as a
+validated release candidate. Stable publication and community submission remain open.
