@@ -120,9 +120,14 @@ final class SidecarTransportTest {
         recovered.listener.message(hello.replace(session,recoveredSession));
         check(direct.ready()&&direct.status().contains("transport resets 1; last: Panel connection timed out (1s ago)"));
         first.listener.closed();check(direct.ready()&&direct.status().contains("transport resets 1;"));
-        recovered.listener.closed();
-        check(!direct.ready()&&direct.status().contains("transport resets 2; last: Panel disconnected; reconnecting (0s ago)"));
+        recovered.listener.closed(PanelConnection.CloseKind.SOCKET_TIMEOUT);
+        check(!direct.ready()&&direct.status().contains("transport resets 2; last: Panel disconnected (SOCKET_TIMEOUT); reconnecting (0s ago)"));
         recovered.listener.closed();check(direct.status().contains("transport resets 2;"));
+        check(PanelConnection.classify(new java.net.SocketTimeoutException("secret"))==PanelConnection.CloseKind.SOCKET_TIMEOUT);
+        check(PanelConnection.classify(new javax.net.ssl.SSLException("secret"))==PanelConnection.CloseKind.TLS_ERROR);
+        check(PanelConnection.classify(new java.io.IOException("secret"))==PanelConnection.CloseKind.IO_ERROR);
+        check(PanelConnection.classify(new RuntimeException("secret"))==PanelConnection.CloseKind.TRANSPORT_ERROR);
+        check(!direct.status().contains("secret"));
         direct.close();clock.set(30000);direct.tick("another",30000,view);check(connections.size()==2);
         List<Fake> clockConnections=new ArrayList<>();clock.set(1000);
         DirectSidecar clockDirect=new DirectSidecar("192.168.1.2",hex,hex,l->{Fake f=new Fake(l);clockConnections.add(f);return f;},clock::get);

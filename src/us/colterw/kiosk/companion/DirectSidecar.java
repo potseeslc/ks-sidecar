@@ -139,6 +139,7 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
                     public void opened(){synchronized(DirectSidecar.this){if(!closed&&g==generation)opened=true;}}
                     public void message(String text){received(g,text);}
                     public void closed(){lost(g);}
+                    public void closed(PanelConnection.CloseKind kind){lost(g,kind);}
                 });toStart=connection;status="Connecting to paired panel";
             }else if(connection!=null&&opened){
                 try{
@@ -221,6 +222,7 @@ final class DirectSidecar implements Closeable, FirmwareSetup.Target {
         Transport old=connection;connection=null;++generation;ready=opened=false;
         clearIntent();lastVoice="";blockedTurn="";status=message;retryAt=now+backoff;backoff=Math.min(30000,backoff*2);return old;
     }
+    private void lost(long g,PanelConnection.CloseKind kind){synchronized(this){if(!closed&&g==generation)detach(clock.getAsLong(),"Panel disconnected ("+kind.name()+"); reconnecting");}}
     private void lost(long g){synchronized(this){if(!closed&&g==generation)detach(clock.getAsLong(),"Panel disconnected; reconnecting");}}
     private void received(long g,String text){
         Transport rejected=null;

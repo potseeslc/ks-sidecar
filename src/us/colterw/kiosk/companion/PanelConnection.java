@@ -24,7 +24,17 @@ final class PanelConnection implements DirectSidecar.Transport {
         void opened();
         void message(String text);
         void closed();
+        default void closed(CloseKind kind){closed();}
     }
+    enum CloseKind { REMOTE_CLOSE, LOCAL_CLOSE, SOCKET_TIMEOUT, TLS_ERROR, IO_ERROR, TRANSPORT_ERROR, BINARY_FRAME, SERVER_PING }
+    static CloseKind classify(Exception error){
+        if(error instanceof java.net.SocketTimeoutException)return CloseKind.SOCKET_TIMEOUT;
+        if(error instanceof javax.net.ssl.SSLException)return CloseKind.TLS_ERROR;
+        if(error instanceof IOException)return CloseKind.IO_ERROR;
+        return CloseKind.TRANSPORT_ERROR;
+    }
+    private CloseKind closeKind;
+    private synchronized void reason(CloseKind kind){if(closeKind==null)closeKind=kind;}
     private final PanelTls tls = new PanelTls();
     private WebSocketClient client;
     private volatile boolean closed;
@@ -62,17 +72,17 @@ final class PanelConnection implements DirectSidecar.Transport {
                 if(!closed)listener.message(message);
             }
             @Override public void onMessage(ByteBuffer bytes) {
-                PanelConnection.this.close(); // No panel-to-host binary protocol.
+                reason(CloseKind.BINARY_FRAME);PanelConnection.this.close(); // No panel-to-host binary protocol.
             }
             @Override public void onWebsocketPing(WebSocket connection,Framedata frame) {
                 // The host sends application heartbeats; unsolicited server pings
                 // must not create an unbounded library auto-pong write queue.
-                PanelConnection.this.close();
+                reason(CloseKind.SERVER_PING);PanelConnection.this.close();
             }
-            @Override public void onClose(int code,String reason,boolean remote) {finish();}
+            @Override public void onClose(int code,String reason,boolean remote) {reason(remote?CloseKind.REMOTE_CLOSE:CloseKind.LOCAL_CLOSE);finish();}
             @Override public void onError(Exception error) {
                 // Never log errors that could contain handshake headers or payloads.
-                PanelConnection.this.close();
+                reason(classify(error));PanelConnection.this.close();
             }
         };
         next.setSocket(socket);next.setConnectionLostTimeout(0);next.setDaemon(true);
@@ -88,8 +98,9 @@ final class PanelConnection implements DirectSidecar.Transport {
         catch(RuntimeException error){return false;}
     }
     private void finish() {
-        synchronized(this){if(notified)return;notified=true;closed=true;}
-        tls.close();listener.closed();
+        CloseKind kind;
+        synchronized(this){if(notified)return;notified=true;closed=true;kind=closeKind==null?CloseKind.LOCAL_CLOSE:closeKind;}
+        tls.close();listener.closed(kind);
     }
     @Override public void close() {
         WebSocketClient current;
