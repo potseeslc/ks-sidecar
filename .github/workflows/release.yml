@@ -37,6 +37,10 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v4
       - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: actions/cache@v4
+        with:
+          path: dist/dependencies
+          key: sidecar-maven-${{ hashFiles('tools/plugin_dependencies.py') }}
       - name: Validate visual editor before release packaging
         run: |
           node --check editor/app.mjs
